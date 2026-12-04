@@ -35,7 +35,7 @@
             padding: 20px;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
             transition: background-color 0.3s;
         }
@@ -695,6 +695,96 @@
             font-weight: 600;
         }
 
+
+        /* 포지션 사이징은 화면 X축 중앙에 유지하고, 계산기는 화면 오른쪽·Y축 중앙에 고정 */
+        .page-layout {
+            width: 480px;
+            max-width: 100%;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .share-calculator {
+            position: fixed;
+            top: 50%;
+            left: calc(50% + 260px);
+            transform: translateY(-50%);
+            width: 270px;
+            box-sizing: border-box;
+            z-index: 20;
+            padding: 24px 20px;
+            border-radius: 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .share-calculator h3 {
+            margin: 0 0 20px;
+            font-size: 17px;
+            font-weight: 750;
+        }
+
+        .share-calculator .share-field { margin-bottom: 17px; }
+        .share-calculator .share-field label { font-size: 13px; margin-bottom: 7px; }
+        .share-calculator .share-input-wrap { position: relative; }
+        .share-calculator input {
+            width: 100%;
+            padding: 11px 48px 11px 11px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-color);
+            font-size: 15px;
+            text-align: right;
+        }
+        .share-calculator .share-unit {
+            position: absolute;
+            right: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            opacity: .6;
+            pointer-events: none;
+        }
+        .share-result {
+            margin-top: 20px;
+            padding: 16px 13px;
+            border-radius: 11px;
+            background: rgba(59, 130, 246, .08);
+            border: 1px solid rgba(59, 130, 246, .15);
+        }
+        .share-result-label { font-size: 12px; opacity: .72; }
+        .share-result-value {
+            margin-top: 5px;
+            color: var(--primary-color);
+            font-size: 29px;
+            line-height: 1.2;
+            font-weight: 800;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .share-result-unit { margin-left: 4px; font-size: 14px; font-weight: 700; }
+        .share-remainder {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 13px;
+            font-size: 12px;
+        }
+        .share-remainder strong { text-align: right; font-variant-numeric: tabular-nums; }
+        .share-hint { margin-top: 13px; font-size: 11px; line-height: 1.5; opacity: .58; }
+
+        @media (max-width: 1100px) {
+            .page-layout { width: 480px; max-width: 100%; }
+            .share-calculator {
+                position: static;
+                transform: none;
+                width: 100%;
+                margin: 16px auto 0;
+            }
+        }
+
         @media (max-width: 480px) {
             body { padding: 10px; }
             .container { padding: 24px 14px; }
@@ -750,6 +840,7 @@
 </head>
 <body>
 
+<div class="page-layout">
 <div class="container">
     <h2>포지션 사이징</h2>
     
@@ -895,6 +986,30 @@
     </div>
 </div>
 
+<aside class="share-calculator" aria-label="주식 매수 수량 계산기">
+    <h3>주식 수량 계산기</h3>
+    <div class="share-field">
+        <label for="shareBudget">실제 진입 금액</label>
+        <div class="share-input-wrap">
+            <input type="text" id="shareBudget" value="0" readonly>
+            <span class="share-unit" id="shareBudgetUnit">USD</span>
+        </div>
+    </div>
+    <div class="share-field">
+        <label for="sharePrice">주식 가격</label>
+        <div class="share-input-wrap">
+            <input type="text" id="sharePrice" inputmode="decimal" placeholder="주당 가격 입력" autocomplete="off">
+            <span class="share-unit" id="sharePriceUnit">USD</span>
+        </div>
+    </div>
+    <div class="share-result">
+        <div class="share-result-label">포지션 가능 수량</div>
+        <div class="share-result-value"><span id="shareQuantity">0</span><span class="share-result-unit">주</span></div>
+        <div class="share-remainder"><span>매수 후 잔액</span><strong id="shareRemainder">0</strong></div>
+    </div>
+    <div class="share-hint">포지션 사이징의 실제 진입 금액과 자동 연동됩니다. 주식 가격을 입력하면 매수 가능한 정수 수량과 잔액을 계산합니다.</div>
+</aside>
+</div>
 
 <div class="edit-modal-backdrop" id="editModalBackdrop" aria-hidden="true">
     <section class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
@@ -1097,6 +1212,29 @@ const hiddenIndustries = new Set();
         return Math.max(0, positionInvestment - profitAmount + holdingCapital);
     }
 
+    function updateShareCalculator(positionAmount) {
+        const budgetInput = document.getElementById('shareBudget');
+        const priceInput = document.getElementById('sharePrice');
+        const budgetUnit = document.getElementById('shareBudgetUnit');
+        const priceUnit = document.getElementById('sharePriceUnit');
+        const currencyUnit = currentCurrency;
+        const budget = Math.max(0, Number(positionAmount) || 0);
+        const price = Math.max(0, parseFloat(priceInput.value.replace(/,/g, '')) || 0);
+
+        budgetInput.value = currencyUnit === 'USD'
+            ? budget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : Math.round(budget).toLocaleString('ko-KR');
+        budgetUnit.innerText = currencyUnit;
+        priceUnit.innerText = currencyUnit;
+
+        const quantity = price > 0 ? Math.floor((budget + Number.EPSILON) / price) : 0;
+        const remainder = price > 0 ? Math.max(0, budget - quantity * price) : budget;
+        document.getElementById('shareQuantity').innerText = quantity.toLocaleString('en-US');
+        document.getElementById('shareRemainder').innerText = currencyUnit === 'USD'
+            ? '$ ' + remainder.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : '₩ ' + Math.round(remainder).toLocaleString('ko-KR');
+    }
+
     function calculate() {
         const totalCapital = calculateTotalCapitalValue();
 
@@ -1131,6 +1269,7 @@ const hiddenIndustries = new Set();
             document.getElementById('positionAmount').innerText = '₩ ' + Math.round(positionAmount).toLocaleString('ko-KR');
         }
 
+        updateShareCalculator(positionAmount);
         updatePortfolioUI(totalCapital);
     }
 
@@ -2156,6 +2295,10 @@ const hiddenIndustries = new Set();
                 calculate();
                 saveInputs();
             });
+        });
+
+        document.getElementById('sharePrice').addEventListener('input', () => {
+            updateShareCalculator(parseFloat(document.getElementById('shareBudget').value.replace(/,/g, '')) || 0);
         });
 
         document.getElementById('btnUsd').addEventListener('click', () => setCurrency('USD'));
