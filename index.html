@@ -999,6 +999,64 @@
             .market-tabs { position: static; align-self: flex-end; margin-bottom: 12px; }
         }
 
+
+        /* ===== IBKR 계좌 상태 (오른쪽 위) ===== */
+        .ibkr-panel {
+            position: fixed;
+            top: 20px;
+            left: calc(50% + 260px);
+            right: 20px;
+            min-width: 270px;
+            z-index: 25;
+            box-sizing: border-box;
+            padding: 12px 14px 10px;
+            border-radius: 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            font-size: 13px;
+        }
+        .ibkr-head { display: flex; align-items: center; gap: 8px; }
+        .ibkr-title { font-weight: 800; letter-spacing: .3px; }
+        .ibkr-state { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; opacity: .85; }
+        .ibkr-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+        .ibkr-dot.ok { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,.7); }
+        .ibkr-dot.warn { background: #f59e0b; }
+        .ibkr-dot.bad { background: #ef4444; }
+        .ibkr-head .ibkr-sp { margin-left: auto; }
+        .ibkr-btn {
+            border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color);
+            border-radius: 6px; font-size: 12px; line-height: 1; padding: 5px 8px; cursor: pointer;
+        }
+        .ibkr-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+        .ibkr-btn.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; font-weight: 700; }
+        .ibkr-acct { font-size: 11px; max-width: 110px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-color); color: var(--text-color); padding: 3px 4px; }
+        .ibkr-nl { margin: 10px 0 6px; display: flex; align-items: baseline; gap: 6px; }
+        .ibkr-nl b { font-size: 22px; font-variant-numeric: tabular-nums; }
+        .ibkr-nl span { font-size: 11px; opacity: .6; }
+        .ibkr-rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12px; }
+        .ibkr-rows dt { opacity: .6; }
+        .ibkr-rows dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+        .ibkr-up { color: #089981; }
+        .ibkr-down { color: #f23645; }
+        .ibkr-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 11px; }
+        .ibkr-foot .ibkr-time { opacity: .5; }
+        .ibkr-msg { margin: 10px 0 8px; font-size: 12px; line-height: 1.5; opacity: .85; }
+        .ibkr-msg small { display: block; margin-top: 4px; opacity: .65; font-size: 11px; }
+        .ibkr-panel.hide-amt .ibkr-amt { filter: blur(7px); user-select: none; }
+        .ibkr-pos {
+            position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+            max-height: 260px; overflow: auto; padding: 8px 12px;
+            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,.12); font-size: 12px;
+        }
+        .ibkr-pos table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        .ibkr-pos th { text-align: right; font-weight: 600; opacity: .55; padding: 3px 0; }
+        .ibkr-pos td { text-align: right; padding: 3px 0; }
+        .ibkr-pos th:first-child, .ibkr-pos td:first-child { text-align: left; font-weight: 700; }
+        @media (max-width: 1100px) {
+            .ibkr-panel { position: static; width: 100%; margin: 16px auto 0; }
+        }
     </style>
 </head>
 <body>
@@ -1179,6 +1237,19 @@
 </div>
 
 <div class="ticker-card" id="tickerCard" aria-label="시장 전광판"></div>
+
+<aside class="ibkr-panel" id="ibkrPanel" aria-label="IBKR 계좌 상태">
+    <div class="ibkr-head">
+        <span class="ibkr-title">IBKR</span>
+        <span class="ibkr-state"><span class="ibkr-dot" id="ibkrDot"></span><span id="ibkrStateText">확인 중</span></span>
+        <span class="ibkr-sp"></span>
+        <select class="ibkr-acct" id="ibkrAcct" hidden aria-label="계좌 선택"></select>
+        <button type="button" class="ibkr-btn" id="ibkrHide" title="금액 숨기기/보이기">👁</button>
+        <button type="button" class="ibkr-btn" id="ibkrCfg" title="게이트웨이 주소 설정">⚙</button>
+    </div>
+    <div id="ibkrBody"></div>
+    <div class="ibkr-pos" id="ibkrPos" hidden></div>
+</aside>
 </div>
 
 <div class="edit-modal-backdrop" id="editModalBackdrop" aria-hidden="true">
@@ -2850,6 +2921,153 @@ const hiddenIndustries = new Set();
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { renderMarketCharts(); mountTickerTape(); });
         }
     });
+</script>
+
+<script>
+// ===== IBKR 계좌 상태 (Client Portal Gateway 연동) =====
+// 아이디/비밀번호는 이 페이지가 다루지 않습니다. 로그인은 IBKR 게이트웨이 화면에서 직접 하고,
+// 이 페이지는 로그인된 세션으로 계좌 정보를 "읽기만" 합니다. (주문 기능 없음)
+(function () {
+    const $ = id => document.getElementById(id);
+    const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    let base = LS('atrIbkrBase') || 'https://localhost:5000';
+    let acct = LS('atrIbkrAcct') || '';
+    let accounts = [], accountsLoaded = false, lastTickle = 0, timer = null, lastData = null;
+
+    const panel = $('ibkrPanel'), body = $('ibkrBody'), posBox = $('ibkrPos');
+    if (LS('atrIbkrHide') === '1') panel.classList.add('hide-amt');
+
+    const api = (path, opt) => fetch(base + '/v1/api' + path, Object.assign({ credentials: 'include' }, opt));
+    async function getJson(path, opt) {
+        const r = await api(path, opt);
+        if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+        return r.json();
+    }
+    async function isAuthed() {
+        let r = await api('/iserver/auth/status');
+        if (r.status === 405) r = await api('/iserver/auth/status', { method: 'POST' });
+        if (!r.ok) return false;
+        const j = await r.json();
+        return !!j.authenticated;
+    }
+
+    const num = x => (typeof x === 'number' && isFinite(x)) ? x : null;
+    const fmt = (n, d = 2) => n === null ? '–' : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const signed = (n, d = 2) => n === null ? '–' : (n > 0 ? '+' : '') + fmt(n, d);
+    const cls = n => n > 0 ? 'ibkr-up' : n < 0 ? 'ibkr-down' : '';
+
+    function setState(kind, text) {
+        $('ibkrDot').className = 'ibkr-dot ' + ({ ok: 'ok', warn: 'warn', bad: 'bad' }[kind] || '');
+        $('ibkrStateText').textContent = text;
+    }
+    function openLogin() { window.open(base, '_blank', 'noopener'); }
+
+    function showMessage(kind, text, hint, withLogin) {
+        setState(kind, kind === 'warn' ? '로그인 필요' : '연결 안 됨');
+        posBox.hidden = true;
+        body.innerHTML = '<div class="ibkr-msg">' + esc(text) + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
+            '<div class="ibkr-foot"><button type="button" class="ibkr-btn primary" id="ibkrLogin">' + (withLogin ? 'IBKR 로그인' : '게이트웨이 열기') + '</button>' +
+            '<span class="ibkr-time">' + esc(base) + '</span></div>';
+        $('ibkrLogin').addEventListener('click', openLogin);
+    }
+
+    function render(sum, pnl, positions) {
+        const nlObj = sum.netliquidation || {};
+        const cur = nlObj.currency || '';
+        const nl = num(nlObj.amount);
+        const cash = num((sum.totalcashvalue || {}).amount);
+        const avail = num((sum.availablefunds || {}).amount);
+        let upl = num((sum.unrealizedpnl || {}).amount);
+        let dpl = null;
+        const up = pnl && pnl.upnl;
+        if (up) {
+            const key = Object.keys(up).find(k => k.startsWith(acct)) || Object.keys(up)[0];
+            if (key) { dpl = num(up[key].dpl); if (upl === null) upl = num(up[key].upl); }
+        }
+        const dplPct = (dpl !== null && nl !== null && nl - dpl !== 0) ? dpl / (nl - dpl) * 100 : null;
+        const list = (positions || []).filter(p => p && p.position).sort((a, b) => Math.abs(b.mktValue || 0) - Math.abs(a.mktValue || 0));
+
+        setState('ok', '연결됨');
+        body.innerHTML =
+            '<div class="ibkr-nl ibkr-amt"><b>' + fmt(nl) + '</b><span>' + esc(cur) + ' 순자산</span></div>' +
+            '<dl class="ibkr-rows">' +
+            '<dt>오늘 손익</dt><dd class="ibkr-amt ' + cls(dpl) + '">' + signed(dpl) + (dplPct !== null ? ' (' + signed(dplPct) + '%)' : '') + '</dd>' +
+            '<dt>미실현 손익</dt><dd class="ibkr-amt ' + cls(upl) + '">' + signed(upl) + '</dd>' +
+            '<dt>현금</dt><dd class="ibkr-amt">' + fmt(cash) + '</dd>' +
+            '<dt>매수 가능</dt><dd class="ibkr-amt">' + fmt(avail) + '</dd>' +
+            '</dl>' +
+            '<div class="ibkr-foot"><button type="button" class="ibkr-btn" id="ibkrPosBtn">보유 종목 ' + list.length + ' ▾</button>' +
+            '<span class="ibkr-time">' + new Date().toTimeString().slice(0, 8) + ' 업데이트</span></div>';
+
+        posBox.innerHTML = list.length
+            ? '<table class="ibkr-amt"><thead><tr><th>종목</th><th>수량</th><th>평가금액</th><th>미실현</th></tr></thead><tbody>' +
+              list.map(p => '<tr><td>' + esc(p.ticker || p.contractDesc) + '</td><td>' + fmt(num(p.position), Number.isInteger(p.position) ? 0 : 2) +
+                  '</td><td>' + fmt(num(p.mktValue), 0) + '</td><td class="' + cls(p.unrealizedPnl) + '">' + signed(num(p.unrealizedPnl), 0) + '</td></tr>').join('') +
+              '</tbody></table>'
+            : '<div class="ibkr-msg">보유 종목이 없습니다.</div>';
+        $('ibkrPosBtn').addEventListener('click', e => { e.stopPropagation(); posBox.hidden = !posBox.hidden; });
+    }
+
+    function fillAccounts() {
+        const sel = $('ibkrAcct');
+        const ids = accounts.map(a => a.accountId || a.id).filter(Boolean);
+        if (!ids.includes(acct)) acct = ids[0] || '';
+        sel.innerHTML = ids.map(id => '<option value="' + esc(id) + '"' + (id === acct ? ' selected' : '') + '>' + esc(id) + '</option>').join('');
+        sel.hidden = ids.length < 2;
+    }
+
+    function schedule(ms) { clearTimeout(timer); timer = setTimeout(refresh, ms); }
+
+    async function refresh() {
+        try {
+            if (!(await isAuthed())) {
+                accountsLoaded = false;
+                showMessage('warn', 'IBKR에 로그인되어 있지 않습니다.', '버튼을 눌러 로그인하면 이 화면이 자동으로 갱신됩니다.', true);
+                return schedule(6000);
+            }
+            if (!accountsLoaded) {            // 포트폴리오 API는 계좌 목록을 먼저 호출해야 동작함
+                accounts = await getJson('/portfolio/accounts');
+                accountsLoaded = true;
+                fillAccounts();
+            }
+            if (!acct) throw new Error('계좌를 찾을 수 없음');
+            if (Date.now() - lastTickle > 55000) { api('/tickle', { method: 'POST' }).catch(() => {}); lastTickle = Date.now(); }
+            const [sum, pnl, positions] = await Promise.all([
+                getJson('/portfolio/' + encodeURIComponent(acct) + '/summary'),
+                getJson('/iserver/account/pnl/partitioned').catch(() => null),
+                getJson('/portfolio/' + encodeURIComponent(acct) + '/positions/0').catch(() => [])
+            ]);
+            lastData = { sum, pnl, positions };
+            const wasOpen = !posBox.hidden;
+            render(sum, pnl, positions);
+            posBox.hidden = !wasOpen;
+            schedule(15000);
+        } catch (e) {
+            if (e instanceof TypeError) {      // 네트워크/CORS/인증서 문제
+                showMessage('bad', '게이트웨이에 연결할 수 없습니다.', 'Client Portal Gateway 실행 여부, 주소(⚙), CORS 설정을 확인하세요.', false);
+            } else {
+                showMessage('bad', '계좌 정보를 불러오지 못했습니다. (' + (e.message || e) + ')', '잠시 후 자동으로 다시 시도합니다.', true);
+            }
+            schedule(8000);
+        }
+    }
+
+    $('ibkrAcct').addEventListener('change', e => { acct = e.target.value; LS('atrIbkrAcct', acct); refresh(); });
+    $('ibkrHide').addEventListener('click', () => { LS('atrIbkrHide', panel.classList.toggle('hide-amt') ? '1' : '0'); });
+    $('ibkrCfg').addEventListener('click', () => {
+        const v = window.prompt('Client Portal Gateway 주소', base);
+        if (!v) return;
+        base = v.trim().replace(/\/+$/, '');
+        LS('atrIbkrBase', base);
+        accountsLoaded = false;
+        refresh();
+    });
+    document.addEventListener('click', e => { if (!posBox.hidden && !panel.contains(e.target)) posBox.hidden = true; });
+
+    refresh();
+})();
 </script>
 </body>
 </html>
