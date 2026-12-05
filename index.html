@@ -899,6 +899,63 @@
         .market-body { flex: 1 1 0; min-height: 0; position: relative; }
         .market-body .tradingview-widget-container { width: 100%; height: 100%; }
 
+        .market-cards {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .market-tabs {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            display: flex;
+            gap: 4px;
+            padding: 3px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+        }
+        .market-tab {
+            border: none;
+            background: none;
+            color: var(--text-color);
+            opacity: 0.55;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 13px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .market-tab:hover { opacity: 0.9; }
+        .market-tab.active { background: var(--primary-color); color: #ffffff; opacity: 1; }
+
+        /* ===== 전광판 (오른쪽 아래 빈 공간, 위/아래 2개 카드) ===== */
+        .ticker-card {
+            position: fixed;
+            bottom: 20px;
+            left: calc(50% + 260px);
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .ticker-row {
+            height: 76px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        .ticker-row .tradingview-widget-container { width: 100%; height: 100%; }
+        @media (max-width: 1100px) {
+            .ticker-card { position: static; width: 100%; margin: 16px auto 0; }
+        }
+
         /* 화면이 좁으면 메인 카드 아래로 내려서 세로로 배치 */
         @media (max-width: 1499px) {
             .market-panel {
@@ -908,7 +965,9 @@
                 height: auto;
                 margin: 16px auto 0;
             }
+            .market-cards { flex: none; }
             .market-card { flex: none; height: 320px; }
+            .market-tabs { position: static; align-self: flex-end; margin-bottom: 12px; }
         }
 
     </style>
@@ -1085,7 +1144,12 @@
     <div class="share-hint">포지션 사이징의 실제 진입 금액과 자동 연동됩니다. 주식 가격을 입력하면 매수 가능한 정수 수량과 잔액을 계산합니다.</div>
 </aside>
 
-<div class="market-panel" id="marketPanel" aria-label="미국 주요 지수 5분봉 차트"></div>
+<div class="market-panel" id="marketPanel" aria-label="시장 5분봉 차트">
+    <div class="market-tabs" id="marketTabs" role="tablist"></div>
+    <div class="market-cards" id="marketCards"></div>
+</div>
+
+<div class="ticker-card" id="tickerCard" aria-label="시장 전광판"></div>
 </div>
 
 <div class="edit-modal-backdrop" id="editModalBackdrop" aria-hidden="true">
@@ -2143,14 +2207,27 @@ const hiddenIndustries = new Set();
         });
     }
 
-    // ===== 미국 지수 5분봉 차트 (TradingView 엔진, 자체 카드 UI) =====
-    // Russell 2000: OANDA:US2000USD (안 보이면 CAPITALCOM:US2000 으로 교체)
-    const MARKET_CHARTS = [
-        { title: 'S&P 500',      symbol: 'FOREXCOM:SPXUSD',  note: 'SPX',      color: '#3b82f6' },
-        { title: 'Nasdaq 100',   symbol: 'FOREXCOM:NSXUSD',  note: 'NDX',      color: '#10b981' },
-        { title: 'Dow 30',       symbol: 'FOREXCOM:DJI',     note: 'DJI',      color: '#f59e0b' },
-        { title: 'Russell 2000', symbol: 'OANDA:US2000USD',  note: 'US2000',   color: '#8b5cf6' }
-    ];
+    // ===== 시장 5분봉 차트 (TradingView 엔진, 자체 카드 UI) + 지수/선물/금리 탭 =====
+    // 심볼이 안 뜨면 해당 symbol만 교체하세요. (예: 원유 TVC:USOIL → OANDA:WTICOUSD)
+    const MARKET_GROUPS = {
+        index: { label: '지수', charts: [
+            { title: 'S&P 500',      symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6' },
+            { title: 'Nasdaq 100',   symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981' },
+            { title: 'Dow 30',       symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b' },
+            { title: 'Russell 2000', symbol: 'OANDA:US2000USD', note: 'US2000', color: '#8b5cf6' }
+        ]},
+        futures: { label: '선물', charts: [
+            { title: '금',        symbol: 'OANDA:XAUUSD',    note: 'XAUUSD', color: '#eab308' },
+            { title: '은',        symbol: 'OANDA:XAGUSD',    note: 'XAGUSD', color: '#94a3b8' },
+            { title: '비트코인',  symbol: 'BITSTAMP:BTCUSD', note: 'BTCUSD', color: '#f97316' },
+            { title: 'WTI 원유',  symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b' }
+        ]}
+    };
+    let currentMarketGroup = 'index';
+    try {
+        const savedGroup = localStorage.getItem('atrPositionSizing_marketGroup');
+        if (savedGroup && MARKET_GROUPS[savedGroup]) currentMarketGroup = savedGroup;
+    } catch (e) {}
 
     // 한 카드의 차트 위젯을 (다시) 만든다. 확대/축소/이동한 상태는 이걸로 초기화된다.
     function mountMarketChart(card, c) {
@@ -2192,12 +2269,33 @@ const hiddenIndustries = new Set();
         wrap.appendChild(s);
     }
 
-    function renderMarketCharts() {
-        const panel = document.getElementById('marketPanel');
-        if (!panel) return;
-        panel.innerHTML = '';
+    function renderMarketTabs() {
+        const tabs = document.getElementById('marketTabs');
+        if (!tabs) return;
+        tabs.innerHTML = '';
+        Object.entries(MARKET_GROUPS).forEach(([key, group]) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'market-tab' + (key === currentMarketGroup ? ' active' : '');
+            btn.textContent = group.label;
+            btn.setAttribute('role', 'tab');
+            btn.addEventListener('click', () => {
+                if (key === currentMarketGroup) return;
+                currentMarketGroup = key;
+                try { localStorage.setItem('atrPositionSizing_marketGroup', key); } catch (e) {}
+                renderMarketTabs();
+                renderMarketCharts();
+            });
+            tabs.appendChild(btn);
+        });
+    }
 
-        MARKET_CHARTS.forEach(c => {
+    function renderMarketCharts() {
+        const cards = document.getElementById('marketCards');
+        if (!cards) return;
+        cards.innerHTML = '';
+
+        MARKET_GROUPS[currentMarketGroup].charts.forEach(c => {
             const card = document.createElement('div');
             card.className = 'market-card';
             card.innerHTML = `
@@ -2209,13 +2307,74 @@ const hiddenIndustries = new Set();
                     <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
                 </div>
                 <div class="market-body"></div>`;
-            panel.appendChild(card);
+            cards.appendChild(card);
             mountMarketChart(card, c);
             card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
         });
     }
 
-    function escapeHtml(str) {
+    // ===== 전광판 (TradingView Ticker Tape, 위/아래 2줄) =====
+    const TICKER_ROWS = [
+        [
+            { proName: 'FOREXCOM:SPXUSD',  title: 'S&P 500' },
+            { proName: 'FOREXCOM:NSXUSD',  title: 'Nasdaq 100' },
+            { proName: 'FOREXCOM:DJI',     title: 'Dow 30' },
+            { proName: 'OANDA:US2000USD',  title: 'Russell 2000' },
+            { proName: 'FX:EURUSD',        title: 'EUR/USD' },
+            { proName: 'FX:USDJPY',        title: 'USD/JPY' },
+            { proName: 'FX_IDC:USDKRW',    title: 'USD/KRW' },
+            { proName: 'BITSTAMP:BTCUSD',  title: '비트코인' },
+            { proName: 'BITSTAMP:ETHUSD',  title: '이더리움' }
+        ],
+        [
+            { proName: 'OANDA:XAUUSD',     title: '금' },
+            { proName: 'OANDA:XAGUSD',     title: '은' },
+            { proName: 'OANDA:XCUUSD',     title: '구리' },
+            { proName: 'OANDA:XPTUSD',     title: '백금' },
+            { proName: 'TVC:USOIL',        title: 'WTI 원유' },
+            { proName: 'TVC:UKOIL',        title: '브렌트유' },
+            { proName: 'OANDA:NATGASUSD',  title: '천연가스' },
+            { proName: 'OANDA:CORNUSD',    title: '옥수수' },
+            { proName: 'OANDA:SOYBNUSD',   title: '대두' },
+            { proName: 'OANDA:WHEATUSD',   title: '밀' },
+            { proName: 'CAPITALCOM:COCOA', title: '코코아' }
+        ]
+    ];
+
+    function mountTickerTape() {
+        const card = document.getElementById('tickerCard');
+        if (!card) return;
+        card.innerHTML = '';
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        TICKER_ROWS.forEach(symbols => {
+            const row = document.createElement('div');
+            row.className = 'ticker-row';
+
+            const wrap = document.createElement('div');
+            wrap.className = 'tradingview-widget-container';
+            const inner = document.createElement('div');
+            inner.className = 'tradingview-widget-container__widget';
+            wrap.appendChild(inner);
+            row.appendChild(wrap);
+            card.appendChild(row);
+
+            const s = document.createElement('script');
+            s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
+            s.async = true;
+            s.innerHTML = JSON.stringify({
+                symbols: symbols,
+                showSymbolLogo: false,
+                isTransparent: true,
+                displayMode: 'adaptive',
+                colorTheme: dark ? 'dark' : 'light',
+                locale: 'kr'
+            });
+            wrap.appendChild(s);
+        });
+    }
+
+        function escapeHtml(str) {
         return str.replace(/[&<>"']/g, function(m) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
         });
@@ -2524,11 +2683,13 @@ const hiddenIndustries = new Set();
         window.addEventListener('resize', syncAddRowFieldHeight);
 
         calculate();
+        renderMarketTabs();
         renderMarketCharts();
+        mountTickerTape();
 
         // 다크/라이트 모드 전환 시 차트 테마도 갱신
         if (window.matchMedia) {
-            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderMarketCharts);
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { renderMarketCharts(); mountTickerTape(); });
         }
     });
 </script>
