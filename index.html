@@ -1057,6 +1057,77 @@
         @media (max-width: 1100px) {
             .ibkr-panel { position: static; width: 100%; margin: 16px auto 0; }
         }
+
+        /* ===== 미국 증시 날짜/휴장 + 바 시계 (주식 수량 계산기 오른쪽) ===== */
+        .us-clock-wrap {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            left: calc(50% + 546px);
+            right: 20px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .us-card {
+            box-sizing: border-box;
+            padding: 14px 14px 12px;
+            border-radius: 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+        .us-label { font-size: 11px; font-weight: 700; opacity: .55; letter-spacing: .3px; }
+        #usDateCard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 10px; }
+        #usBarCard { flex: none; }
+        .us-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .us-top .us-now { margin: 0; white-space: nowrap; }
+        .us-top .us-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .us-date-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 6px; }
+        .us-date { margin: 0; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .us-cal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border-color); padding-top: 6px; }
+        .us-cal-title { font-size: 11px; font-weight: 700; text-align: center; opacity: .75; margin-bottom: 3px; }
+        .us-cal-wd, .us-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+        .us-cal-wd { font-size: 10px; font-weight: 700; opacity: .5; }
+        .us-cal-wd .sun, .us-cal-grid .sun { color: #ef4444; }
+        .us-cal-wd .sat, .us-cal-grid .sat { color: #3b82f6; }
+        .us-cal-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: 1fr; font-size: 11px; font-variant-numeric: tabular-nums; }
+        .us-cal-grid span { display: flex; align-items: center; justify-content: center; min-height: 17px; }
+        .us-cal-grid span i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 17px; border-radius: 9px; }
+        .us-cal-grid .off i { opacity: .4; }
+        .us-cal-grid .hol i { background: #ef444430; color: #ef4444; font-weight: 800; opacity: 1; }
+        .us-cal-grid .early i { background: #f59e0b40; font-weight: 800; }
+        .us-cal-grid .today i { background: var(--primary-color); color: #fff; font-weight: 800; opacity: 1; }
+        .us-cal-grid .today.hol i { background: #ef4444; }
+        .us-cal-legend { display: flex; gap: 10px; justify-content: center; margin-top: 3px; font-size: 9px; opacity: .6; }
+        .us-cal-legend b { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; }
+        .us-date-badges { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; margin-left: auto; max-width: 100%; }
+        .us-date-badges .us-badge { font-size: 11px; padding: 3px 9px; }
+        .us-date .us-wd { font-size: 12px; font-weight: 700; opacity: .6; margin-left: 2px; }
+        .us-badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .us-badge { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; color: #fff; background: #94a3b8; }
+        .us-badge.open { background: #22c55e; }
+        .us-badge.closed { background: #ef4444; }
+        .us-badge.ext { background: #f59e0b; }
+        .us-badge.early { background: #f59e0b; }
+        .us-sub { font-size: 12px; opacity: .7; }
+        .us-now { margin-top: 8px; font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
+        .us-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .us-count { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .us-bar { position: relative; height: 14px; margin: 12px 0 6px; border-radius: 7px; overflow: visible; background: var(--bg-color); border: 1px solid var(--border-color); }
+        .us-bar-fill { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
+        .us-cursor { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-color); box-shadow: 0 0 0 2px var(--card-bg); }
+        .us-ticks { position: relative; height: 34px; font-size: 11px; font-variant-numeric: tabular-nums; }
+        .us-tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.35; }
+        .us-tick b { display: block; font-size: 12px; }
+        .us-tick span { opacity: .55; }
+        .us-legend { display: flex; gap: 10px; margin-top: 4px; font-size: 10px; opacity: .6; flex-wrap: wrap; }
+        .us-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -0.5px; }
+        @media (max-width: 1499px) {
+            .us-clock-wrap { position: static; transform: none; width: 100%; margin: 16px auto 0; }
+            #usDateCard { flex: none; }
+        }
     </style>
 </head>
 <body>
@@ -1237,6 +1308,11 @@
 </div>
 
 <div class="ticker-card" id="tickerCard" aria-label="시장 전광판"></div>
+
+<div class="us-clock-wrap" id="usClockWrap" aria-label="미국 증시 시간">
+    <div class="us-card" id="usDateCard"></div>
+    <div class="us-card" id="usBarCard"></div>
+</div>
 
 <aside class="ibkr-panel" id="ibkrPanel" aria-label="IBKR 계좌 상태">
     <div class="ibkr-head">
@@ -2393,6 +2469,8 @@ const hiddenIndustries = new Set();
         const earlyClose = new Set([iso(utc(y, 10, nth(10, 4, 4).getUTCDate() + 1))]);   // 추수감사절 다음날
         const xmasEve = utc(y, 11, 24);
         if (![0, 6].includes(xmasEve.getUTCDay()) && !set.has(iso(xmasEve))) earlyClose.add(iso(xmasEve));
+        const jul3 = utc(y, 6, 3);   // 7/3(월~목)은 13:00 조기 폐장
+        if ([1, 2, 3, 4].includes(jul3.getUTCDay()) && !set.has(iso(jul3))) earlyClose.add(iso(jul3));
         return (holidayCache[y] = { closed: set, early: earlyClose });
     }
 
@@ -3067,6 +3145,179 @@ const hiddenIndustries = new Set();
     document.addEventListener('click', e => { if (!posBox.hidden && !panel.contains(e.target)) posBox.hidden = true; });
 
     refresh();
+})();
+</script>
+
+<script>
+// ===== 미국 증시(NYSE) 날짜 / 휴장 여부 / 바 시계 (뉴욕 시간 기준) =====
+(function () {
+    const TZ = 'America/New_York';
+    const WD = ['일', '월', '화', '수', '목', '금', '토'];
+    const etFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const kstFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const P2 = n => String(n).padStart(2, '0');
+
+    function etParts(date) {
+        const p = {};
+        etFmt.formatToParts(date).forEach(x => { p[x.type] = x.value; });
+        return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second, min: (+p.hour % 24) * 60 + (+p.minute), wd: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday] };
+    }
+    // 뉴욕 현지 시각(y-m-d h:mi) → 실제 시각(Date)
+    function etInstant(y, m, d, h, mi) {
+        const guess = Date.UTC(y, m - 1, d, h, mi);
+        let t = guess - (Date.UTC(...Object.values(partsArr(new Date(guess)))) - guess);
+        t = guess - (Date.UTC(...Object.values(partsArr(new Date(t)))) - t);
+        return new Date(t);
+    }
+    function partsArr(date) { const t = etParts(date); return { y: t.y, m: t.m - 1, d: t.d, h: t.h, mi: t.mi }; }
+
+    const isoOf = dt => dt.toISOString().slice(0, 10);
+    const U = (y, m, d) => new Date(Date.UTC(y, m, d));
+    const cache = {};
+    function holidays(y) {                     // { closed: Map(iso → 이름), early: Set(iso) }
+        if (cache[y]) return cache[y];
+        const nth = (mm, wd, n) => { const f = U(y, mm, 1).getUTCDay(); return U(y, mm, 1 + ((wd - f + 7) % 7) + (n - 1) * 7); };
+        const last = (mm, wd) => { const e = U(y, mm + 1, 0); return U(y, mm, e.getUTCDate() - ((e.getUTCDay() - wd + 7) % 7)); };
+        const obs = (mm, dd) => { const dt = U(y, mm, dd), w = dt.getUTCDay(); return w === 6 ? U(y, mm, dd - 1) : w === 0 ? U(y, mm, dd + 1) : dt; };
+        const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const eMonth = Math.floor((h + l - 7 * m + 114) / 31) - 1, eDay = ((h + l - 7 * m + 114) % 31) + 1;
+        const closed = new Map();
+        if (U(y, 0, 1).getUTCDay() !== 6) closed.set(isoOf(U(y, 0, 1).getUTCDay() === 0 ? U(y, 0, 2) : U(y, 0, 1)), '신정');
+        closed.set(isoOf(nth(0, 1, 3)), '마틴 루터 킹 주니어 데이');
+        closed.set(isoOf(nth(1, 1, 3)), '대통령의 날');
+        closed.set(isoOf(U(y, eMonth, eDay - 2)), '성금요일');
+        closed.set(isoOf(last(4, 1)), '메모리얼 데이');
+        closed.set(isoOf(obs(5, 19)), '준틴스');
+        closed.set(isoOf(obs(6, 4)), '독립기념일');
+        closed.set(isoOf(nth(8, 1, 1)), '노동절');
+        const tg = nth(10, 4, 4);
+        closed.set(isoOf(tg), '추수감사절');
+        closed.set(isoOf(obs(11, 25)), '크리스마스');
+        const early = new Set([isoOf(U(y, 10, tg.getUTCDate() + 1))]);
+        const eve = U(y, 11, 24);
+        if (![0, 6].includes(eve.getUTCDay()) && !closed.has(isoOf(eve))) early.add(isoOf(eve));
+        const j3 = U(y, 6, 3);
+        if ([1, 2, 3, 4].includes(j3.getUTCDay()) && !closed.has(isoOf(j3))) early.add(isoOf(j3));
+        return (cache[y] = { closed, early });
+    }
+    // 그 날짜의 상태: { trading, reason, early }
+    function dayInfo(y, m, d) {
+        const dt = U(y, m - 1, d), wd = dt.getUTCDay(), key = isoOf(dt), H = holidays(y);
+        if (wd === 0 || wd === 6) return { trading: false, reason: wd === 0 ? '일요일' : '토요일' };
+        if (H.closed.has(key)) return { trading: false, reason: H.closed.get(key) };
+        return { trading: true, early: H.early.has(key) };
+    }
+    function nextTradingDay(y, m, d) {
+        let dt = U(y, m - 1, d);
+        for (let i = 0; i < 12; i++) {
+            dt = U(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate() + 1);
+            const info = dayInfo(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+            if (info.trading) return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate(), wd: dt.getUTCDay(), early: info.early };
+        }
+        return null;
+    }
+    // 한국 시간 표기 (뉴욕 날짜와 다르면 '익일')
+    function kst(inst, etY, etM, etD) {
+        const p = {}; kstFmt.formatToParts(inst).forEach(x => { p[x.type] = x.value; });
+        const nextDay = Date.UTC(+p.year, +p.month - 1, +p.day) > Date.UTC(etY, etM - 1, etD);
+        return (nextDay ? '익일 ' : '') + P2(+p.hour % 24) + ':' + P2(p.minute);
+    }
+    function dur(ms) {
+        const t = Math.max(0, Math.floor(ms / 60000)), dd = Math.floor(t / 1440), hh = Math.floor((t % 1440) / 60), mm = t % 60;
+        return (dd ? dd + '일 ' : '') + (hh || dd ? hh + '시간 ' : '') + mm + '분';
+    }
+    const hm = min => P2(Math.floor(min / 60)) + ':' + P2(min % 60);
+    function calendarHTML(y, m, today) {
+        const first = U(y, m - 1, 1).getUTCDay(), days = U(y, m, 0).getUTCDate();
+        let h = '<div class="us-cal-title">' + y + '년 ' + m + '월</div><div class="us-cal-wd">' +
+            WD.map((w, i) => '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>').join('') + '</div><div class="us-cal-grid">';
+        for (let i = 0; i < first; i++) h += '<span></span>';
+        for (let d = 1; d <= days; d++) {
+            const info = dayInfo(y, m, d), wd = (first + d - 1) % 7;
+            const weekend = wd === 0 || wd === 6;
+            const c = [wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', weekend ? 'off' : '', (!info.trading && !weekend) ? 'hol' : '', info.early ? 'early' : '', d === today ? 'today' : ''].filter(Boolean).join(' ');
+            const tip = (!info.trading && !weekend) ? info.reason + ' (휴장)' : info.early ? '조기 폐장 13:00' : '';
+            h += '<span class="' + c + '"' + (tip ? ' title="' + tip + '"' : '') + '><i>' + d + '</i></span>';
+        }
+        return h + '</div><div class="us-cal-legend"><span><b style="background:#ef4444"></b>휴장</span><span><b style="background:#f59e0b"></b>조기폐장</span></div>';
+    }
+
+    const dateCard = document.getElementById('usDateCard'), barCard = document.getElementById('usBarCard');
+
+    function render() {
+        const now = new Date(), t = etParts(now);
+        const info = dayInfo(t.y, t.m, t.d);
+        const OPEN = 570, PRE = 240;
+        const close = info.early ? 780 : 960, after = info.early ? 1020 : 1200;
+
+        // 현재 상태
+        let status, cls;
+        if (!info.trading) { status = '휴장'; cls = 'closed'; }
+        else if (t.min < PRE) { status = '장 마감'; cls = ''; }
+        else if (t.min < OPEN) { status = '프리마켓'; cls = 'ext'; }
+        else if (t.min < close) { status = '장 중'; cls = 'open'; }
+        else if (t.min < after) { status = '애프터마켓'; cls = 'ext'; }
+        else { status = '장 마감'; cls = ''; }
+
+        // 날짜 카드 (헤더는 매초, 달력은 날짜가 바뀔 때만 다시 그림)
+        let badge, sub = '';
+        if (info.trading) { badge = '<span class="us-badge open">개장일</span>'; if (info.early) badge = '<span class="us-badge early">조기폐장 13:00</span>'; }
+        else { badge = '<span class="us-badge closed">휴장</span>'; if (t.wd !== 0 && t.wd !== 6) sub = '<span class="us-sub">' + info.reason + '</span>'; }
+        if (!dateCard.firstChild) dateCard.innerHTML = '<div class="us-top"></div><div class="us-date-row"></div><div class="us-cal"></div>';
+        dateCard.children[0].innerHTML = '<div class="us-label">미국 증시 · 뉴욕 기준</div><div class="us-now">뉴욕 ' + P2(t.h) + ':' + P2(t.mi) + ':' + P2(t.s) + '</div>';
+        dateCard.children[1].innerHTML = '<div class="us-date">' + t.y + '.' + P2(t.m) + '.' + P2(t.d) + ' <span class="us-wd">' + WD[t.wd] + '요일</span></div><div class="us-date-badges">' + sub + badge + '</div>';
+        const calKey = t.y + '-' + t.m + '-' + t.d;
+        if (dateCard._calKey !== calKey) { dateCard._calKey = calKey; dateCard.children[2].innerHTML = calendarHTML(t.y, t.m, t.d); }
+
+        // 카운트다운 + 개장/폐장 시각(한국 시간 병기)
+        const openI = etInstant(t.y, t.m, t.d, 9, 30), closeI = etInstant(t.y, t.m, t.d, Math.floor(close / 60), close % 60);
+        let count = '';
+        if (info.trading && t.min < OPEN) count = '개장까지 ' + dur(openI - now);
+        else if (info.trading && t.min < close) count = '폐장까지 ' + dur(closeI - now);
+        else {
+            const nx = nextTradingDay(t.y, t.m, t.d);
+            if (nx) count = '다음 개장 ' + (nx.m) + '/' + nx.d + '(' + WD[nx.wd] + ') · ' + dur(etInstant(nx.y, nx.m, nx.d, 9, 30) - now) + ' 후';
+        }
+
+        // 바: 04:00 ~ 20:00 (뉴욕)
+        const A = 240, B = 1200, pc = v => ((v - A) / (B - A) * 100).toFixed(2);
+        const col = { pre: '#f59e0b55', reg: '#22c55e', aft: '#f59e0b55', off: 'transparent' };
+        const grad = info.trading
+            ? 'linear-gradient(to right,' +
+              col.pre + ' 0%,' + col.pre + ' ' + pc(OPEN) + '%,' +
+              col.reg + ' ' + pc(OPEN) + '%,' + col.reg + ' ' + pc(close) + '%,' +
+              col.aft + ' ' + pc(close) + '%,' + col.aft + ' ' + pc(after) + '%,' +
+              col.off + ' ' + pc(after) + '%,' + col.off + ' 100%)'
+            : 'repeating-linear-gradient(135deg,#94a3b844 0 6px,transparent 6px 12px)';
+        const cur = Math.min(B, Math.max(A, t.min + t.s / 60));
+        const curShow = info.trading && t.min >= A && t.min < B;
+        const k1 = kst(openI, t.y, t.m, t.d), k2 = kst(closeI, t.y, t.m, t.d);
+        barCard.innerHTML =
+            '<div class="us-bar-head"><div class="us-label">장 시간 바 (뉴욕)</div><span class="us-badge ' + cls + '">' + status + '</span></div>' +
+            '<div class="us-bar"><div class="us-bar-fill" style="background:' + grad + '"></div>' +
+            (curShow ? '<div class="us-cursor" style="left:' + pc(cur) + '%"></div>' : '') + '</div>' +
+            '<div class="us-ticks">' +
+            '<div class="us-tick" style="left:' + pc(OPEN) + '%"><b>개장 09:30</b><span>한국 ' + k1 + '</span></div>' +
+            '<div class="us-tick" style="left:' + pc(close) + '%"><b>폐장 ' + hm(close) + '</b><span>한국 ' + k2 + '</span></div>' +
+            '</div>' +
+            '<div class="us-count">' + count + '</div>' +
+            '<div class="us-legend"><span><i style="background:#f59e0b88"></i>프리/애프터</span><span><i style="background:#22c55e"></i>정규장</span></div>';
+    }
+    render();
+    setInterval(render, 1000);
+
+    // 두 카드(+간격)의 합친 높이를 '주식 수량 계산기' 높이와 똑같이 맞춤 (넓은 화면에서만)
+    const share = document.querySelector('.share-calculator'), wrap = document.getElementById('usClockWrap');
+    function syncHeight() {
+        if (share && window.matchMedia('(min-width: 1500px)').matches) wrap.style.height = share.getBoundingClientRect().height + 'px';
+        else wrap.style.height = '';
+    }
+    if (share && window.ResizeObserver) new ResizeObserver(syncHeight).observe(share);
+    window.addEventListener('resize', syncHeight);
+    window.addEventListener('load', syncHeight);
+    syncHeight();
 })();
 </script>
 </body>
