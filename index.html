@@ -313,9 +313,6 @@
             justify-self: end;
         }
 
-        /* [수정] #stockRisk::placeholder { font-size: 14px; } 삭제 →
-           리스크 입력란이 종목명·산업명 입력란과 같은 글자 크기(공통 input 규칙)를 따릅니다. */
-
         .add-stock-row input[type="text"]#stockName,
         .add-stock-row input[type="text"]#stockIndustry {
             text-align: left;
@@ -836,6 +833,84 @@
         @keyframes editModalIn { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
         @media (max-width:480px) { .edit-modal { padding:20px; border-radius:16px; } }
 
+        /* ===== 시장 차트 패널 (왼쪽, 4x1 세로, 세로 가운데 정렬) ===== */
+        .market-panel {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            height: min(calc(100vh - 120px), 860px);
+            width: min(520px, calc(50% - 330px));   /* 가로폭: 여기 520px을 줄이면 더 좁아짐 */
+            right: calc(50% + 280px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 10;
+        }
+        .market-card {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        .market-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px 8px 14px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            flex: none;
+        }
+        .market-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+        .market-name { font-weight: 700; }
+        .market-sym { font-size: 11px; opacity: 0.5; }
+        .market-tf {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            opacity: 0.85;
+        }
+        .market-reset {
+            width: 26px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .market-reset:hover { border-color: var(--primary-color); color: var(--primary-color); }
+        .market-body { flex: 1 1 0; min-height: 0; position: relative; }
+        .market-body .tradingview-widget-container { width: 100%; height: 100%; }
+
+        /* 화면이 좁으면 메인 카드 아래로 내려서 세로로 배치 */
+        @media (max-width: 1499px) {
+            .market-panel {
+                position: static;
+                transform: none;
+                width: 100%;
+                height: auto;
+                margin: 16px auto 0;
+            }
+            .market-card { flex: none; height: 320px; }
+        }
+
     </style>
 </head>
 <body>
@@ -1009,6 +1084,8 @@
     </div>
     <div class="share-hint">포지션 사이징의 실제 진입 금액과 자동 연동됩니다. 주식 가격을 입력하면 매수 가능한 정수 수량과 잔액을 계산합니다.</div>
 </aside>
+
+<div class="market-panel" id="marketPanel" aria-label="미국 주요 지수 5분봉 차트"></div>
 </div>
 
 <div class="edit-modal-backdrop" id="editModalBackdrop" aria-hidden="true">
@@ -1528,7 +1605,7 @@ const hiddenIndustries = new Set();
     function updatePortfolioUI(totalCapital) {
         if (!donutChartInstance) return;
 
-        // [수정] 자본대비 리스크 = Σ(매수 금액 × R%) ÷ 총 자금
+        // 자본대비 리스크 = Σ(매수 금액 × R%) ÷ 총 자금
         // 각 매수 건이 손절될 때의 손실액을 모두 더한 뒤, 총 자금 대비 %로 환산합니다.
         const totalRiskAmount = portfolioItems.reduce(
             (s, i) => s + (Number(i.amount) || 0) * getItemRisk(i) / 100, 0
@@ -2066,6 +2143,78 @@ const hiddenIndustries = new Set();
         });
     }
 
+    // ===== 미국 지수 5분봉 차트 (TradingView 엔진, 자체 카드 UI) =====
+    // Russell 2000: OANDA:US2000USD (안 보이면 CAPITALCOM:US2000 으로 교체)
+    const MARKET_CHARTS = [
+        { title: 'S&P 500',      symbol: 'FOREXCOM:SPXUSD',  note: 'SPX',      color: '#3b82f6' },
+        { title: 'Nasdaq 100',   symbol: 'FOREXCOM:NSXUSD',  note: 'NDX',      color: '#10b981' },
+        { title: 'Dow 30',       symbol: 'FOREXCOM:DJI',     note: 'DJI',      color: '#f59e0b' },
+        { title: 'Russell 2000', symbol: 'OANDA:US2000USD',  note: 'US2000',   color: '#8b5cf6' }
+    ];
+
+    // 한 카드의 차트 위젯을 (다시) 만든다. 확대/축소/이동한 상태는 이걸로 초기화된다.
+    function mountMarketChart(card, c) {
+        const body = card.querySelector('.market-body');
+        body.innerHTML = '';
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'tradingview-widget-container';
+        const inner = document.createElement('div');
+        inner.className = 'tradingview-widget-container__widget';
+        inner.style.cssText = 'width:100%;height:100%;';
+        wrap.appendChild(inner);
+        body.appendChild(wrap);
+
+        const s = document.createElement('script');
+        s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+        s.async = true;
+        s.innerHTML = JSON.stringify({
+            autosize: true,
+            symbol: c.symbol,
+            interval: '5',
+            timezone: 'Asia/Seoul',
+            theme: dark ? 'dark' : 'light',
+            style: '1',
+            locale: 'kr',
+            backgroundColor: dark ? '#2a2a32' : '#ffffff',
+            gridColor: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+            allow_symbol_change: false,
+            hide_top_toolbar: true,
+            hide_side_toolbar: true,
+            hide_legend: true,
+            hide_volume: true,
+            withdateranges: false,
+            save_image: false,
+            calendar: false,
+            support_host: 'https://www.tradingview.com'
+        });
+        wrap.appendChild(s);
+    }
+
+    function renderMarketCharts() {
+        const panel = document.getElementById('marketPanel');
+        if (!panel) return;
+        panel.innerHTML = '';
+
+        MARKET_CHARTS.forEach(c => {
+            const card = document.createElement('div');
+            card.className = 'market-card';
+            card.innerHTML = `
+                <div class="market-head">
+                    <span class="market-dot" style="background:${c.color}"></span>
+                    <span class="market-name">${escapeHtml(c.title)}</span>
+                    <span class="market-sym">${escapeHtml(c.note)}</span>
+                    <span class="market-tf">5m</span>
+                    <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
+                </div>
+                <div class="market-body"></div>`;
+            panel.appendChild(card);
+            mountMarketChart(card, c);
+            card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
+        });
+    }
+
     function escapeHtml(str) {
         return str.replace(/[&<>"']/g, function(m) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
@@ -2375,6 +2524,12 @@ const hiddenIndustries = new Set();
         window.addEventListener('resize', syncAddRowFieldHeight);
 
         calculate();
+        renderMarketCharts();
+
+        // 다크/라이트 모드 전환 시 차트 테마도 갱신
+        if (window.matchMedia) {
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderMarketCharts);
+        }
     });
 </script>
 </body>
