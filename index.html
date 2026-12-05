@@ -937,7 +937,10 @@
             min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 20px;   /* 차트 카드 사이 세로 간격 */
+        }
+        @media (min-width: 1500px) {
+            .market-cards { transform: translateY(8px); }   /* 차트만 아래로 이동 (지수/선물 버튼은 그대로) */
         }
         .market-tabs {
             position: absolute;
