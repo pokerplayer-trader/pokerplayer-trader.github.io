@@ -897,6 +897,21 @@
             border: 1px solid var(--border-color);
             opacity: 0.85;
         }
+        button.market-tf { font-family: inherit; color: var(--text-color); cursor: pointer; line-height: 1.3; transition: border-color 0.15s, color 0.15s; }
+        button.market-tf::after { content: ' ▾'; font-size: 9px; opacity: 0.6; }
+        button.market-tf:hover, button.market-tf.open { border-color: var(--primary-color); color: var(--primary-color); opacity: 1; }
+        .tf-menu {
+            position: fixed; z-index: 60; display: none; flex-direction: column; min-width: 64px; padding: 4px;
+            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+        }
+        .tf-menu.show { display: flex; }
+        .tf-menu button {
+            border: 0; background: transparent; color: var(--text-color); font: inherit; font-size: 12px; font-weight: 700;
+            text-align: left; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+        }
+        .tf-menu button:hover { background: var(--bg-color); }
+        .tf-menu button.active { background: var(--primary-color); color: #fff; }
         .market-reset {
             width: 26px;
             height: 24px;
@@ -1340,7 +1355,7 @@
     <div class="share-hint">포지션 사이징의 실제 진입 금액과 자동 연동됩니다. 주식 가격을 입력하면 매수 가능한 정수 수량과 잔액을 계산합니다.</div>
 </aside>
 
-<div class="market-panel" id="marketPanel" aria-label="시장 5분봉 차트">
+<div class="market-panel" id="marketPanel" aria-label="시장 차트">
     <div class="market-tabs" id="marketTabs" role="tablist"></div>
     <div class="market-cards" id="marketCards"></div>
 </div>
@@ -2442,6 +2457,13 @@ const hiddenIndustries = new Set();
             { title: 'WTI 원유',  yahoo: 'CL=F', symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b', session: 'cme24x5' }
         ]}
     };
+    // 차트 기간 (TradingView interval 값 → 표시 라벨). 헤더의 기간 버튼을 눌러 변경, 심볼별로 저장됨
+    const TF_LIST = [['1', '1m'], ['5', '5m'], ['15', '15m'], ['30', '30m'], ['60', '1H'], ['240', '4H'], ['D', '1D'], ['W', '1W']];
+    const TF_KEY = 'atrPositionSizing_marketTf';
+    let tfSaved = {};
+    try { tfSaved = JSON.parse(localStorage.getItem(TF_KEY) || '{}') || {}; } catch (e) {}
+    const tfLabel = v => (TF_LIST.find(t => t[0] === v) || TF_LIST[1])[1];
+    const tfOf = c => (tfSaved[c.symbol] && TF_LIST.some(t => t[0] === tfSaved[c.symbol])) ? tfSaved[c.symbol] : '5';
     let currentMarketGroup = 'index';
     try {
         const savedGroup = localStorage.getItem('atrPositionSizing_marketGroup');
@@ -2564,7 +2586,7 @@ const hiddenIndustries = new Set();
         s.innerHTML = JSON.stringify({
             autosize: true,
             symbol: c.symbol,
-            interval: '5',
+            interval: tfOf(c),
             timezone: 'America/New_York',
             theme: dark ? 'dark' : 'light',
             style: '1',
@@ -2605,9 +2627,49 @@ const hiddenIndustries = new Set();
         });
     }
 
+    // 기간 선택 메뉴 (카드가 overflow:hidden 이라 body에 띄움)
+    const tfMenu = document.createElement('div');
+    tfMenu.className = 'tf-menu';
+    document.body.appendChild(tfMenu);
+    let tfMenuBtn = null;
+    function closeTfMenu() { tfMenu.classList.remove('show'); if (tfMenuBtn) tfMenuBtn.classList.remove('open'); tfMenuBtn = null; }
+    function openTfMenu(card, c, btn) {
+        if (tfMenuBtn === btn) { closeTfMenu(); return; }
+        closeTfMenu();
+        const cur = tfOf(c);
+        tfMenu.innerHTML = '';
+        TF_LIST.forEach(([val, label]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = label;
+            if (val === cur) b.classList.add('active');
+            b.addEventListener('click', e => {
+                e.stopPropagation();
+                closeTfMenu();
+                if (val === cur) return;
+                tfSaved[c.symbol] = val;
+                try { localStorage.setItem(TF_KEY, JSON.stringify(tfSaved)); } catch (err) {}
+                btn.textContent = label;
+                mountMarketChart(card, c);
+            });
+            tfMenu.appendChild(b);
+        });
+        const r = btn.getBoundingClientRect();
+        tfMenu.classList.add('show');
+        const mw = tfMenu.offsetWidth, mh = tfMenu.offsetHeight;
+        tfMenu.style.left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8)) + 'px';
+        tfMenu.style.top = (r.bottom + mh + 8 > window.innerHeight ? Math.max(8, r.top - mh - 4) : r.bottom + 4) + 'px';
+        btn.classList.add('open');
+        tfMenuBtn = btn;
+    }
+    document.addEventListener('click', closeTfMenu);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTfMenu(); });
+    window.addEventListener('resize', closeTfMenu);
+
     function renderMarketCharts() {
         const cards = document.getElementById('marketCards');
         if (!cards) return;
+        closeTfMenu();
         cards.innerHTML = '';
 
         MARKET_GROUPS[currentMarketGroup].charts.forEach(c => {
@@ -2619,7 +2681,7 @@ const hiddenIndustries = new Set();
                     <span class="market-sym">${escapeHtml(c.note)}</span>
                     <span class="market-change" title="전일 종가 대비 (장 마감 시 종가 기준)"></span>
                     <span class="market-status" data-session="${c.session}" title="${c.session === 'usEquity' ? '미국 정규장 09:30–16:00 ET 기준' : c.session === 'always' ? '24시간 거래' : '24시간 거래(매일 17:00–18:00 ET 휴식, 주말 휴장)'}"><span class="st-dot"></span><span class="st-text"></span></span>
-                    <span class="market-tf">5m</span>
+                    <button type="button" class="market-tf" title="차트 기간 변경" aria-haspopup="true">${tfLabel(tfOf(c))}</button>
                     <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
                 </div>
                 <div class="market-body"></div>`;
@@ -2627,6 +2689,7 @@ const hiddenIndustries = new Set();
             card._chart = c;
             mountMarketChart(card, c);
             card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
+            card.querySelector('.market-tf').addEventListener('click', e => { e.stopPropagation(); openTfMenu(card, c, e.currentTarget); });
         });
         updateMarketStatus();
         updateMarketQuotes();
