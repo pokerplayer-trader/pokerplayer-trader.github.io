@@ -866,11 +866,18 @@
             font-size: 13px;
             flex: none;
         }
-        .market-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
         .market-name { font-weight: 700; }
         .market-sym { font-size: 11px; opacity: 0.5; }
-        .market-status {
+        .market-change {
             margin-left: auto;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .market-change.up { color: #089981; }    /* TradingView 기본 상승봉 색 */
+        .market-change.down { color: #f23645; }  /* TradingView 기본 하락봉 색 */
+        .market-status {
+            margin-left: 8px;
             display: flex;
             align-items: center;
             gap: 5px;
@@ -963,6 +970,17 @@
             overflow: hidden;
         }
         .ticker-row .tradingview-widget-container { width: 100%; height: 100%; }
+        /* 전광판은 iframe이라 필터로 보정: 회색 → 밝은 회색(다크모드), 얇은 글씨 → 굵게 */
+        .ticker-row .tradingview-widget-container__widget {
+            height: 100%;
+            color: var(--text-color);
+            filter: contrast(1.3) drop-shadow(0.5px 0 0 currentColor);
+        }
+        @media (prefers-color-scheme: dark) {
+            .ticker-row .tradingview-widget-container__widget {
+                filter: brightness(1.3) contrast(1.15) drop-shadow(0.5px 0 0 currentColor);
+            }
+        }
         @media (max-width: 1100px) {
             .ticker-card { position: static; width: 100%; margin: 16px auto 0; }
         }
@@ -2222,16 +2240,16 @@ const hiddenIndustries = new Set();
     // 심볼이 안 뜨면 해당 symbol만 교체하세요. (예: 원유 TVC:USOIL → OANDA:WTICOUSD)
     const MARKET_GROUPS = {
         index: { label: '지수', charts: [
-            { title: 'S&P 500',      symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6', session: 'usEquity' },
-            { title: 'Nasdaq 100',   symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981', session: 'usEquity' },
-            { title: 'Dow 30',       symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b', session: 'usEquity' },
-            { title: 'Russell 2000', symbol: 'OANDA:US2000USD', note: 'US2000', color: '#8b5cf6', session: 'usEquity' }
+            { title: 'S&P 500',      yahoo: '^GSPC', symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6', session: 'usEquity' },
+            { title: 'Nasdaq 100',   yahoo: '^NDX', symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981', session: 'usEquity' },
+            { title: 'Dow 30',       yahoo: '^DJI', symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b', session: 'usEquity' },
+            { title: 'Russell 2000', yahoo: '^RUT', symbol: 'OANDA:US2000USD', note: 'US2000', color: '#8b5cf6', session: 'usEquity' }
         ]},
         futures: { label: '선물', charts: [
-            { title: '금',        symbol: 'OANDA:XAUUSD',    note: 'XAUUSD', color: '#eab308', session: 'cme24x5' },
-            { title: '은',        symbol: 'OANDA:XAGUSD',    note: 'XAGUSD', color: '#94a3b8', session: 'cme24x5' },
-            { title: '비트코인',  symbol: 'BITSTAMP:BTCUSD', note: 'BTCUSD', color: '#f97316', session: 'always' },
-            { title: 'WTI 원유',  symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b', session: 'cme24x5' }
+            { title: '금',        yahoo: 'GC=F', symbol: 'OANDA:XAUUSD',    note: 'XAUUSD', color: '#eab308', session: 'cme24x5' },
+            { title: '은',        yahoo: 'SI=F', symbol: 'OANDA:XAGUSD',    note: 'XAGUSD', color: '#94a3b8', session: 'cme24x5' },
+            { title: '비트코인',  yahoo: 'BTC-USD', symbol: 'BITSTAMP:BTCUSD', note: 'BTCUSD', color: '#f97316', session: 'always' },
+            { title: 'WTI 원유',  yahoo: 'CL=F', symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b', session: 'cme24x5' }
         ]}
     };
     let currentMarketGroup = 'index';
@@ -2405,20 +2423,53 @@ const hiddenIndustries = new Set();
             card.className = 'market-card';
             card.innerHTML = `
                 <div class="market-head">
-                    <span class="market-dot" style="background:${c.color}"></span>
                     <span class="market-name">${escapeHtml(c.title)}</span>
                     <span class="market-sym">${escapeHtml(c.note)}</span>
+                    <span class="market-change" title="전일 종가 대비 (장 마감 시 종가 기준)"></span>
                     <span class="market-status" data-session="${c.session}" title="${c.session === 'usEquity' ? '미국 정규장 09:30–16:00 ET 기준' : c.session === 'always' ? '24시간 거래' : '24시간 거래(매일 17:00–18:00 ET 휴식, 주말 휴장)'}"><span class="st-dot"></span><span class="st-text"></span></span>
                     <span class="market-tf">5m</span>
                     <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
                 </div>
                 <div class="market-body"></div>`;
             cards.appendChild(card);
+            card._chart = c;
             mountMarketChart(card, c);
             card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
         });
         updateMarketStatus();
+        updateMarketQuotes();
     }
+
+    // ===== 변동률(%) : 전일 종가 대비. 장이 닫혀 있으면 마지막 종가 기준 값이 그대로 나옴 =====
+    async function fetchChangePct(c) {
+        try {
+            const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(c.yahoo) + '?range=1d&interval=5m');
+            const j = await r.json();
+            const meta = j.chart.result[0].meta;
+            const prev = meta.chartPreviousClose ?? meta.previousClose;
+            const pct = (meta.regularMarketPrice / prev - 1) * 100;
+            if (isFinite(pct)) return pct;
+        } catch (e) {}
+        try {
+            const r = await fetch('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(c.symbol) + '&fields=change&no_404=true');
+            const j = await r.json();
+            if (typeof j.change === 'number') return j.change;
+        } catch (e) {}
+        return null;
+    }
+
+    function updateMarketQuotes() {
+        document.querySelectorAll('#marketCards .market-card').forEach(async card => {
+            const el = card.querySelector('.market-change');
+            if (!el || !card._chart) return;
+            const pct = await fetchChangePct(card._chart);
+            if (pct === null) return;
+            el.textContent = (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
+            el.classList.toggle('up', pct > 0);
+            el.classList.toggle('down', pct < 0);
+        });
+    }
+    setInterval(updateMarketQuotes, 60000);
 
     // ===== 전광판 (TradingView Ticker Tape, 위/아래 2줄) =====
     const TICKER_ROWS = [
