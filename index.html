@@ -1104,7 +1104,19 @@
         .us-date-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 6px; }
         .us-date { margin: 0; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .us-cal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border-color); padding-top: 6px; }
-        .us-cal-title { font-size: 11px; font-weight: 700; text-align: center; opacity: .75; margin-bottom: 3px; }
+        .us-cal-nav { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 3px; }
+        .us-cal-title { font-size: 11px; font-weight: 700; text-align: center; opacity: .75; white-space: nowrap; }
+        .us-cal-btn {
+            width: 18px; height: 18px; padding: 0; display: flex; align-items: center; justify-content: center;
+            border: 0; border-radius: 5px; background: transparent; color: var(--text-color);
+            font-size: 14px; line-height: 1; cursor: pointer; opacity: .6; transition: background .15s, opacity .15s, color .15s;
+        }
+        .us-cal-btn:hover { background: var(--bg-color); color: var(--primary-color); opacity: 1; }
+        .us-cal-today {
+            position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+            width: 20px; height: 18px; font-size: 12px; border: 1px solid var(--border-color); background: var(--bg-color);
+        }
+        .us-cal-today.hide { visibility: hidden; }
         .us-cal-wd, .us-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
         .us-cal-wd { font-size: 10px; font-weight: 700; opacity: .5; }
         .us-cal-wd .sun, .us-cal-grid .sun { color: #ef4444; }
@@ -2699,33 +2711,82 @@ const hiddenIndustries = new Set();
     }
 
     // ===== 변동률(%) : 전일 종가 대비. 장이 닫혀 있으면 마지막 종가 기준 값이 그대로 나옴 =====
-    async function fetchChangePct(c) {
+    // 직접 호출이 막히면(CORS/429) 공개 프록시를 차례로 시도. 공개 시세라 민감정보 없음
+    const QUOTE_ROUTES = [
+        u => u,
+        u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+        u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+        u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
+    ];
+    async function getJsonVia(url, ms = 8000) {
+        for (const mk of QUOTE_ROUTES) {
+            const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+            try {
+                const r = await fetch(mk(url), { signal: ac.signal });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return await r.json();
+            } catch (e) { /* 다음 경로 시도 */ } finally { clearTimeout(t); }
+        }
+        return null;
+    }
+    // 일봉 기준 "마지막 종가 vs 직전 종가" → 장이 닫혀 있어도 마지막 거래일 변동률이 나옴
+    function pctFromYahoo(j) {
         try {
-            const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(c.yahoo) + '?range=1d&interval=5m');
-            const j = await r.json();
-            const meta = j.chart.result[0].meta;
-            const prev = meta.chartPreviousClose ?? meta.previousClose;
-            const pct = (meta.regularMarketPrice / prev - 1) * 100;
+            const res = j.chart.result[0];
+            const closes = (res.indicators.quote[0].close || []).filter(v => typeof v === 'number' && isFinite(v));
+            const px = res.meta.regularMarketPrice;
+            const last = (typeof px === 'number' && isFinite(px)) ? px : closes[closes.length - 1];
+            const prev = (closes.length && Math.abs(closes[closes.length - 1] - last) < 1e-9) ? closes[closes.length - 2] : closes[closes.length - 1];
+            const pct = (last / prev - 1) * 100;
             if (isFinite(pct)) return pct;
-        } catch (e) {}
-        try {
-            const r = await fetch('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(c.symbol) + '&fields=change&no_404=true');
-            const j = await r.json();
-            if (typeof j.change === 'number') return j.change;
-        } catch (e) {}
+            const m = res.meta, p2 = m.chartPreviousClose ?? m.previousClose;   // 일봉이 비었을 때의 보조 계산
+            const pct2 = (m.regularMarketPrice / p2 - 1) * 100;
+            return isFinite(pct2) ? pct2 : null;
+        } catch (e) { return null; }
+    }
+    async function fetchChangePct(c) {
+        const y = encodeURIComponent(c.yahoo);
+        for (const host of ['query1', 'query2']) {
+            const j = await getJsonVia('https://' + host + '.finance.yahoo.com/v8/finance/chart/' + y + '?range=10d&interval=1d');
+            const pct = j && pctFromYahoo(j);
+            if (typeof pct === 'number') return pct;
+        }
+        const t = await getJsonVia('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(c.symbol) + '&fields=change&no_404=true');
+        if (t && typeof t.change === 'number') return t.change;
         return null;
     }
 
-    function updateMarketQuotes() {
-        document.querySelectorAll('#marketCards .market-card').forEach(async card => {
-            const el = card.querySelector('.market-change');
-            if (!el || !card._chart) return;
-            const pct = await fetchChangePct(card._chart);
-            if (pct === null) return;
-            el.textContent = (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
-            el.classList.toggle('up', pct > 0);
-            el.classList.toggle('down', pct < 0);
+    // 마지막으로 성공한 값을 저장해 두었다가, 조회가 실패해도(또는 로딩 전에도) 바로 보여줌
+    const CHG_KEY = 'atrPositionSizing_lastChange';
+    let chgCache = {};
+    try { chgCache = JSON.parse(localStorage.getItem(CHG_KEY) || '{}') || {}; } catch (e) {}
+    function showChange(el, pct, stale) {
+        el.textContent = (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
+        el.classList.toggle('up', pct > 0);
+        el.classList.toggle('down', pct < 0);
+        el.style.opacity = stale ? '0.6' : '';
+        el.title = stale ? '저장된 마지막 값 (새 값을 불러오지 못했습니다)' : '전일 종가 대비 (장 마감 시 종가 기준)';
+    }
+    let quoteBusy = false;
+    async function updateMarketQuotes() {
+        const cards = [...document.querySelectorAll('#marketCards .market-card')];
+        cards.forEach(card => {   // 저장된 값 먼저 표시
+            const el = card.querySelector('.market-change'), k = card._chart && card._chart.symbol;
+            if (el && k && chgCache[k] && !el.textContent) showChange(el, chgCache[k].pct, true);
         });
+        if (quoteBusy) return;
+        quoteBusy = true;
+        try {
+            for (const card of cards) {   // 한 번에 몰아 호출하지 않고 차례로 (요청 제한 방지)
+                const el = card.querySelector('.market-change'), c = card._chart;
+                if (!el || !c || !card.isConnected) continue;
+                const pct = await fetchChangePct(c);
+                if (pct === null) continue;
+                chgCache[c.symbol] = { pct, ts: Date.now() };
+                try { localStorage.setItem(CHG_KEY, JSON.stringify(chgCache)); } catch (e) {}
+                showChange(el, pct, false);
+            }
+        } finally { quoteBusy = false; }
     }
     setInterval(updateMarketQuotes, 60000);
 
@@ -3352,13 +3413,19 @@ const hiddenIndustries = new Set();
     const hm = min => P2(Math.floor(min / 60)) + ':' + P2(min % 60);
     function calendarHTML(y, m, today) {
         const first = U(y, m - 1, 1).getUTCDay(), days = U(y, m, 0).getUTCDate();
-        let h = '<div class="us-cal-title">' + y + '년 ' + m + '월</div><div class="us-cal-wd">' +
+        const isCur = (y === today.y && m === today.m);
+        let h = '<div class="us-cal-nav">' +
+            '<button type="button" class="us-cal-btn" data-cal="prev" title="이전 달" aria-label="이전 달">‹</button>' +
+            '<div class="us-cal-title">' + y + '년 ' + m + '월</div>' +
+            '<button type="button" class="us-cal-btn" data-cal="next" title="다음 달" aria-label="다음 달">›</button>' +
+            '<button type="button" class="us-cal-btn us-cal-today' + (isCur ? ' hide' : '') + '" data-cal="today" title="이번 달로 돌아가기" aria-label="이번 달로 돌아가기">↺</button>' +
+            '</div><div class="us-cal-wd">' +
             WD.map((w, i) => '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>').join('') + '</div><div class="us-cal-grid">';
         for (let i = 0; i < first; i++) h += '<span></span>';
         for (let d = 1; d <= days; d++) {
             const info = dayInfo(y, m, d), wd = (first + d - 1) % 7;
             const weekend = wd === 0 || wd === 6;
-            const c = [wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', weekend ? 'off' : '', (!info.trading && !weekend) ? 'hol' : '', info.early ? 'early' : '', d === today ? 'today' : ''].filter(Boolean).join(' ');
+            const c = [wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', weekend ? 'off' : '', (!info.trading && !weekend) ? 'hol' : '', info.early ? 'early' : '', (isCur && d === today.d) ? 'today' : ''].filter(Boolean).join(' ');
             const tip = (!info.trading && !weekend) ? info.reason + ' (휴장)' : info.early ? '조기 폐장 13:00' : '';
             h += '<span class="' + c + '"' + (tip ? ' title="' + tip + '"' : '') + '><i>' + d + '</i></span>';
         }
@@ -3366,6 +3433,22 @@ const hiddenIndustries = new Set();
     }
 
     const dateCard = document.getElementById('usDateCard'), barCard = document.getElementById('usBarCard');
+
+    // 달력에서 현재 보고 있는 달 / 오늘이 속한 달
+    let calView = null, calCur = null, calToday = null;
+    function drawCal() {
+        if (!dateCard.children[2] || !calView || !calToday) return;
+        dateCard.children[2].innerHTML = calendarHTML(calView.y, calView.m, calToday);
+    }
+    dateCard.addEventListener('click', e => {
+        const btn = e.target.closest('[data-cal]');
+        if (!btn || !calView) return;
+        const act = btn.dataset.cal;
+        if (act === 'prev') { calView.m--; if (calView.m < 1) { calView.m = 12; calView.y--; } }
+        else if (act === 'next') { calView.m++; if (calView.m > 12) { calView.m = 1; calView.y++; } }
+        else if (calCur) { calView = { y: calCur.y, m: calCur.m }; }
+        drawCal();
+    });
 
     function render() {
         const now = new Date(), t = etParts(now);
@@ -3390,7 +3473,14 @@ const hiddenIndustries = new Set();
         dateCard.children[0].innerHTML = '<div class="us-label">미국 증시 · 뉴욕 기준</div><div class="us-now">뉴욕 ' + P2(t.h) + ':' + P2(t.mi) + ':' + P2(t.s) + '</div>';
         dateCard.children[1].innerHTML = '<div class="us-date">' + t.y + '.' + P2(t.m) + '.' + P2(t.d) + ' <span class="us-wd">' + WD[t.wd] + '요일</span></div><div class="us-date-badges">' + sub + badge + '</div>';
         const calKey = t.y + '-' + t.m + '-' + t.d;
-        if (dateCard._calKey !== calKey) { dateCard._calKey = calKey; dateCard.children[2].innerHTML = calendarHTML(t.y, t.m, t.d); }
+        if (dateCard._calKey !== calKey) {
+            dateCard._calKey = calKey;
+            // 최초이거나 '이번 달'을 보고 있었다면 새 '이번 달'로 따라감, 다른 달을 보고 있으면 유지
+            if (!calView || (calCur && calView.y === calCur.y && calView.m === calCur.m)) calView = { y: t.y, m: t.m };
+            calCur = { y: t.y, m: t.m };
+            calToday = { y: t.y, m: t.m, d: t.d };
+            drawCal();
+        }
 
         // 카운트다운 + 개장/폐장 시각(한국 시간 병기)
         const openI = etInstant(t.y, t.m, t.d, 9, 30), closeI = etInstant(t.y, t.m, t.d, Math.floor(close / 60), close % 60);
