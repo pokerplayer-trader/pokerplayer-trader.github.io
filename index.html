@@ -1030,61 +1030,70 @@
         }
 
 
-        /* ===== IBKR 계좌 상태 (오른쪽 위) ===== */
-        .ibkr-panel {
+        /* ===== 미국 거래소(뉴욕) 전자시계 (오른쪽 위) ===== */
+        .ny-clock {
             position: fixed;
             top: 20px;
             left: calc(50% + 260px);
-            right: 276px;   /* 오른쪽 위 CNN 카드(240px) + 여백 20px + 간격 16px(주식 수량 계산기~달력 틈과 동일) */
+            right: 276px;
             z-index: 25;
             box-sizing: border-box;
-            padding: 12px 14px 10px;
+            padding: 12px 14px 16px;
             border-radius: 16px;
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
-            font-size: 13px;
+            display: flex; flex-direction: column; gap: 8px;
+            container-type: inline-size;
         }
-        .ibkr-head { display: flex; align-items: center; gap: 8px; }
-        .ibkr-title { font-weight: 800; letter-spacing: .3px; }
-        .ibkr-state { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; opacity: .85; }
-        .ibkr-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
-        .ibkr-dot.ok { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,.7); }
-        .ibkr-dot.warn { background: #f59e0b; }
-        .ibkr-dot.bad { background: #ef4444; }
-        .ibkr-head .ibkr-sp { margin-left: auto; }
-        .ibkr-btn {
+        .ny-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .ny-date { font-size: 12px; font-weight: 700; opacity: .8; white-space: nowrap; }
+        .ny-ampm-btn {
+            /* ON/OFF 글자 길이가 달라도 버튼 크기가 변하지 않도록 고정 */
+            box-sizing: border-box; width: 88px; height: 22px; padding: 0; flex: none;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; border-radius: 999px; cursor: pointer;
             border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color);
-            border-radius: 6px; font-size: 12px; line-height: 1; padding: 5px 8px; cursor: pointer;
         }
-        .ibkr-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
-        .ibkr-btn.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; font-weight: 700; }
-        .ibkr-acct { font-size: 11px; max-width: 78px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-color); color: var(--text-color); padding: 3px 4px; }
-        .ibkr-nl { margin: 10px 0 6px; display: flex; align-items: baseline; gap: 6px; }
-        .ibkr-nl b { font-size: 22px; font-variant-numeric: tabular-nums; }
-        .ibkr-nl span { font-size: 11px; opacity: .6; }
-        .ibkr-rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12px; }
-        .ibkr-rows dt { opacity: .6; }
-        .ibkr-rows dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-        .ibkr-up { color: #089981; }
-        .ibkr-down { color: #f23645; }
-        .ibkr-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 11px; }
-        .ibkr-foot .ibkr-time { opacity: .5; }
-        .ibkr-msg { margin: 10px 0 8px; font-size: 12px; line-height: 1.5; opacity: .85; }
-        .ibkr-msg small { display: block; margin-top: 4px; opacity: .65; font-size: 11px; }
-        .ibkr-panel.hide-amt .ibkr-amt { filter: blur(7px); user-select: none; }
-        .ibkr-pos {
-            position: absolute; left: 0; right: 0; top: calc(100% + 6px);
-            max-height: 260px; overflow: auto; padding: 8px 12px;
-            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0,0,0,.12); font-size: 12px;
+        .ny-ampm-btn.on { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .ny-main {
+            /* 숫자 높이: 카드 폭에 맞춰 최대 48px까지 커짐 (좁으면 자동으로 줄어듦) */
+            --dh: clamp(24px, calc(100cqw / 6.8), 48px);
+            /* 시간 숫자는 카드 정중앙, AM/PM 표시등은 그 왼쪽 */
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: calc(var(--dh) * .25); padding: 8px 0 6px;
         }
-        .ibkr-pos table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-        .ibkr-pos th { text-align: right; font-weight: 600; opacity: .55; padding: 3px 0; }
-        .ibkr-pos td { text-align: right; padding: 3px 0; }
-        .ibkr-pos th:first-child, .ibkr-pos td:first-child { text-align: left; font-weight: 700; }
+        /* AM/PM 표시등: 시간 앞쪽, 항상 같은 자리를 차지(OFF여도 공간 유지 → 시간이 밀리지 않음) */
+        .ny-ap {
+            justify-self: end; flex: none; box-sizing: border-box; width: calc(var(--dh) * .72); height: var(--dh);
+            display: flex; flex-direction: column; justify-content: space-between;
+            font-family: 'SF Mono', 'Consolas', 'Menlo', 'Courier New', monospace;
+            font-size: clamp(10px, calc(var(--dh) * .3), 22px); font-weight: 800; line-height: 1; letter-spacing: .5px;
+            color: var(--primary-color); user-select: none;
+        }
+        .ny-ap b { display: block; opacity: .16; transition: opacity .15s; }
+        .ny-ap b.on { opacity: 1; text-shadow: 0 0 6px rgba(59,130,246,.7); }
+        .ny-ap.off { visibility: hidden; }
+        /* 7-세그먼트 디지털 시계 */
+        .ny-time {
+            flex: none; display: flex; align-items: center; gap: calc(var(--dh) * .1); height: var(--dh);
+            color: var(--primary-color);
+            transform: skewX(-6deg);
+            filter: drop-shadow(0 0 calc(var(--dh) * .1) rgba(59,130,246,.55));
+        }
+        .ny-time svg { display: block; flex: none; overflow: visible; height: var(--dh); width: calc(var(--dh) * .6); }
+        .ny-time svg.colon { width: calc(var(--dh) * .2); }
+        .ny-time .seg { fill: currentColor; opacity: .09; }
+        .ny-time .seg.on { opacity: 1; }
+        .ny-time .dot { fill: currentColor; }
+        .ny-bottom { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; }
+        .ny-zone { opacity: .55; font-weight: 600; }
+        .ny-dst { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+        .ny-dst i { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+        .ny-dst.on i { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,.8); }
+        .ny-dst.on { color: #f59e0b; }
+        .ny-dst.off { opacity: .6; }
         @media (max-width: 1100px) {
-            .ibkr-panel { position: static; width: 100%; margin: 16px auto 0; }
+            .ny-clock { position: static; width: 100%; margin: 16px auto 0; }
         }
 
         /* ===== 미국 증시 날짜/휴장 + 바 시계 (주식 수량 계산기 오른쪽) ===== */
@@ -1403,17 +1412,13 @@
     <div class="us-card" id="usBarCard"></div>
 </div>
 
-<aside class="ibkr-panel" id="ibkrPanel" aria-label="IBKR 계좌 상태">
-    <div class="ibkr-head">
-        <span class="ibkr-title">IBKR</span>
-        <span class="ibkr-state"><span class="ibkr-dot" id="ibkrDot"></span><span id="ibkrStateText">확인 중</span></span>
-        <span class="ibkr-sp"></span>
-        <select class="ibkr-acct" id="ibkrAcct" hidden aria-label="계좌 선택"></select>
-        <button type="button" class="ibkr-btn" id="ibkrHide" title="금액 숨기기/보이기">👁</button>
-        <button type="button" class="ibkr-btn" id="ibkrCfg" title="게이트웨이 주소 설정">⚙</button>
+<aside class="ny-clock" id="nyClock" aria-label="미국 거래소 전자시계">
+    <div class="ny-top">
+        <span class="ny-date" id="nyDate"></span>
+        <button type="button" class="ny-ampm-btn on" id="nyAmpmBtn" title="AM/PM 표시 켜기/끄기">AM/PM ON</button>
     </div>
-    <div id="ibkrBody"></div>
-    <div class="ibkr-pos" id="ibkrPos" hidden></div>
+    <div class="ny-main"><span class="ny-ap" id="nyAp" aria-hidden="true"><b data-ap="AM">AM</b><b data-ap="PM">PM</b></span><span class="ny-time" id="nyTime" role="timer"></span></div>
+    <div class="ny-bottom"><span class="ny-zone">뉴욕 (NYSE)</span><span class="ny-dst off" id="nyDst"><i></i><span>써머타임 OFF</span></span></div>
 </aside>
 </div>
 
@@ -3272,161 +3277,104 @@ const hiddenIndustries = new Set();
 </script>
 
 <script>
-// ===== IBKR 계좌 상태 (Client Portal Gateway 연동) =====
-// 아이디/비밀번호는 이 페이지가 다루지 않습니다. 로그인은 IBKR 게이트웨이 화면에서 직접 하고,
-// 이 페이지는 로그인된 세션으로 계좌 정보를 "읽기만" 합니다. (주문 기능 없음)
+// ===== 미국 거래소(뉴욕) 전자시계 =====
 (function () {
+    const TZ = 'America/New_York';
+    const WD = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+    const P2 = n => String(n).padStart(2, '0');
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const offFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' });
     const $ = id => document.getElementById(id);
-    const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
-    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let ampm = true;
+    try { ampm = localStorage.getItem('atrNyAmpm') !== '0'; } catch (e) {}
 
-    let base = LS('atrIbkrBase') || 'https://localhost:5000';
-    let acct = LS('atrIbkrAcct') || '';
-    let accounts = [], accountsLoaded = false, lastTickle = 0, timer = null, lastData = null;
-
-    const panel = $('ibkrPanel'), body = $('ibkrBody'), posBox = $('ibkrPos');
-    if (LS('atrIbkrHide') === '1') panel.classList.add('hide-amt');
-
-    const api = (path, opt) => fetch(base + '/v1/api' + path, Object.assign({ credentials: 'include' }, opt));
-    async function getJson(path, opt) {
-        const r = await api(path, opt);
-        if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
-        return r.json();
+    // ----- 7-세그먼트 디지털 숫자 -----
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const SEG = {
+        a: '1.6,1.6 2.7,0.5 9.3,0.5 10.4,1.6 9.3,2.7 2.7,2.7',
+        b: '10.4,2.9 11.5,4 11.5,8.3 10.4,9.1 9.3,8.3 9.3,4',
+        c: '10.4,10.9 11.5,12 11.5,16.3 10.4,17.1 9.3,16.3 9.3,12',
+        d: '1.6,18.4 2.7,17.3 9.3,17.3 10.4,18.4 9.3,19.5 2.7,19.5',
+        e: '1.6,10.9 2.7,12 2.7,16.3 1.6,17.1 0.5,16.3 0.5,12',
+        f: '1.6,2.9 2.7,4 2.7,8.3 1.6,9.1 0.5,8.3 0.5,4',
+        g: '1.6,10 2.7,8.9 9.3,8.9 10.4,10 9.3,11.1 2.7,11.1'
+    };
+    const DIGITS = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+    const clock = { digits: [], last: '', built: false };
+    function svgEl(tag, attrs) {
+        const el = document.createElementNS(SVGNS, tag);
+        for (const k in attrs) el.setAttribute(k, attrs[k]);
+        return el;
     }
-    async function isAuthed() {
-        let r = await api('/iserver/auth/status');
-        if (r.status === 405) r = await api('/iserver/auth/status', { method: 'POST' });
-        if (!r.ok) return false;
-        const j = await r.json();
-        return !!j.authenticated;
+    function makeDigit() {
+        const svg = svgEl('svg', { viewBox: '0 0 12 20' });
+        const segs = {};
+        Object.keys(SEG).forEach(k => { segs[k] = svgEl('polygon', { points: SEG[k], 'class': 'seg' }); svg.appendChild(segs[k]); });
+        return { svg, segs };
     }
-
-    const num = x => (typeof x === 'number' && isFinite(x)) ? x : null;
-    const fmt = (n, d = 2) => n === null ? '–' : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const signed = (n, d = 2) => n === null ? '–' : (n > 0 ? '+' : '') + fmt(n, d);
-    const cls = n => n > 0 ? 'ibkr-up' : n < 0 ? 'ibkr-down' : '';
-
-    function setState(kind, text) {
-        $('ibkrDot').className = 'ibkr-dot ' + ({ ok: 'ok', warn: 'warn', bad: 'bad' }[kind] || '');
-        $('ibkrStateText').textContent = text;
+    function makeColon() {
+        const svg = svgEl('svg', { viewBox: '0 0 4 20', 'class': 'colon' });
+        svg.appendChild(svgEl('circle', { cx: 2, cy: 6.5, r: 1.5, 'class': 'dot' }));
+        svg.appendChild(svgEl('circle', { cx: 2, cy: 13.5, r: 1.5, 'class': 'dot' }));
+        return svg;
     }
-    function openLogin() { window.open(base, '_blank', 'noopener'); }
-
-    function showMessage(kind, text, hint, withLogin) {
-        setState(kind, kind === 'warn' ? '로그인 필요' : '연결 안 됨');
-        posBox.hidden = true;
-        body.innerHTML = '<div class="ibkr-msg">' + esc(text) + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
-            '<div class="ibkr-foot"><button type="button" class="ibkr-btn primary" id="ibkrLogin">' + (withLogin ? 'IBKR 로그인' : '게이트웨이 열기') + '</button>' +
-            '<span class="ibkr-time">' + esc(base) + '</span></div>';
-        $('ibkrLogin').addEventListener('click', openLogin);
-    }
-
-    function render(sum, pnl, positions) {
-        const nlObj = sum.netliquidation || {};
-        const cur = nlObj.currency || '';
-        const nl = num(nlObj.amount);
-        const cash = num((sum.totalcashvalue || {}).amount);
-        const avail = num((sum.availablefunds || {}).amount);
-        let upl = num((sum.unrealizedpnl || {}).amount);
-        let dpl = null;
-        const up = pnl && pnl.upnl;
-        if (up) {
-            const key = Object.keys(up).find(k => k.startsWith(acct)) || Object.keys(up)[0];
-            if (key) { dpl = num(up[key].dpl); if (upl === null) upl = num(up[key].upl); }
+    function buildClock() {
+        const box = $('nyTime');
+        box.innerHTML = '';
+        for (let i = 0; i < 6; i++) {
+            const d = makeDigit();
+            clock.digits.push(d);
+            box.appendChild(d.svg);
+            if (i === 1 || i === 3) box.appendChild(makeColon());
         }
-        const dplPct = (dpl !== null && nl !== null && nl - dpl !== 0) ? dpl / (nl - dpl) * 100 : null;
-        const list = (positions || []).filter(p => p && p.position).sort((a, b) => Math.abs(b.mktValue || 0) - Math.abs(a.mktValue || 0));
-
-        setState('ok', '연결됨');
-        body.innerHTML =
-            '<div class="ibkr-nl ibkr-amt"><b>' + fmt(nl) + '</b><span>' + esc(cur) + ' 순자산</span></div>' +
-            '<dl class="ibkr-rows">' +
-            '<dt>오늘 손익</dt><dd class="ibkr-amt ' + cls(dpl) + '">' + signed(dpl) + (dplPct !== null ? ' (' + signed(dplPct) + '%)' : '') + '</dd>' +
-            '<dt>미실현 손익</dt><dd class="ibkr-amt ' + cls(upl) + '">' + signed(upl) + '</dd>' +
-            '<dt>현금</dt><dd class="ibkr-amt">' + fmt(cash) + '</dd>' +
-            '<dt>매수 가능</dt><dd class="ibkr-amt">' + fmt(avail) + '</dd>' +
-            '</dl>' +
-            '<div class="ibkr-foot"><button type="button" class="ibkr-btn" id="ibkrPosBtn">보유 종목 ' + list.length + ' ▾</button>' +
-            '<span class="ibkr-time">' + new Date().toTimeString().slice(0, 8) + ' 업데이트</span></div>';
-
-        posBox.innerHTML = list.length
-            ? '<table class="ibkr-amt"><thead><tr><th>종목</th><th>수량</th><th>평가금액</th><th>미실현</th></tr></thead><tbody>' +
-              list.map(p => '<tr><td>' + esc(p.ticker || p.contractDesc) + '</td><td>' + fmt(num(p.position), Number.isInteger(p.position) ? 0 : 2) +
-                  '</td><td>' + fmt(num(p.mktValue), 0) + '</td><td class="' + cls(p.unrealizedPnl) + '">' + signed(num(p.unrealizedPnl), 0) + '</td></tr>').join('') +
-              '</tbody></table>'
-            : '<div class="ibkr-msg">보유 종목이 없습니다.</div>';
-        $('ibkrPosBtn').addEventListener('click', e => { e.stopPropagation(); posBox.hidden = !posBox.hidden; });
+        clock.built = true;
     }
-
-    function fillAccounts() {
-        const sel = $('ibkrAcct');
-        const ids = accounts.map(a => a.accountId || a.id).filter(Boolean);
-        if (!ids.includes(acct)) acct = ids[0] || '';
-        sel.innerHTML = ids.map(id => '<option value="' + esc(id) + '"' + (id === acct ? ' selected' : '') + '>' + esc(id) + '</option>').join('');
-        sel.hidden = ids.length < 2;
-    }
-
-    function schedule(ms) { clearTimeout(timer); timer = setTimeout(refresh, ms); }
-
-    async function refresh() {
-        try {
-            if (!(await isAuthed())) {
-                accountsLoaded = false;
-                showMessage('warn', 'IBKR에 로그인되어 있지 않습니다.', '버튼을 눌러 로그인하면 이 화면이 자동으로 갱신됩니다.', true);
-                return schedule(6000);
+    // text: 'HHMMSS' 6자리 숫자
+    function setClock(text, ap, showAp) {
+        if (!clock.built) buildClock();
+        if (text !== clock.last) {
+            for (let i = 0; i < 6; i++) {
+                if (clock.last[i] === text[i]) continue;
+                const on = DIGITS[+text[i]];
+                const segs = clock.digits[i].segs;
+                for (const k in segs) segs[k].classList.toggle('on', on.indexOf(k) >= 0);
             }
-            if (!accountsLoaded) {            // 포트폴리오 API는 계좌 목록을 먼저 호출해야 동작함
-                accounts = await getJson('/portfolio/accounts');
-                accountsLoaded = true;
-                fillAccounts();
-            }
-            if (!acct) throw new Error('계좌를 찾을 수 없음');
-            if (Date.now() - lastTickle > 55000) { api('/tickle', { method: 'POST' }).catch(() => {}); lastTickle = Date.now(); }
-            const [sum, pnl, positions] = await Promise.all([
-                getJson('/portfolio/' + encodeURIComponent(acct) + '/summary'),
-                getJson('/iserver/account/pnl/partitioned').catch(() => null),
-                getJson('/portfolio/' + encodeURIComponent(acct) + '/positions/0').catch(() => [])
-            ]);
-            lastData = { sum, pnl, positions };
-            const wasOpen = !posBox.hidden;
-            render(sum, pnl, positions);
-            posBox.hidden = !wasOpen;
-            schedule(15000);
-        } catch (e) {
-            if (e instanceof TypeError) {      // 네트워크/CORS/인증서 문제
-                showMessage('bad', '게이트웨이에 연결할 수 없습니다.', 'Client Portal Gateway 실행 여부, 주소(⚙), CORS 설정을 확인하세요.', false);
-            } else {
-                showMessage('bad', '계좌 정보를 불러오지 못했습니다. (' + (e.message || e) + ')', '잠시 후 자동으로 다시 시도합니다.', true);
-            }
-            schedule(8000);
+            clock.last = text;
+            $('nyTime').setAttribute('aria-label', text.slice(0, 2) + ':' + text.slice(2, 4) + ':' + text.slice(4, 6));
         }
+        const apBox = $('nyAp');
+        apBox.classList.toggle('off', !showAp);
+        apBox.querySelectorAll('b').forEach(b => b.classList.toggle('on', showAp && b.dataset.ap === ap));
     }
 
-    $('ibkrAcct').addEventListener('change', e => { acct = e.target.value; LS('atrIbkrAcct', acct); refresh(); });
-    $('ibkrHide').addEventListener('click', () => { LS('atrIbkrHide', panel.classList.toggle('hide-amt') ? '1' : '0'); });
-    $('ibkrCfg').addEventListener('click', () => {
-        const v = window.prompt('Client Portal Gateway 주소', base);
-        if (!v) return;
-        base = v.trim().replace(/\/+$/, '');
-        LS('atrIbkrBase', base);
-        accountsLoaded = false;
-        refresh();
+    function paintBtn() {
+        const b = $('nyAmpmBtn');
+        b.textContent = 'AM/PM ' + (ampm ? 'ON' : 'OFF');
+        b.classList.toggle('on', ampm);
+    }
+    function tick() {
+        const now = new Date();
+        const p = {};
+        fmt.formatToParts(now).forEach(x => { p[x.type] = x.value; });
+        const y = +p.year, m = +p.month, d = +p.day, h = +p.hour % 24, mi = p.minute, se = p.second;
+        const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        $('nyDate').textContent = y + '년 ' + m + '월 ' + d + '일 ' + WD[wd];
+        let hh = h, ap = '';
+        if (ampm) { ap = h >= 12 ? 'PM' : 'AM'; hh = h % 12 || 12; }
+        setClock(P2(hh) + mi + se, ap, ampm);
+        const off = (offFmt.formatToParts(now).find(x => x.type === 'timeZoneName') || {}).value || '';
+        const dst = off === 'GMT-4';
+        const el = $('nyDst');
+        el.classList.toggle('on', dst); el.classList.toggle('off', !dst);
+        el.querySelector('span').textContent = '써머타임 ' + (dst ? 'ON' : 'OFF');
+    }
+    $('nyAmpmBtn').addEventListener('click', () => {
+        ampm = !ampm;
+        try { localStorage.setItem('atrNyAmpm', ampm ? '1' : '0'); } catch (e) {}
+        paintBtn(); tick();
     });
-    document.addEventListener('click', e => { if (!posBox.hidden && !panel.contains(e.target)) posBox.hidden = true; });
-
-    refresh();
-
-    // CNN 카드 아래쪽이 달력 카드 위 16px(주식 수량 계산기~달력 사이 틈과 동일)에 오도록 높이를 맞춤
-    const fgCard = document.getElementById('fgCard'), clockWrap = document.getElementById('usClockWrap');
-    function fit() {
-        if (!fgCard || !clockWrap) return;
-        if (window.innerWidth < 1500) { fgCard.style.height = ''; return; }   // 좁은 화면은 세로 배치
-        const h = clockWrap.getBoundingClientRect().top - 16 - 20;
-        fgCard.style.height = Math.min(260, Math.max(138, Math.round(h))) + 'px';
-    }
-    fit();
-    window.addEventListener('resize', fit);
-    setInterval(fit, 1000);
+    paintBtn(); tick();
+    setInterval(tick, 1000);
 })();
 </script>
 
