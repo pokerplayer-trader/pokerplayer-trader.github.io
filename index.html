@@ -4286,7 +4286,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     $('cntPending').textContent = pend.length ? '(' + pend.length + ')' : '';
     $('cntApproved').textContent = appr.length ? '(' + appr.length + ')' : '';
     $('cntDenied').textContent = den.length ? '(' + den.length + ')' : '';
-    const rows = { pending: pend, approved: appr, denied: den }[tab].slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const rows = { pending: pend, approved: appr, denied: den }[tab].slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));      // 오래된 순: 새 회원은 아래로 쌓임
     const list = $('cloudList'); list.textContent = '';
     if (!rows.length) { list.appendChild(mk('div', 'mempty', { pending: '승인 대기 중인 요청이 없습니다.', approved: '회원이 없습니다.', denied: '거절/차단된 회원이 없습니다.' }[tab])); return; }
     rows.forEach(m => {
