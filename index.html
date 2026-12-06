@@ -879,6 +879,8 @@
         .market-ohlc.down .oh-v, .market-ohlc.down .oh-chg { color: #f23645; } /* TradingView 기본 하락 색 */
         .market-ohlc.stale { opacity: 0.6; }
         .market-name { font-weight: 700; }
+        .market-logo { width: 20px; height: 20px; flex: none; display: block; border-radius: 50%; object-fit: contain; margin-right: -2px; }
+        .market-logo.hide { display: none; }
         .market-sym { font-size: 11px; opacity: 0.5; }
         .market-change {
             margin-left: auto;
@@ -951,9 +953,47 @@
             flex-direction: column;
             gap: 20px;   /* 차트 카드 사이 세로 간격 */
         }
+        .market-cards { position: relative; }
+        /* 지수/선물 그룹을 모두 미리 로딩해 두고, 탭을 누르면 보이기만 바꿈 (숨긴 그룹은 크기를 유지해야 차트가 정상 로딩됨) */
+        .market-group {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;   /* 차트 카드 사이 세로 간격 */
+        }
+        .market-group:not(.active) {
+            position: absolute;
+            inset: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
         @media (min-width: 1500px) {
             .market-cards { transform: translateY(8px); }   /* 차트만 아래로 이동 (지수/선물 버튼은 그대로) */
         }
+        .market-pager {
+            position: absolute;   /* 차트 크기는 그대로 두고, 패널 바로 아래 빈 여백에 띄움 */
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 19px;   /* 값을 키우면 더 아래로 내려감 (8px 아래로 밀린 차트와 겹치지 않게) */
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+        }
+        .market-page-btn {
+            width: 36px; height: 26px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            font: inherit; font-size: 14px; font-weight: 800; line-height: 1;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .market-page-btn:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-color); }
+        .market-page-btn:disabled { opacity: 0.3; cursor: default; }
+        .market-page-num { font-size: 12px; font-weight: 700; opacity: 0.6; font-variant-numeric: tabular-nums; min-width: 36px; text-align: center; }
         .market-tabs {
             position: absolute;
             top: -40px;
@@ -1025,6 +1065,8 @@
                 margin: 16px auto 0;
             }
             .market-cards { flex: none; }
+            .market-group { flex: none; }
+            .market-pager { position: static; margin-top: 12px; }   /* 좁은 화면은 차트 아래에 이어서 배치 */
             .market-card { flex: none; height: 320px; }
             .market-tabs { position: static; align-self: flex-end; margin-bottom: 12px; }
         }
@@ -1398,6 +1440,7 @@
 <div class="market-panel" id="marketPanel" aria-label="시장 차트">
     <div class="market-tabs" id="marketTabs" role="tablist"></div>
     <div class="market-cards" id="marketCards"></div>
+    <div class="market-pager" id="marketPager" style="display:none"></div>
 </div>
 
 <div class="ticker-card" id="tickerCard" aria-label="시장 전광판"></div>
@@ -2490,7 +2533,17 @@ const hiddenIndustries = new Set();
             { title: '금',        yahoo: 'GC=F', symbol: 'OANDA:XAUUSD',    note: 'XAUUSD', color: '#eab308', session: 'cme24x5' },
             { title: '은',        yahoo: 'SI=F', symbol: 'OANDA:XAGUSD',    note: 'XAGUSD', color: '#94a3b8', session: 'cme24x5' },
             { title: '비트코인',  yahoo: 'BTC-USD', symbol: 'BITSTAMP:BTCUSD', note: 'BTCUSD', color: '#f97316', session: 'always' },
-            { title: 'WTI 원유',  yahoo: 'CL=F', symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b', session: 'cme24x5' }
+            { title: 'WTI 원유',  yahoo: 'CL=F', symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b', session: 'cme24x5' },
+            // ---- 2페이지 (선물 탭에서 > 버튼) ----
+            { title: '구리',      symbol: 'OANDA:XCUUSD',    note: 'XCUUSD',   color: '#ea580c', session: 'cme24x5' },
+            { title: '백금',      symbol: 'OANDA:XPTUSD',    note: 'XPTUSD',   color: '#a8a29e', session: 'cme24x5' },
+            { title: '이더리움',  symbol: 'BITSTAMP:ETHUSD', note: 'ETHUSD',   color: '#6366f1', session: 'always' },
+            { title: '천연가스',  symbol: 'OANDA:NATGASUSD', note: 'NATGASUSD', color: '#0ea5e9', session: 'cme24x5' },
+            // ---- 3페이지 ----
+            { title: '옥수수',    symbol: 'OANDA:CORNUSD',   note: 'CORNUSD',  color: '#eab308', session: 'cbotGrain' },
+            { title: '소이빈',    symbol: 'OANDA:SOYBNUSD',  note: 'SOYBNUSD', color: '#84cc16', session: 'cbotGrain' },
+            { title: '밀',        symbol: 'OANDA:WHEATUSD',  note: 'WHEATUSD', color: '#d97706', session: 'cbotGrain' },
+            { title: '코코아',    symbol: 'COCOA',           note: 'COCOA',    color: '#92400e', session: 'iceCocoa' }
         ]}
     };
     // 차트 기간 (TradingView interval 값 → 표시 라벨). 헤더의 기간 버튼을 눌러 변경, 심볼별로 저장됨
@@ -2500,6 +2553,12 @@ const hiddenIndustries = new Set();
     try { tfSaved = JSON.parse(localStorage.getItem(TF_KEY) || '{}') || {}; } catch (e) {}
     const tfLabel = v => (TF_LIST.find(t => t[0] === v) || TF_LIST[1])[1];
     const tfOf = c => (tfSaved[c.symbol] && TF_LIST.some(t => t[0] === tfSaved[c.symbol])) ? tfSaved[c.symbol] : '5';
+    const MARKET_PAGE_SIZE = 4;   // 한 화면에 보이는 차트 수 (넘치면 아래 < > 버튼으로 페이지 이동)
+    const PAGE_KEY = 'atrPositionSizing_marketPage';
+    let marketPage = {};
+    try { marketPage = JSON.parse(localStorage.getItem(PAGE_KEY) || '{}') || {}; } catch (e) {}
+    const pagesOf = key => Math.max(1, Math.ceil(MARKET_GROUPS[key].charts.length / MARKET_PAGE_SIZE));
+    const pageOf = key => Math.min(Math.max(+marketPage[key] || 0, 0), pagesOf(key) - 1);
     let currentMarketGroup = 'index';
     try {
         const savedGroup = localStorage.getItem('atrPositionSizing_marketGroup');
@@ -2585,6 +2644,17 @@ const hiddenIndustries = new Set();
             if (t.wd === 5) return m < 17 * 60;
             return !(m >= 17 * 60 && m < 18 * 60);
         }
+        if (session === 'cbotGrain') {   // 옥수수·소이빈·밀: 일 21:00 ET ~ 금 14:20 ET, 평일 09:45~10:30 ET 휴식
+            const m = t.minutes;
+            if (t.wd === 6) return false;
+            if (t.wd === 0) return m >= 21 * 60;
+            if (t.wd === 5) return m < 14 * 60 + 20 && !(m >= 9 * 60 + 45 && m < 10 * 60 + 30);
+            return m < 14 * 60 + 20 ? !(m >= 9 * 60 + 45 && m < 10 * 60 + 30) : m >= 21 * 60;
+        }
+        if (session === 'iceCocoa') {    // 코코아: 평일 04:45~13:30 ET
+            if (t.wd === 0 || t.wd === 6) return false;
+            return t.minutes >= 4 * 60 + 45 && t.minutes < 13 * 60 + 30;
+        }
         // usEquity
         if (t.wd === 0 || t.wd === 6) return false;
         let close;
@@ -2664,7 +2734,7 @@ const hiddenIndustries = new Set();
                 currentMarketGroup = key;
                 try { localStorage.setItem('atrPositionSizing_marketGroup', key); } catch (e) {}
                 renderMarketTabs();
-                renderMarketCharts();
+                showMarketGroup();   // 다시 만들지 않고, 이미 로딩된 그룹을 보여주기만 함
             });
             tabs.appendChild(btn);
         });
@@ -2709,37 +2779,116 @@ const hiddenIndustries = new Set();
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTfMenu(); });
     window.addEventListener('resize', closeTfMenu);
 
+    // 차트 이름 왼쪽 아이콘: 트레이딩뷰 전광판이 쓰는 심볼 아이콘(s3-symbol-logo.tradingview.com)을 그대로 가져옴.
+    // 시세 조회 때 받은 logoid로 정확한 아이콘을 쓰고, 그 전에는 아래 기본값을 먼저 보여줌.
+    const LOGO_BASE = 'https://s3-symbol-logo.tradingview.com/';
+    const LOGO_GUESS = {
+        SPX: 'indices/s-and-p-500', NDX: 'indices/nasdaq-100', DJI: 'indices/dow-30', US2000: 'indices/russell-2000',
+        XAUUSD: 'metal/gold', XAGUSD: 'metal/silver', BTCUSD: 'crypto/XTVCBTC', USOIL: 'crude-oil',
+        XCUUSD: 'metal/copper', XPTUSD: 'metal/platinum', ETHUSD: 'crypto/XTVCETH', NATGASUSD: 'natural-gas',
+        CORNUSD: 'corn', SOYBNUSD: 'soybeans', WHEATUSD: 'wheat', COCOA: 'cocoa'
+    };
+    function setMarketLogo(card, id) {
+        const img = card && card.querySelector('.market-logo');
+        if (!img || !id) return;
+        const url = LOGO_BASE + id + '--big.svg';
+        if (img.dataset.src === url) return;
+        img.dataset.src = url;
+        img.onload = () => img.classList.remove('hide');
+        img.onerror = () => img.classList.add('hide');   // 아이콘을 못 받으면 빈칸 없이 숨김
+        img.src = url;
+    }
+
+    const SESSION_TITLES = {
+        usEquity: '미국 정규장 09:30–16:00 ET 기준',
+        always: '24시간 거래',
+        cme24x5: '24시간 거래(매일 17:00–18:00 ET 휴식, 주말 휴장)',
+        cbotGrain: 'CBOT 곡물 선물 기준: 일 21:00 ET ~ 금 14:20 ET (평일 09:45–10:30 ET 휴식)',
+        iceCocoa: 'ICE 코코아 선물 기준: 평일 04:45–13:30 ET'
+    };
+
+    function showMarketGroup() {
+        closeTfMenu();
+        document.querySelectorAll('#marketCards .market-group').forEach(g => {
+            g.classList.toggle('active', g.dataset.group === currentMarketGroup && +g.dataset.page === pageOf(currentMarketGroup));
+        });
+        renderMarketPager();
+        updateMarketQuotes();
+    }
+
+    // 차트가 4개를 넘는 탭(선물)에서만 보이는 < 1/3 > 페이지 버튼
+    function renderMarketPager() {
+        const el = document.getElementById('marketPager');
+        if (!el) return;
+        const total = pagesOf(currentMarketGroup), cur = pageOf(currentMarketGroup);
+        el.innerHTML = '';
+        el.style.display = total > 1 ? 'flex' : 'none';
+        if (total <= 1) return;
+        const go = d => {
+            marketPage[currentMarketGroup] = cur + d;
+            try { localStorage.setItem(PAGE_KEY, JSON.stringify(marketPage)); } catch (e) {}
+            showMarketGroup();
+        };
+        const mk = (txt, label, d, off) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'market-page-btn'; b.textContent = txt;
+            b.setAttribute('aria-label', label); b.disabled = off;
+            b.addEventListener('click', () => go(d));
+            return b;
+        };
+        const num = document.createElement('span');
+        num.className = 'market-page-num'; num.textContent = (cur + 1) + ' / ' + total;
+        el.append(mk('<', '이전 차트', -1, cur === 0), num, mk('>', '다음 차트', 1, cur === total - 1));
+    }
+
+    // 지수·선물 그룹의 차트를 한꺼번에 모두 만들어 둠 (탭 전환 시 로딩 없음)
     function renderMarketCharts() {
         const cards = document.getElementById('marketCards');
         if (!cards) return;
         closeTfMenu();
         cards.innerHTML = '';
 
-        MARKET_GROUPS[currentMarketGroup].charts.forEach(c => {
-            const card = document.createElement('div');
-            card.className = 'market-card';
-            card.innerHTML = `
-                <div class="market-head">
-                    <span class="market-name">${escapeHtml(c.title)}</span>
-                    <span class="market-sym">${escapeHtml(c.note)}</span>
-                    <span class="market-status" data-session="${c.session}" title="${c.session === 'usEquity' ? '미국 정규장 09:30–16:00 ET 기준' : c.session === 'always' ? '24시간 거래' : '24시간 거래(매일 17:00–18:00 ET 휴식, 주말 휴장)'}"><span class="st-dot"></span><span class="st-text"></span></span>
-                    <button type="button" class="market-tf" title="차트 기간 변경" aria-haspopup="true">${tfLabel(tfOf(c))}</button>
-                    <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
-                </div>
-                <div class="market-body"><div class="market-ohlc"></div></div>`;
-            cards.appendChild(card);
-            card._chart = c;
-            mountMarketChart(card, c);
-            card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
-            card.querySelector('.market-tf').addEventListener('click', e => { e.stopPropagation(); openTfMenu(card, c, e.currentTarget); });
+        let hiddenN = 0;   // 안 보이는 차트는 조금씩 시차를 두고 불러와서 처음 로딩이 한꺼번에 몰리지 않게 함
+        Object.entries(MARKET_GROUPS).forEach(([key, group]) => {
+          for (let pg = 0; pg < pagesOf(key); pg++) {
+            const g = document.createElement('div');
+            const isActive = key === currentMarketGroup && pg === pageOf(key);
+            g.className = 'market-group' + (isActive ? ' active' : '');
+            g.dataset.group = key;
+            g.dataset.page = pg;
+            cards.appendChild(g);
+
+            group.charts.slice(pg * MARKET_PAGE_SIZE, (pg + 1) * MARKET_PAGE_SIZE).forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'market-card';
+                card.innerHTML = `
+                    <div class="market-head">
+                        <img class="market-logo hide" alt="" referrerpolicy="no-referrer">
+                        <span class="market-name">${escapeHtml(c.title)}</span>
+                        <span class="market-sym">${escapeHtml(c.note)}</span>
+                        <span class="market-status" data-session="${c.session}" title="${SESSION_TITLES[c.session] || SESSION_TITLES.cme24x5}"><span class="st-dot"></span><span class="st-text"></span></span>
+                        <button type="button" class="market-tf" title="차트 기간 변경" aria-haspopup="true">${tfLabel(tfOf(c))}</button>
+                        <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
+                    </div>
+                    <div class="market-body"><div class="market-ohlc"></div></div>`;
+                g.appendChild(card);
+                card._chart = c;
+                setMarketLogo(card, LOGO_GUESS[c.note]);
+                if (isActive) mountMarketChart(card, c);
+                else setTimeout(() => { if (card.isConnected) mountMarketChart(card, c); }, 500 + (hiddenN++) * 350);
+                card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
+                card.querySelector('.market-tf').addEventListener('click', e => { e.stopPropagation(); openTfMenu(card, c, e.currentTarget); });
+            });
+          }
         });
+        renderMarketPager();
         updateMarketStatus();
         updateMarketQuotes();
     }
 
     // ===== 시가·고가·저가·종가·변동 (트레이딩뷰 스캐너 값: 당일 일봉 기준, 장 마감 후에도 마지막 거래일 값 유지) =====
     // 화면의 모든 심볼을 한 번에 묶어서 조회. 직접 호출이 막히면(CORS) 공개 프록시를 시도
-    const TV_COLS = ['open', 'high', 'low', 'close', 'change'];
+    const TV_COLS = ['open', 'high', 'low', 'close', 'change', 'logoid', 'base_currency_logoid'];
     const TV_MARKETS = ['global', 'cfd', 'forex', 'crypto', 'america', 'futures', 'indices'];
     const QUOTE_ROUTES = [
         u => u,
@@ -2764,6 +2913,13 @@ const hiddenIndustries = new Set();
         'OANDA:XAGUSD':    ['TVC:SILVER', 'FX_IDC:XAGUSD', 'COMEX:SI1!'],
         'TVC:USOIL':       ['NYMEX:CL1!', 'OANDA:WTICOUSD'],
         'OANDA:XAUUSD':    ['TVC:GOLD', 'COMEX:GC1!'],
+        'COCOA':           ['CAPITALCOM:COCOA', 'PEPPERSTONE:COCOA', 'ICEUS:CC1!'],   // 시세 조회용 (거래소 표기가 필요함)
+        'OANDA:XCUUSD':    ['COMEX:HG1!'],
+        'OANDA:XPTUSD':    ['TVC:PLATINUM', 'NYMEX:PL1!'],
+        'OANDA:NATGASUSD': ['NYMEX:NG1!'],
+        'OANDA:CORNUSD':   ['CBOT:ZC1!'],
+        'OANDA:SOYBNUSD':  ['CBOT:ZS1!'],
+        'OANDA:WHEATUSD':  ['CBOT:ZW1!'],
         'FOREXCOM:SPXUSD': ['SP:SPX', 'TVC:SPX'],
         'FOREXCOM:NSXUSD': ['NASDAQ:NDX', 'TVC:NDX'],
         'FOREXCOM:DJI':    ['DJ:DJI', 'TVC:DJI'],
@@ -2786,7 +2942,7 @@ const hiddenIndustries = new Set();
                     const d = row && row.d;
                     if (row && row.s && d && okNum(d[3])) {   // 종가만 있으면 인정, 나머지는 없으면 '–'
                         const n = i => okNum(d[i]) ? d[i] : null;
-                        out[row.s] = { o: n(0), h: n(1), l: n(2), c: d[3], pct: n(4) };
+                        out[row.s] = { o: n(0), h: n(1), l: n(2), c: d[3], pct: n(4), logo: d[5] || d[6] || null };
                     }
                 });
                 return out;
@@ -2822,7 +2978,7 @@ const hiddenIndustries = new Set();
         await Promise.all(rest.flatMap(sym => cand[sym]).map(async x => {
             const t = await getJsonVia('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(x) + '&fields=' + TV_COLS.join(',') + '&no_404=true');
             const n = v => okNum(v) ? v : null;
-            if (t && okNum(t.close)) found[x] = { o: n(t.open), h: n(t.high), l: n(t.low), c: t.close, pct: n(t.change) };
+            if (t && okNum(t.close)) found[x] = { o: n(t.open), h: n(t.high), l: n(t.low), c: t.close, pct: n(t.change), logo: t.logoid || t.base_currency_logoid || null };
         }));
 
         const out = {};
@@ -2851,6 +3007,7 @@ const hiddenIndustries = new Set();
         row.classList.toggle('up', okNum(pct) && pct > 0);
         row.classList.toggle('down', okNum(pct) && pct < 0);
         row.classList.toggle('stale', !!stale);
+        if (q.logo) setMarketLogo(row.closest('.market-card'), q.logo);
         row.title = stale ? '저장된 마지막 값 (새 값을 불러오지 못했습니다)' : '트레이딩뷰 기준 당일(일봉) 시가·고가·저가·종가 / 전일 종가 대비 변동';
     }
     let quoteBusy = false, quotePending = false;
