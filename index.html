@@ -1134,6 +1134,21 @@
         .ny-dst.on i { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,.8); }
         .ny-dst.on { color: #f59e0b; }
         .ny-dst.off { opacity: .6; }
+        /* 개장/폐장 시간 (미국 동부시간, 시계 아래 한 줄씩: 이름 | 요일  시간  운영시간) */
+        .ny-sess { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border-color); }
+        .ny-sess-row { display: flex; align-items: baseline; flex-wrap: nowrap; line-height: 1.2; gap: 6px; white-space: nowrap; }
+        .ny-sess-tag, .ny-sess-day { font-size: clamp(9px, calc(100cqw / 20), 11px); font-weight: 700; }
+        .ny-sess-tag { opacity: .75; }
+        .ny-sess-day { opacity: .6; }
+        .ny-sess-sep { flex: none; align-self: center; width: 1px; height: 10px; background: var(--border-color); }
+        .ny-sess-time {
+            margin-left: 6px; position: relative; top: .14em;   /* 큰 숫자가 위로 떠 보이는 것 보정 */
+            font-family: inherit; font-variant-numeric: tabular-nums;
+            font-size: clamp(9px, calc(100cqw / 26), 15px); font-weight: 500; line-height: 1.2; letter-spacing: .2px;
+            color: var(--primary-color);
+            text-shadow: 0 0 3px rgba(59,130,246,.7), 0 0 8px rgba(59,130,246,.35);
+        }
+        .ny-sess-dur { font-size: clamp(8px, calc(100cqw / 28), 10px); font-weight: 600; opacity: .7; }
         @media (max-width: 1100px) {
             .ny-clock { position: static; width: 100%; margin: 16px auto 0; }
         }
@@ -1462,6 +1477,10 @@
     </div>
     <div class="ny-main"><span class="ny-ap" id="nyAp" aria-hidden="true"><b data-ap="AM">AM</b><b data-ap="PM">PM</b></span><span class="ny-time" id="nyTime" role="timer"></span></div>
     <div class="ny-bottom"><span class="ny-zone">뉴욕 (NYSE)</span><span class="ny-dst off" id="nyDst"><i></i><span>써머타임 OFF</span></span></div>
+    <div class="ny-sess">
+        <div class="ny-sess-row"><span class="ny-sess-tag">선물</span><i class="ny-sess-sep"></i><span class="ny-sess-day">일-금</span><span class="ny-sess-time" id="nySessFut"></span><span class="ny-sess-dur" id="nySessFutD"></span></div>
+        <div class="ny-sess-row"><span class="ny-sess-tag">주식</span><i class="ny-sess-sep"></i><span class="ny-sess-day">월-금</span><span class="ny-sess-time" id="nySessStk"></span><span class="ny-sess-dur" id="nySessStkD"></span></div>
+    </div>
 </aside>
 </div>
 
@@ -3523,10 +3542,25 @@ const hiddenIndustries = new Set();
         apBox.querySelectorAll('b').forEach(b => b.classList.toggle('on', showAp && b.dataset.ap === ap));
     }
 
+    // 개장/폐장 시간 (뉴욕 시간 기준, [시, 분])
+    const SESS = { nySessFut: [[18, 0], [17, 0]], nySessStk: [[9, 30], [16, 0]] };
+    function fmtHM(hm) {
+        const h = hm[0], m = hm[1];
+        return ampm ? (h >= 12 ? 'PM ' : 'AM ') + P2(h % 12 || 12) + ':' + P2(m) : P2(h) + ':' + P2(m);
+    }
+    function paintSess() {
+        for (const id in SESS) {
+            const a = SESS[id][0], b = SESS[id][1];
+            $(id).textContent = fmtHM(a) + ' - ' + fmtHM(b);
+            const min = ((b[0] * 60 + b[1]) - (a[0] * 60 + a[1]) + 1440) % 1440;
+            $(id + 'D').textContent = '(' + Number((min / 60).toFixed(1)) + '시간)';
+        }
+    }
     function paintBtn() {
         const b = $('nyAmpmBtn');
         b.textContent = 'AM/PM ' + (ampm ? 'ON' : 'OFF');
         b.classList.toggle('on', ampm);
+        paintSess();
     }
     function tick() {
         const now = new Date();
