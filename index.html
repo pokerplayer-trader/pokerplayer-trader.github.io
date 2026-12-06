@@ -3933,5 +3933,388 @@ const hiddenIndustries = new Set();
     setInterval(fit, 1000);
 })();
 </script>
+
+<!-- ===== 클라우드 동기화 + 회원 승인/관리 (Firebase) ===== -->
+<style>
+#cloudBoot{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg-color);color:var(--text-color);font-size:14px;font-weight:600;text-align:center;padding:20px}
+#cloudBoot .spin{width:28px;height:28px;border:3px solid var(--border-color);border-top-color:var(--primary-color);border-radius:50%;animation:cloudSpin .8s linear infinite}
+@keyframes cloudSpin{to{transform:rotate(360deg)}}
+#cloudBoot button{padding:10px 18px;border:none;border-radius:8px;background:var(--primary-color);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:none}
+#cloudBoot.fail .spin{display:none}#cloudBoot.fail button{display:block}
+#cloudTop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;z-index:9000;display:flex;align-items:center;gap:8px}
+#cloudBar,#cloudAdminBtn{align-items:center;gap:6px;padding:7px 12px;font-size:12px;font-weight:600;font-family:inherit;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.12);cursor:pointer;user-select:none;-webkit-user-select:none}
+#cloudBar{display:none}#cloudBar.show{display:flex}
+#cloudAdminBtn{display:none}
+#cloudBar i{width:8px;height:8px;border-radius:50%;background:#9ca3af;display:inline-block}
+#cloudBar.ok i{background:#22c55e}#cloudBar.saving i{background:#f59e0b}#cloudBar.err i{background:#ef4444}
+#cloudAdminBtn em{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;line-height:18px;text-align:center;box-sizing:border-box}
+#cloudAdminBtn em:empty{display:none}
+.cloud-ov{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
+.cloud-ov.open{display:flex}
+.cloud-ov.solid{background:rgba(20,20,26,.93);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#cloudGate{z-index:9600}#cloudLogout{z-index:9700}
+.cloud-ov .box{background:var(--card-bg);color:var(--text-color);padding:24px;border-radius:16px;width:min(360px,100%);box-shadow:0 10px 30px rgba(0,0,0,.3);box-sizing:border-box;user-select:none;-webkit-user-select:none}
+.cloud-ov .box.wide{width:min(560px,100%)}
+.cloud-ov h3{margin:0 0 6px;font-size:18px}
+.cloud-ov p{margin:0 0 14px;font-size:13px;opacity:.7;line-height:1.55}
+.cloud-ov input{width:100%;text-align:left;padding:12px 14px;margin-bottom:10px;font-size:16px}
+.cloud-ov .cbtn{display:block;width:100%;padding:12px;border:none;border-radius:8px;font-size:15px;font-weight:700;background:var(--primary-color);color:#fff;cursor:pointer;font-family:inherit}
+.cloud-ov .cbtn.danger{background:#ef4444}
+.cloud-ov .cbtn.ghost{background:none;color:var(--text-color);border:1px solid var(--border-color);font-weight:600}
+.cloud-ov .cbtn.link{background:none;color:var(--text-color);opacity:.6;font-weight:500;font-size:13px;margin-top:6px}
+.cloud-ov .cbtn:disabled{opacity:.5;cursor:default}
+.cloud-ov .msg{min-height:18px;margin:2px 0 8px;font-size:13px;color:#ef4444}
+.cloud-ov .tabs{display:flex;background:var(--bg-color);border:1px solid var(--border-color);border-radius:10px;padding:4px;margin-bottom:16px}
+.cloud-ov .tabs button{flex:1;padding:8px 4px;border:none;border-radius:7px;background:none;color:var(--text-color);font-size:14px;font-weight:600;opacity:.55;cursor:pointer;font-family:inherit}
+.cloud-ov .tabs button.on{background:var(--primary-color);color:#fff;opacity:1}
+.cloud-ov .who{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:14px;background:var(--bg-color);border:1px solid var(--border-color);border-radius:10px;font-size:14px;font-weight:600;word-break:break-all}
+.cloud-ov .who b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--primary-color);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;text-transform:uppercase}
+.cloud-ov .row{display:flex;gap:8px}
+.cloud-ov .gate-ico{font-size:40px;text-align:center;margin-bottom:6px}
+.cloud-ov .gate-box{text-align:center}
+.cloud-ov .gate-box .who{justify-content:center;text-align:left}
+.cloud-ov .tag{display:inline-block;padding:2px 8px;margin-left:6px;border-radius:999px;font-size:11px;font-weight:700;background:var(--bg-color);border:1px solid var(--border-color);vertical-align:middle}
+.cloud-ov .tag.admin{background:#f59e0b;border-color:#f59e0b;color:#fff}
+#cloudSignupOnly{display:none}
+#cloudList{max-height:min(60vh,420px);overflow-y:auto;margin-bottom:12px}
+.mrow{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-color)}
+.mrow .info{flex:1;min-width:0}
+.mrow .em{font-size:14px;font-weight:600;word-break:break-all}
+.mrow .sub{font-size:12px;opacity:.6;margin-top:2px}
+.mrow .acts{display:flex;gap:6px;flex:none}
+.mrow .acts button{padding:7px 12px;border:none;border-radius:7px;font-size:13px;font-weight:700;color:#fff;background:var(--primary-color);cursor:pointer;font-family:inherit}
+.mrow .acts button.danger{background:#ef4444}
+.mrow .acts button.ghost{background:none;color:var(--text-color);border:1px solid var(--border-color);font-weight:600}
+.mempty{padding:28px 8px;text-align:center;font-size:13px;opacity:.6}
+@media (max-width:480px){.mrow{flex-wrap:wrap}.mrow .acts{width:100%}.mrow .acts button{flex:1}}
+</style>
+
+<div id="cloudBoot"><div class="spin"></div><div id="cloudBootTxt">로그인 상태 확인 중…</div><button type="button" onclick="location.reload()">다시 시도</button></div>
+<script>
+setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.dataset.done){b.classList.add('fail');document.getElementById('cloudBootTxt').textContent='로그인 서비스에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.';}},10000);
+</script>
+<div id="cloudTop">
+  <div id="cloudBar" title="클라우드 동기화"><i></i><span>동기화</span></div>
+  <button id="cloudAdminBtn" type="button">👑 회원 관리<em id="cloudPend"></em></button>
+</div>
+
+<div id="cloudLogin" class="cloud-ov">
+  <div class="box">
+    <h3>☁ 클라우드 동기화</h3>
+    <p>로그인하면 모든 기기에서 같은 데이터를 사용합니다.</p>
+    <div class="tabs"><button type="button" id="cloudTabIn" class="on">로그인</button><button type="button" id="cloudTabUp">회원가입</button></div>
+    <input id="cloudEmail" type="email" placeholder="이메일" autocomplete="username">
+    <input id="cloudPw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
+    <div id="cloudSignupOnly">
+      <input id="cloudPw2" type="password" placeholder="비밀번호 확인" autocomplete="new-password">
+      <p id="cloudSignupNote">가입 후 <b>관리자의 승인</b>이 있어야 사용할 수 있습니다.</p>
+    </div>
+    <div class="msg" id="cloudMsg"></div>
+    <button id="cloudGo" class="cbtn" type="button">로그인</button>
+    <button id="cloudSkip" class="cbtn link" type="button" style="display:none">나중에 (이 기기에서만 사용)</button>
+  </div>
+</div>
+
+<div id="cloudGate" class="cloud-ov solid">
+  <div class="box gate-box">
+    <div class="gate-ico" id="gateIco">⏳</div>
+    <h3 id="gateTitle">승인 대기 중</h3>
+    <div class="who"><b id="gateAvatar">?</b><span id="gateWho"></span></div>
+    <p id="gateDesc"></p>
+    <button id="gateLogout" class="cbtn ghost" type="button">로그아웃</button>
+  </div>
+</div>
+
+<div id="cloudAdmin" class="cloud-ov">
+  <div class="box wide">
+    <h3>👑 회원 관리</h3>
+    <p>가입을 요청한 회원을 승인하거나 이용을 제한할 수 있습니다.</p>
+    <div class="tabs">
+      <button type="button" data-tab="pending" class="on">승인 대기 <span id="cntPending"></span></button>
+      <button type="button" data-tab="approved">회원 <span id="cntApproved"></span></button>
+      <button type="button" data-tab="denied">거절/차단 <span id="cntDenied"></span></button>
+    </div>
+    <div id="cloudList"></div>
+    <div class="msg" id="cloudAdminMsg"></div>
+    <button id="cloudAdminClose" class="cbtn ghost" type="button">닫기</button>
+  </div>
+</div>
+
+<div id="cloudLogout" class="cloud-ov">
+  <div class="box">
+    <h3>로그아웃</h3>
+    <div class="who"><b id="cloudAvatar">?</b><span><span id="cloudWho"></span><span class="tag" id="cloudRole"></span></span></div>
+    <p>로그아웃하면 이 기기의 동기화가 중지됩니다.<br>클라우드에 저장된 데이터는 그대로 유지되며, 다시 로그인하면 이어서 사용할 수 있어요.</p>
+    <div class="row">
+      <button id="cloudLoCancel" class="cbtn ghost" type="button">취소</button>
+      <button id="cloudLoOk" class="cbtn danger" type="button">로그아웃</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, collection, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ▼▼▼ Firebase 콘솔에서 복사한 설정값 ▼▼▼
+const firebaseConfig = {
+  apiKey: "AIzaSyDS425OYUPjPHeVUdrJtku2ZErAndSLMo8",
+  authDomain: "kimgg-de1c3.firebaseapp.com",
+  projectId: "kimgg-de1c3",
+  storageBucket: "kimgg-de1c3.firebasestorage.app",
+  messagingSenderId: "344077713398",
+  appId: "1:344077713398:web:5d89fee75ffbcac04691d7"
+};
+// ▲▲▲ ─────────────────────────────────────── ▲▲▲
+
+// ▼▼▼ 관리자로 쓸 이메일 (소문자로, 여러 명이면 쉼표로 구분) ▼▼▼
+// 반드시 Firestore 보안 규칙의 관리자 이메일과 똑같이 적어야 합니다.
+const ADMIN_EMAILS = ['rhksrb2554@gmail.com'];
+// ▲▲▲ ─────────────────────────────────────── ▲▲▲
+
+if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
+  const $ = id => document.getElementById(id);
+  const P2 = n => String(n).padStart(2, '0');
+  const GATED = ADMIN_EMAILS.some(e => e.toLowerCase() !== 'your_admin_email@example.com');   // 관리자 이메일을 설정했을 때만 승인제 동작
+  const isAdminEmail = e => !!e && ADMIN_EMAILS.map(x => x.toLowerCase()).includes(e.toLowerCase());
+  const bar = $('cloudBar'), login = $('cloudLogin'), logout = $('cloudLogout'), gate = $('cloudGate'), panel = $('cloudAdmin'), msg = $('cloudMsg');
+  const DEVICE = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  if (GATED) login.classList.add('solid'); else $('cloudSkip').style.display = 'block';
+
+  // 기기별로 두는 값(동기화 제외): 시세 캐시, 차트 탭/페이지, 통화 선택 등
+  const IGNORE = new Set(['atrPositionSizing_lastQuote', 'atrPositionSizing_marketTf', 'atrPositionSizing_marketPage', 'atrPositionSizing_marketGroup', 'atrPositionSizing_currency']);
+  const isSync = k => typeof k === 'string' && k.startsWith('atrPositionSizing_') && !IGNORE.has(k);
+  const collect = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isSync(k)) o[k] = localStorage.getItem(k); } return o; };
+
+  const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+  let ref = null, ready = false, timer = null, syncUnsub = null, lastJson = '', mode = 'in';
+
+  function setStatus(s, txt) {
+    bar.className = 'show ' + s;
+    bar.querySelector('span').textContent = txt || ({ ok: '동기화됨', saving: '저장 중…', err: '동기화 오류', off: '로그인 필요' }[s]);
+  }
+
+  // 동기화 대상 키가 저장될 때마다 클라우드 업로드 예약
+  const rawSet = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    rawSet.call(this, k, v);
+    if (this === localStorage && ready && isSync(k)) { clearTimeout(timer); timer = setTimeout(push, 600); }
+  };
+
+  async function push() {
+    if (!ref) return;
+    const json = JSON.stringify(collect());
+    if (json === lastJson) return;
+    setStatus('saving');
+    try { await setDoc(ref, { json, device: DEVICE, ts: Date.now() }); lastJson = json; setStatus('ok'); }
+    catch (e) { console.warn('동기화 실패', e); setStatus('err'); }
+  }
+
+  function applyRemote(json) {
+    let remote; try { remote = JSON.parse(json) || {}; } catch (e) { return; }
+    let changed = false;
+    for (const k of Object.keys(remote)) {
+      if (isSync(k) && localStorage.getItem(k) !== remote[k]) { rawSet.call(localStorage, k, remote[k]); changed = true; }
+    }
+    lastJson = json;
+    if (changed) {
+      try { if (typeof loadInputs === 'function') loadInputs(); if (typeof calculate === 'function') calculate(); }
+      catch (e) { console.warn('화면 갱신 실패', e); }
+    }
+  }
+
+  function startSync(user) {
+    if (syncUnsub) return;
+    ref = doc(db, 'users', user.uid, 'sync', 'data');
+    ready = false;
+    let first = true;
+    setStatus('saving', '연결 중…');
+    syncUnsub = onSnapshot(ref, snap => {
+      if (snap.metadata.hasPendingWrites) return;                       // 내가 방금 쓴 것
+      if (first) {
+        first = false;
+        if (snap.exists()) applyRemote(snap.data().json);               // 이미 클라우드에 데이터가 있으면 그것을 기준으로
+        else if (!snap.metadata.fromCache) { ready = true; push(); }    // 처음이면 이 기기 데이터를 올림
+        ready = true; setStatus('ok');
+        return;
+      }
+      if (snap.exists() && snap.data().device !== DEVICE) { applyRemote(snap.data().json); setStatus('ok'); }
+    }, err => { console.warn(err); setStatus('err'); });
+  }
+  function stopSync() {
+    if (syncUnsub) { syncUnsub(); syncUnsub = null; }
+    clearTimeout(timer); ref = null; ready = false;
+  }
+
+  // ── 승인 대기/제한 안내 화면 ──
+  const GATES = {
+    pending:  { ico: '⏳', title: '승인 대기 중', desc: '가입 요청이 접수되었습니다.<br>관리자가 승인하면 자동으로 사용할 수 있게 됩니다.' },
+    rejected: { ico: '❌', title: '가입이 거절되었습니다', desc: '관리자가 가입 요청을 승인하지 않았습니다.<br>문의가 필요하면 관리자에게 연락해 주세요.' },
+    blocked:  { ico: '🚫', title: '이용이 제한되었습니다', desc: '이 계정은 현재 사용할 수 없습니다.<br>문의가 필요하면 관리자에게 연락해 주세요.' },
+    err:      { ico: '⚠️', title: '회원 정보를 확인할 수 없습니다', desc: '서버 연결 또는 접근 권한(보안 규칙) 설정을 확인해야 합니다.<br>관리자에게 문의해 주세요.' }
+  };
+  function showGate(kind, user) {
+    const g = GATES[kind] || GATES.err;
+    $('gateIco').textContent = g.ico; $('gateTitle').textContent = g.title; $('gateDesc').innerHTML = g.desc;
+    $('gateWho').textContent = user.email || ''; $('gateAvatar').textContent = (user.email || '?').charAt(0);
+    gate.classList.add('open');
+    setStatus('off', kind === 'pending' ? '승인 대기' : kind === 'err' ? '확인 불가' : '이용 제한');
+  }
+  const hideGate = () => gate.classList.remove('open');
+
+  // ── 로그인 상태 변화 ──
+  let profUnsub = null, adminUnsub = null, members = [], tab = 'pending', adminTried = false;
+  function teardown() {
+    stopSync();
+    if (profUnsub) { profUnsub(); profUnsub = null; }
+    if (adminUnsub) { adminUnsub(); adminUnsub = null; }
+    members = []; $('cloudAdminBtn').style.display = 'none'; $('cloudPend').textContent = '';
+    panel.classList.remove('open'); hideGate();
+  }
+
+  onAuthStateChanged(auth, user => {
+    const boot = $('cloudBoot'); if (boot) { boot.dataset.done = '1'; boot.remove(); }
+    teardown();
+    if (!user) { setStatus('off'); login.classList.add('open'); return; }
+    login.classList.remove('open');
+    if (!GATED) { startSync(user); return; }                  // 관리자 이메일 미설정: 예전 방식 그대로
+
+    const adm = isAdminEmail(user.email);
+    setStatus('saving', '확인 중…');
+    const profRef = doc(db, 'profiles', user.uid);
+    let creating = false;
+    profUnsub = onSnapshot(profRef, snap => {
+      if (!snap.exists()) {                                  // 첫 로그인: 프로필 생성 (일반=대기, 관리자=승인)
+        if (creating) return; creating = true;
+        setDoc(profRef, { email: (user.email || '').toLowerCase(), role: adm ? 'admin' : 'user', status: adm ? 'approved' : 'pending', createdAt: Date.now() })
+          .catch(e => { console.warn(e); showGate('err', user); });
+        return;
+      }
+      const status = adm ? 'approved' : snap.data().status;
+      if (status === 'approved') { hideGate(); startSync(user); }
+      else { stopSync(); showGate(status, user); }
+    }, err => { console.warn(err); showGate('err', user); });
+
+    if (adm) startAdmin();
+  });
+
+  // ── 관리자: 회원 목록 / 승인 / 차단 ──
+  function startAdmin() {
+    $('cloudAdminBtn').style.display = 'flex';
+    adminUnsub = onSnapshot(collection(db, 'profiles'), snap => {
+      members = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+      renderAdmin();
+    }, err => { console.warn(err); $('cloudAdminMsg').textContent = '회원 목록을 불러오지 못했습니다. 보안 규칙을 확인해 주세요.'; });
+  }
+  const isAdm = m => m.role === 'admin' || isAdminEmail(m.email);
+  const fmt = ts => { if (!ts) return ''; const d = new Date(ts); return d.getFullYear() + '.' + P2(d.getMonth() + 1) + '.' + P2(d.getDate()) + ' ' + P2(d.getHours()) + ':' + P2(d.getMinutes()); };
+  function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  async function act(uid, status) {
+    $('cloudAdminMsg').textContent = '';
+    try { await updateDoc(doc(db, 'profiles', uid), { status, updatedAt: Date.now() }); }
+    catch (e) { console.warn(e); $('cloudAdminMsg').textContent = '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'; }
+  }
+  function renderAdmin() {
+    const normal = members.filter(m => !isAdm(m));
+    const pend = normal.filter(m => m.status === 'pending'), appr = members.filter(m => isAdm(m) || m.status === 'approved'), den = normal.filter(m => m.status === 'rejected' || m.status === 'blocked');
+    $('cloudPend').textContent = pend.length ? String(pend.length) : '';
+    $('cntPending').textContent = pend.length ? '(' + pend.length + ')' : '';
+    $('cntApproved').textContent = appr.length ? '(' + appr.length + ')' : '';
+    $('cntDenied').textContent = den.length ? '(' + den.length + ')' : '';
+    const rows = { pending: pend, approved: appr, denied: den }[tab].slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const list = $('cloudList'); list.textContent = '';
+    if (!rows.length) { list.appendChild(mk('div', 'mempty', { pending: '승인 대기 중인 요청이 없습니다.', approved: '회원이 없습니다.', denied: '거절/차단된 회원이 없습니다.' }[tab])); return; }
+    rows.forEach(m => {
+      const row = mk('div', 'mrow'), info = mk('div', 'info'), acts = mk('div', 'acts');
+      const em = mk('div', 'em', m.email || m.uid); if (isAdm(m)) em.appendChild(mk('span', 'tag admin', '관리자'));
+      info.appendChild(em);
+      const stTxt = { pending: '승인 대기', approved: '승인됨', rejected: '거절됨', blocked: '차단됨' }[m.status] || '';
+      info.appendChild(mk('div', 'sub', (fmt(m.createdAt) ? '가입 ' + fmt(m.createdAt) + ' · ' : '') + stTxt));
+      const btn = (label, status, cls) => { const b = mk('button', cls || '', label); b.type = 'button'; b.addEventListener('click', () => act(m.uid, status)); acts.appendChild(b); };
+      if (!isAdm(m)) {
+        if (m.status === 'pending') { btn('승인', 'approved'); btn('거절', 'rejected', 'ghost'); }
+        else if (m.status === 'approved') { btn('차단', 'blocked', 'danger'); }
+        else if (m.status === 'rejected') { btn('승인', 'approved'); btn('차단', 'blocked', 'danger'); }
+        else if (m.status === 'blocked') { btn('차단 해제', 'approved'); }
+      }
+      row.appendChild(info); row.appendChild(acts); list.appendChild(row);
+    });
+  }
+  function openAdmin() { $('cloudAdminMsg').textContent = ''; renderAdmin(); panel.classList.add('open'); }
+  $('cloudAdminBtn').addEventListener('click', openAdmin);
+  $('cloudAdminClose').addEventListener('click', () => panel.classList.remove('open'));
+  panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
+  panel.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab; panel.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); renderAdmin();
+  }));
+
+  // ── 로그인 / 회원가입 창 ──
+  const ERR = {
+    'auth/invalid-credential': '이메일 또는 비밀번호가 올바르지 않습니다.',
+    'auth/wrong-password': '이메일 또는 비밀번호가 올바르지 않습니다.',
+    'auth/user-not-found': '이메일 또는 비밀번호가 올바르지 않습니다.',
+    'auth/invalid-email': '이메일 형식이 올바르지 않습니다.',
+    'auth/email-already-in-use': '이미 가입된 이메일입니다. 로그인해 주세요.',
+    'auth/weak-password': '비밀번호는 6자 이상이어야 합니다.',
+    'auth/missing-password': '비밀번호를 입력해 주세요.',
+    'auth/too-many-requests': '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
+    'auth/operation-not-allowed': 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있습니다.'
+  };
+  function setMode(m) {
+    mode = m; msg.textContent = '';
+    $('cloudTabIn').classList.toggle('on', m === 'in');
+    $('cloudTabUp').classList.toggle('on', m === 'up');
+    $('cloudSignupOnly').style.display = m === 'up' ? 'block' : 'none';
+    $('cloudSignupNote').style.display = GATED ? 'block' : 'none';
+    $('cloudGo').textContent = m === 'up' ? (GATED ? '가입 요청' : '회원가입') : '로그인';
+    $('cloudPw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  }
+  async function submit() {
+    msg.textContent = '';
+    const email = $('cloudEmail').value.trim(), pw = $('cloudPw').value;
+    if (!email || !pw) { msg.textContent = '이메일과 비밀번호를 입력해 주세요.'; return; }
+    if (mode === 'up') {
+      if (pw.length < 6) { msg.textContent = ERR['auth/weak-password']; return; }
+      if (pw !== $('cloudPw2').value) { msg.textContent = '비밀번호 확인이 일치하지 않습니다.'; return; }
+    }
+    const btn = $('cloudGo'); btn.disabled = true;
+    try {
+      if (mode === 'up') await createUserWithEmailAndPassword(auth, email, pw);
+      else await signInWithEmailAndPassword(auth, email, pw);
+      $('cloudPw').value = ''; $('cloudPw2').value = '';
+    } catch (e) { console.warn(e); msg.textContent = ERR[e.code] || ('오류가 발생했습니다. (' + (e.code || e.message) + ')'); }
+    finally { btn.disabled = false; }
+  }
+  $('cloudTabIn').addEventListener('click', () => setMode('in'));
+  $('cloudTabUp').addEventListener('click', () => setMode('up'));
+  $('cloudGo').addEventListener('click', submit);
+  [$('cloudEmail'), $('cloudPw'), $('cloudPw2')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
+  $('cloudSkip').addEventListener('click', () => login.classList.remove('open'));
+
+  // ── 로그아웃 창 ──
+  const closeLogout = () => logout.classList.remove('open');
+  function openLogout() {
+    const u = auth.currentUser; if (!u) return;
+    $('cloudWho').textContent = u.email || '로그인됨';
+    $('cloudAvatar').textContent = (u.email || '?').charAt(0);
+    const r = $('cloudRole'); r.textContent = GATED ? (isAdminEmail(u.email) ? '관리자' : '일반 회원') : ''; r.className = 'tag' + (isAdminEmail(u.email) && GATED ? ' admin' : ''); r.style.display = GATED ? '' : 'none';
+    logout.classList.add('open');
+  }
+  $('cloudLoCancel').addEventListener('click', closeLogout);
+  logout.addEventListener('click', e => { if (e.target === logout) closeLogout(); });
+  $('cloudLoOk').addEventListener('click', async () => { closeLogout(); try { await signOut(auth); } catch (e) { console.warn(e); } });
+  $('gateLogout').addEventListener('click', openLogout);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLogout(); panel.classList.remove('open'); } });
+
+  bar.addEventListener('click', () => { if (auth.currentUser) openLogout(); else { setMode('in'); login.classList.add('open'); } });
+
+  setMode('in');
+  setStatus('off');
+}
+</script>
+
 </body>
 </html>
