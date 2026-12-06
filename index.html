@@ -2914,7 +2914,7 @@ const hiddenIndustries = new Set();
         card.innerHTML = '';
         const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-        TICKER_ROWS.forEach(symbols => {
+        TICKER_ROWS.forEach((symbols, rowIdx) => {
             const row = document.createElement('div');
             row.className = 'ticker-row';
 
@@ -2931,9 +2931,10 @@ const hiddenIndustries = new Set();
             s.async = true;
             s.innerHTML = JSON.stringify({
                 symbols: symbols,
-                showSymbolLogo: false,
+                showSymbolLogo: true,      // 심볼 로고 표시
                 isTransparent: true,
-                displayMode: 'adaptive',
+                // 윗줄(비트코인 포함)은 변동 금액을 빼고 %만 표시 → 글자가 짧아져 슬롯이 안 잘림. 원래대로 하려면 'adaptive'
+                displayMode: rowIdx === 0 ? 'compact' : 'adaptive',
                 colorTheme: dark ? 'dark' : 'light',
                 locale: 'kr'
             });
@@ -3253,6 +3254,15 @@ const hiddenIndustries = new Set();
         renderMarketTabs();
         renderMarketCharts();
         mountTickerTape();
+
+        // 전광판 위젯은 처음 로드될 때 글꼴/레이아웃이 다 잡히기 전에 칸 폭을 계산해서 글자가 잘릴 수 있음
+        // → 페이지와 글꼴이 다 로드된 뒤 한 번만 다시 불러와서 탭을 다녀온 것과 같은 상태로 만듦
+        const remountTickerOnce = () => {
+            const ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+            ready.then(() => setTimeout(mountTickerTape, 2500));
+        };
+        if (document.readyState === 'complete') remountTickerOnce();
+        else window.addEventListener('load', remountTickerOnce, { once: true });
 
         // 다크/라이트 모드 전환 시 차트 테마도 갱신
         if (window.matchMedia) {
