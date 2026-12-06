@@ -1080,7 +1080,7 @@
             right: 276px;
             z-index: 25;
             box-sizing: border-box;
-            padding: 12px 14px 16px;
+            padding: 12px 14px 8px;
             border-radius: 16px;
             background: var(--card-bg);
             border: 1px solid var(--border-color);
@@ -3585,6 +3585,7 @@ const hiddenIndustries = new Set();
     });
     paintBtn(); tick();
     setInterval(tick, 1000);
+
 })();
 </script>
 
@@ -3958,9 +3959,13 @@ const hiddenIndustries = new Set();
     const fgCard = document.getElementById('fgCard'), clockWrap = document.getElementById('usClockWrap');
     function fit() {
         if (!fgCard || !clockWrap) return;
-        if (window.innerWidth < 1500) { fgCard.style.height = ''; return; }   // 좁은 화면은 세로 배치
+        if (window.innerWidth < 1500) { fgCard.style.height = ''; const c = document.getElementById('nyClock'); if (c) c.style.height = ''; return; }   // 좁은 화면은 세로 배치
         const h = clockWrap.getBoundingClientRect().top - 16 - 20;
-        fgCard.style.height = Math.min(260, Math.max(138, Math.round(h))) + 'px';
+        let target = Math.min(260, Math.max(138, Math.round(h)));
+        // 시계 카드도 CNN 카드와 같은 세로 길이로 맞춤 (내용이 더 길면 둘 다 그 길이로)
+        const clk = document.getElementById('nyClock');
+        if (clk) { clk.style.height = ''; target = Math.max(target, clk.offsetHeight); clk.style.height = target + 'px'; }
+        fgCard.style.height = target + 'px';
     }
     fit();
     window.addEventListener('resize', fit);
