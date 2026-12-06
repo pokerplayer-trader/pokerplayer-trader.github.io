@@ -866,6 +866,18 @@
             font-size: 13px;
             flex: none;
         }
+        .market-ohlc {
+            position: absolute; top: 2px; left: 5px; right: 5px; z-index: 5; pointer-events: none;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap;
+            text-shadow: 0 0 3px var(--card-bg), 0 0 6px var(--card-bg);
+        }
+        .market-ohlc .oh-k { opacity: 0.55; margin-right: 2px; }
+        .market-ohlc .oh-v { font-weight: 600; }
+        .market-ohlc .oh-chg { font-weight: 700; }
+        .market-ohlc.up .oh-v, .market-ohlc.up .oh-chg { color: #089981; }   /* TradingView 기본 상승 색 */
+        .market-ohlc.down .oh-v, .market-ohlc.down .oh-chg { color: #f23645; } /* TradingView 기본 하락 색 */
+        .market-ohlc.stale { opacity: 0.6; }
         .market-name { font-weight: 700; }
         .market-sym { font-size: 11px; opacity: 0.5; }
         .market-change {
@@ -877,7 +889,7 @@
         .market-change.up { color: #089981; }    /* TradingView 기본 상승봉 색 */
         .market-change.down { color: #f23645; }  /* TradingView 기본 하락봉 색 */
         .market-status {
-            margin-left: 8px;
+            margin-left: auto;
             display: flex;
             align-items: center;
             gap: 5px;
@@ -2595,7 +2607,7 @@ const hiddenIndustries = new Set();
         // 한 카드의 차트 위젯을 (다시) 만든다. 확대/축소/이동한 상태는 이걸로 초기화된다.
     function mountMarketChart(card, c) {
         const body = card.querySelector('.market-body');
-        body.innerHTML = '';
+        body.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
         const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
         const wrap = document.createElement('div');
@@ -2705,12 +2717,11 @@ const hiddenIndustries = new Set();
                 <div class="market-head">
                     <span class="market-name">${escapeHtml(c.title)}</span>
                     <span class="market-sym">${escapeHtml(c.note)}</span>
-                    <span class="market-change" title="전일 종가 대비 (장 마감 시 종가 기준)"></span>
                     <span class="market-status" data-session="${c.session}" title="${c.session === 'usEquity' ? '미국 정규장 09:30–16:00 ET 기준' : c.session === 'always' ? '24시간 거래' : '24시간 거래(매일 17:00–18:00 ET 휴식, 주말 휴장)'}"><span class="st-dot"></span><span class="st-text"></span></span>
                     <button type="button" class="market-tf" title="차트 기간 변경" aria-haspopup="true">${tfLabel(tfOf(c))}</button>
                     <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
                 </div>
-                <div class="market-body"></div>`;
+                <div class="market-body"><div class="market-ohlc"></div></div>`;
             cards.appendChild(card);
             card._chart = c;
             mountMarketChart(card, c);
@@ -2721,8 +2732,10 @@ const hiddenIndustries = new Set();
         updateMarketQuotes();
     }
 
-    // ===== 변동률(%) : 전일 종가 대비. 장이 닫혀 있으면 마지막 종가 기준 값이 그대로 나옴 =====
-    // 직접 호출이 막히면(CORS/429) 공개 프록시를 차례로 시도. 공개 시세라 민감정보 없음
+    // ===== 시가·고가·저가·종가·변동 (트레이딩뷰 스캐너 값: 당일 일봉 기준, 장 마감 후에도 마지막 거래일 값 유지) =====
+    // 화면의 모든 심볼을 한 번에 묶어서 조회. 직접 호출이 막히면(CORS) 공개 프록시를 시도
+    const TV_COLS = ['open', 'high', 'low', 'close', 'change'];
+    const TV_MARKETS = ['global', 'cfd', 'forex', 'crypto', 'america', 'futures', 'indices'];
     const QUOTE_ROUTES = [
         u => u,
         u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
@@ -2740,66 +2753,132 @@ const hiddenIndustries = new Set();
         }
         return null;
     }
-    // 일봉 기준 "마지막 종가 vs 직전 종가" → 장이 닫혀 있어도 마지막 거래일 변동률이 나옴
-    function pctFromYahoo(j) {
-        try {
-            const res = j.chart.result[0];
-            const closes = (res.indicators.quote[0].close || []).filter(v => typeof v === 'number' && isFinite(v));
-            const px = res.meta.regularMarketPrice;
-            const last = (typeof px === 'number' && isFinite(px)) ? px : closes[closes.length - 1];
-            const prev = (closes.length && Math.abs(closes[closes.length - 1] - last) < 1e-9) ? closes[closes.length - 2] : closes[closes.length - 1];
-            const pct = (last / prev - 1) * 100;
-            if (isFinite(pct)) return pct;
-            const m = res.meta, p2 = m.chartPreviousClose ?? m.previousClose;   // 일봉이 비었을 때의 보조 계산
-            const pct2 = (m.regularMarketPrice / p2 - 1) * 100;
-            return isFinite(pct2) ? pct2 : null;
-        } catch (e) { return null; }
-    }
-    async function fetchChangePct(c) {
-        const y = encodeURIComponent(c.yahoo);
-        for (const host of ['query1', 'query2']) {
-            const j = await getJsonVia('https://' + host + '.finance.yahoo.com/v8/finance/chart/' + y + '?range=10d&interval=1d');
-            const pct = j && pctFromYahoo(j);
-            if (typeof pct === 'number') return pct;
+    const okNum = v => typeof v === 'number' && isFinite(v);
+    // 차트 심볼로 값이 안 나올 때 대신 조회할 같은 자산의 트레이딩뷰 심볼 (차트 심볼을 먼저 시도)
+    const QUOTE_ALT = {
+        'OANDA:XAGUSD':    ['TVC:SILVER', 'FX_IDC:XAGUSD', 'COMEX:SI1!'],
+        'TVC:USOIL':       ['NYMEX:CL1!', 'OANDA:WTICOUSD'],
+        'OANDA:XAUUSD':    ['TVC:GOLD', 'COMEX:GC1!'],
+        'FOREXCOM:SPXUSD': ['SP:SPX', 'TVC:SPX'],
+        'FOREXCOM:NSXUSD': ['NASDAQ:NDX', 'TVC:NDX'],
+        'FOREXCOM:DJI':    ['DJ:DJI', 'TVC:DJI'],
+        'OANDA:US2000USD': ['TVC:RUT', 'RUSSELL:RUT']
+    };
+    const tvMarketMemo = {};   // 값이 나온 적 있는 심볼 → 시장 (다음부터 바로 그 시장만 조회)
+    const tvLastTry = {};      // 끝내 못 찾은 심볼은 60초에 한 번만 다시 탐색
+    async function tvPost(market, tickers) {
+        const out = {};
+        const body = JSON.stringify({ symbols: { tickers, query: { types: [] } }, columns: TV_COLS });
+        const url = 'https://scanner.tradingview.com/' + market + '/scan';
+        // text/plain 으로 보내 CORS 사전요청(preflight)을 피함
+        for (const mk of [u => u, u => 'https://corsproxy.io/?url=' + encodeURIComponent(u)]) {
+            const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000);
+            try {
+                const r = await fetch(mk(url), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body, signal: ac.signal });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const j = await r.json();
+                (j && j.data || []).forEach(row => {
+                    const d = row && row.d;
+                    if (row && row.s && d && okNum(d[3])) {   // 종가만 있으면 인정, 나머지는 없으면 '–'
+                        const n = i => okNum(d[i]) ? d[i] : null;
+                        out[row.s] = { o: n(0), h: n(1), l: n(2), c: d[3], pct: n(4) };
+                    }
+                });
+                return out;
+            } catch (e) { console.warn('[시세] ' + market + ' 조회 실패:', e && e.message); } finally { clearTimeout(t); }
         }
-        const t = await getJsonVia('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(c.symbol) + '&fields=change&no_404=true');
-        if (t && typeof t.change === 'number') return t.change;
-        return null;
+        return out;
+    }
+    async function fetchTvQuotes(symbols) {
+        const cand = {};
+        symbols.forEach(sym => { cand[sym] = [sym].concat(QUOTE_ALT[sym] || []); });
+        const found = {};
+        const resolve = sym => cand[sym].find(x => found[x]);
+
+        // 1) 값이 나온 적 있는 심볼은 그 시장에서 바로 조회 (시장별 1회, 병렬)
+        const byMarket = {};
+        [...new Set(Object.values(cand).flat())].forEach(x => { if (tvMarketMemo[x]) (byMarket[tvMarketMemo[x]] = byMarket[tvMarketMemo[x]] || []).push(x); });
+        await Promise.all(Object.entries(byMarket).map(async ([m, arr]) => Object.assign(found, await tvPost(m, arr))));
+
+        // 2) 아직 값이 없는 심볼은 시장을 돌아가며 탐색 (같은 심볼은 60초에 한 번만)
+        const todo = symbols.filter(sym => !resolve(sym) && (!tvLastTry[sym] || Date.now() - tvLastTry[sym] > 60000));
+        todo.forEach(sym => { tvLastTry[sym] = Date.now(); });
+        let left = [...new Set(todo.flatMap(sym => cand[sym]))];
+        for (const m of TV_MARKETS) {
+            if (!left.length) break;
+            const r = await tvPost(m, left);
+            Object.keys(r).forEach(k => { tvMarketMemo[k] = m; });
+            Object.assign(found, r);
+            left = [...new Set(todo.filter(sym => !resolve(sym)).flatMap(sym => cand[sym]))].filter(x => !found[x]);
+        }
+
+        // 3) 마지막 수단: 심볼 단건 API (병렬)
+        const rest = todo.filter(sym => !resolve(sym));
+        await Promise.all(rest.flatMap(sym => cand[sym]).map(async x => {
+            const t = await getJsonVia('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(x) + '&fields=' + TV_COLS.join(',') + '&no_404=true');
+            const n = v => okNum(v) ? v : null;
+            if (t && okNum(t.close)) found[x] = { o: n(t.open), h: n(t.high), l: n(t.low), c: t.close, pct: n(t.change) };
+        }));
+
+        const out = {};
+        symbols.forEach(sym => {
+            const x = resolve(sym);
+            if (x) out[sym] = Object.assign({ via: x }, found[x]);
+            else console.warn('[시세] 값을 받지 못한 심볼:', sym, '(시도:', cand[sym].join(', ') + ')');
+        });
+        return out;
     }
 
     // 마지막으로 성공한 값을 저장해 두었다가, 조회가 실패해도(또는 로딩 전에도) 바로 보여줌
-    const CHG_KEY = 'atrPositionSizing_lastChange';
-    let chgCache = {};
-    try { chgCache = JSON.parse(localStorage.getItem(CHG_KEY) || '{}') || {}; } catch (e) {}
-    function showChange(el, pct, stale) {
-        el.textContent = (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
-        el.classList.toggle('up', pct > 0);
-        el.classList.toggle('down', pct < 0);
-        el.style.opacity = stale ? '0.6' : '';
-        el.title = stale ? '저장된 마지막 값 (새 값을 불러오지 못했습니다)' : '전일 종가 대비 (장 마감 시 종가 기준)';
+    const CHG_KEY = 'atrPositionSizing_lastQuote';
+    let quoteCache = {};
+    try { quoteCache = JSON.parse(localStorage.getItem(CHG_KEY) || '{}') || {}; } catch (e) {}
+    function fmtPx(v) {
+        if (!okNum(v)) return '–';
+        const a = Math.abs(v), d = a >= 100 ? 2 : a >= 10 ? 3 : 4;
+        return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
     }
-    let quoteBusy = false;
+    function showQuote(row, q, stale) {
+        const k = (t, v) => '<span><span class="oh-k">' + t + '</span><span class="oh-v">' + fmtPx(v) + '</span></span>';
+        const pct = q.pct;
+        row.innerHTML = k('시', q.o) + k('고', q.h) + k('저', q.l) + k('종', q.c) +
+            '<span class="oh-chg">' + (okNum(pct) ? (pct > 0 ? '+' : '') + pct.toFixed(2) + '%' : '–') + '</span>';
+        row.classList.toggle('up', okNum(pct) && pct > 0);
+        row.classList.toggle('down', okNum(pct) && pct < 0);
+        row.classList.toggle('stale', !!stale);
+        row.title = stale ? '저장된 마지막 값 (새 값을 불러오지 못했습니다)' : '트레이딩뷰 기준 당일(일봉) 시가·고가·저가·종가 / 전일 종가 대비 변동';
+    }
+    let quoteBusy = false, quotePending = false;
     async function updateMarketQuotes() {
-        const cards = [...document.querySelectorAll('#marketCards .market-card')];
-        cards.forEach(card => {   // 저장된 값 먼저 표시
-            const el = card.querySelector('.market-change'), k = card._chart && card._chart.symbol;
-            if (el && k && chgCache[k] && !el.textContent) showChange(el, chgCache[k].pct, true);
+        const liveCards = () => [...document.querySelectorAll('#marketCards .market-card')];
+        liveCards().forEach(card => {   // 저장된 값 먼저 표시
+            const row = card.querySelector('.market-ohlc'), k = card._chart && card._chart.symbol;
+            if (row && k && quoteCache[k] && !row.textContent) showQuote(row, quoteCache[k].q, true);
         });
-        if (quoteBusy) return;
+        if (quoteBusy) { quotePending = true; return; }   // 조회 중에 탭이 바뀌면 끝난 뒤 바로 다시 조회
         quoteBusy = true;
         try {
-            for (const card of cards) {   // 한 번에 몰아 호출하지 않고 차례로 (요청 제한 방지)
-                const el = card.querySelector('.market-change'), c = card._chart;
-                if (!el || !c || !card.isConnected) continue;
-                const pct = await fetchChangePct(c);
-                if (pct === null) continue;
-                chgCache[c.symbol] = { pct, ts: Date.now() };
-                try { localStorage.setItem(CHG_KEY, JSON.stringify(chgCache)); } catch (e) {}
-                showChange(el, pct, false);
-            }
+            do {
+                quotePending = false;
+                const charts = liveCards().map(c => c._chart).filter(Boolean);
+                if (!charts.length) break;
+                const got = await fetchTvQuotes(charts.map(c => c.symbol));
+                liveCards().forEach(card => {     // await 중에 카드가 바뀌었을 수 있으니 현재 카드 기준으로 반영
+                    const row = card.querySelector('.market-ohlc'), c = card._chart;
+                    if (!row || !c) return;
+                    if (!got[c.symbol]) {   // 값을 못 받았고 저장된 값도 없으면 빈칸 대신 표시
+                        if (!row.textContent) row.innerHTML = '<span class="oh-k">시세 조회 실패 (F12 콘솔 [시세] 확인)</span>';
+                        return;
+                    }
+                    quoteCache[c.symbol] = { q: got[c.symbol], ts: Date.now() };
+                    showQuote(row, got[c.symbol], false);
+                });
+                try { localStorage.setItem(CHG_KEY, JSON.stringify(quoteCache)); } catch (e) {}
+            } while (quotePending);
         } finally { quoteBusy = false; }
     }
-    setInterval(updateMarketQuotes, 60000);
+    setInterval(() => { if (!document.hidden) updateMarketQuotes(); }, 5000);   // 5초마다 갱신 (탭이 가려져 있으면 쉼)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateMarketQuotes(); });
 
     // ===== 전광판 (TradingView Ticker Tape, 위/아래 2줄) =====
     const TICKER_ROWS = [
