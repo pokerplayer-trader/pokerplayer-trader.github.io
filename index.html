@@ -3975,6 +3975,14 @@ const hiddenIndustries = new Set();
 .cloud-ov .gate-box .who{justify-content:center;text-align:left}
 .cloud-ov .tag{display:inline-block;padding:2px 8px;margin-left:6px;border-radius:999px;font-size:11px;font-weight:700;background:var(--bg-color);border:1px solid var(--border-color);vertical-align:middle}
 .cloud-ov .tag.admin{background:#f59e0b;border-color:#f59e0b;color:#fff}
+#cloudConfirm{z-index:9800}
+#cloudConfirm .box{text-align:center;animation:cloudPop .18s ease-out}
+@keyframes cloudPop{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
+#cloudConfirm .cf-ico{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:rgba(239,68,68,.12);color:#ef4444;display:flex;align-items:center;justify-content:center;font-size:26px}
+#cloudConfirm .cf-mail{display:inline-block;max-width:100%;margin:2px 0 12px;padding:6px 12px;border-radius:999px;background:var(--bg-color);border:1px solid var(--border-color);font-size:13px;font-weight:600;word-break:break-all;box-sizing:border-box}
+#cloudConfirm p{margin-bottom:6px}
+#cloudConfirm .cf-warn{margin:10px 0 18px;padding:9px 12px;border-radius:8px;background:rgba(239,68,68,.1);color:#ef4444;font-size:12px;font-weight:600;line-height:1.5;opacity:1}
+#cloudConfirm .row .cbtn{flex:1}
 #cloudSignupOnly{display:none}
 #cloudList{max-height:min(60vh,420px);overflow-y:auto;margin-bottom:12px}
 .mrow{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-color)}
@@ -4028,7 +4036,7 @@ setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.datase
 <div id="cloudAdmin" class="cloud-ov">
   <div class="box wide">
     <h3>👑 회원 관리</h3>
-    <p>가입을 요청한 회원을 승인하거나 이용을 제한할 수 있습니다.</p>
+    <p>가입을 요청한 회원을 승인하거나 이용을 제한하고, 일반 회원은 목록에서 삭제할 수 있습니다.</p>
     <div class="tabs">
       <button type="button" data-tab="pending" class="on">승인 대기 <span id="cntPending"></span></button>
       <button type="button" data-tab="approved">회원 <span id="cntApproved"></span></button>
@@ -4037,6 +4045,20 @@ setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.datase
     <div id="cloudList"></div>
     <div class="msg" id="cloudAdminMsg"></div>
     <button id="cloudAdminClose" class="cbtn ghost" type="button">닫기</button>
+  </div>
+</div>
+
+<div id="cloudConfirm" class="cloud-ov">
+  <div class="box">
+    <div class="cf-ico">🗑️</div>
+    <h3>회원을 삭제할까요?</h3>
+    <div class="cf-mail" id="cloudConfirmWho"></div>
+    <p>이 회원을 목록에서 완전히 삭제합니다.</p>
+    <div class="cf-warn">클라우드에 저장된 데이터도 함께 삭제되며<br>되돌릴 수 없습니다.</div>
+    <div class="row">
+      <button id="cloudConfirmYes" class="cbtn danger" type="button">삭제</button>
+      <button id="cloudConfirmNo" class="cbtn ghost" type="button">취소</button>
+    </div>
   </div>
 </div>
 
@@ -4055,7 +4077,7 @@ setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.datase
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, collection, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ▼▼▼ Firebase 콘솔에서 복사한 설정값 ▼▼▼
 const firebaseConfig = {
@@ -4164,7 +4186,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   const hideGate = () => gate.classList.remove('open');
 
   // ── 로그인 상태 변화 ──
-  let profUnsub = null, adminUnsub = null, members = [], tab = 'pending', adminTried = false;
+  let profUnsub = null, adminUnsub = null, members = [], tab = 'pending', adminTried = false, reviving = false, signingUp = false;
   function teardown() {
     stopSync();
     if (profUnsub) { profUnsub(); profUnsub = null; }
@@ -4177,24 +4199,41 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const boot = $('cloudBoot'); if (boot) { boot.dataset.done = '1'; boot.remove(); }
     teardown();
     if (!user) { setStatus('off'); login.classList.add('open'); return; }
-    login.classList.remove('open');
-    if (!GATED) { startSync(user); return; }                  // 관리자 이메일 미설정: 예전 방식 그대로
+    if (!GATED) { login.classList.remove('open'); startSync(user); return; }
+    // 승인제: 프로필 확인이 끝날 때까지 로그인 창을 유지 (삭제된 계정일 때 창이 깜빡이는 것 방지)                  // 관리자 이메일 미설정: 예전 방식 그대로
 
     const adm = isAdminEmail(user.email);
     setStatus('saving', '확인 중…');
     const profRef = doc(db, 'profiles', user.uid);
     let creating = false;
     profUnsub = onSnapshot(profRef, snap => {
-      if (!snap.exists()) {                                  // 첫 로그인: 프로필 생성 (일반=대기, 관리자=승인)
-        if (creating) return; creating = true;
+      if (!snap.exists()) {
+        if (!adm && !signingUp && !reviving) {               // 프로필이 없는 일반 계정(관리자가 삭제함) = 가입 안 한 것으로 처리
+          stopSync(); msg.textContent = ERR['auth/invalid-credential']; signOut(auth);
+          return;
+        }
+        login.classList.remove('open');
+        if (creating) return; creating = true;               // 가입(또는 재가입) 직후: 프로필 생성 (일반=대기, 관리자=승인)
         setDoc(profRef, { email: (user.email || '').toLowerCase(), role: adm ? 'admin' : 'user', status: adm ? 'approved' : 'pending', createdAt: Date.now() })
           .catch(e => { console.warn(e); showGate('err', user); });
         return;
       }
+      if (!adm && snap.data().status === 'deleted') {        // 관리자가 삭제한 계정 = 가입 안 한 것처럼 처리
+        if (reviving) {                                       // 같은 이메일로 다시 '회원가입'을 누른 경우 → 새 가입 요청(대기)으로 되살림
+          reviving = false; login.classList.remove('open');
+          if (creating) return; creating = true;
+          setDoc(profRef, { email: (user.email || '').toLowerCase(), role: 'user', status: 'pending', createdAt: Date.now() })
+            .catch(e => { console.warn(e); showGate('err', user); });
+          return;
+        }
+        stopSync(); msg.textContent = ERR['auth/invalid-credential']; signOut(auth);
+        return;
+      }
+      reviving = false; signingUp = false; login.classList.remove('open');
       const status = adm ? 'approved' : snap.data().status;
       if (status === 'approved') { hideGate(); startSync(user); }
       else { stopSync(); showGate(status, user); }
-    }, err => { console.warn(err); showGate('err', user); });
+    }, err => { console.warn(err); login.classList.remove('open'); showGate('err', user); });
 
     if (adm) startAdmin();
   });
@@ -4203,7 +4242,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   function startAdmin() {
     $('cloudAdminBtn').style.display = 'flex';
     adminUnsub = onSnapshot(collection(db, 'profiles'), snap => {
-      members = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+      members = snap.docs.map(d => Object.assign({ uid: d.id }, d.data())).filter(m => m.status !== 'deleted');
       renderAdmin();
     }, err => { console.warn(err); $('cloudAdminMsg').textContent = '회원 목록을 불러오지 못했습니다. 보안 규칙을 확인해 주세요.'; });
   }
@@ -4211,10 +4250,34 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   const fmt = ts => { if (!ts) return ''; const d = new Date(ts); return d.getFullYear() + '.' + P2(d.getMonth() + 1) + '.' + P2(d.getDate()) + ' ' + P2(d.getHours()) + ':' + P2(d.getMinutes()); };
   function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  async function act(uid, status) {
+  async function act(uid, status, extra) {
     $('cloudAdminMsg').textContent = '';
-    try { await updateDoc(doc(db, 'profiles', uid), { status, updatedAt: Date.now() }); }
+    try { await updateDoc(doc(db, 'profiles', uid), Object.assign({ status, updatedAt: Date.now() }, extra || {})); }
     catch (e) { console.warn(e); $('cloudAdminMsg').textContent = '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'; }
+  }
+  // 삭제 확인 창 (Promise<boolean>)
+  const cfm = $('cloudConfirm');
+  function askDelete(who) {
+    return new Promise(resolve => {
+      $('cloudConfirmWho').textContent = who;
+      const yes = $('cloudConfirmYes'), no = $('cloudConfirmNo');
+      const done = v => { cfm.classList.remove('open'); yes.onclick = no.onclick = cfm.onclick = null; document.removeEventListener('keydown', onKey, true); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+      yes.onclick = () => done(true); no.onclick = () => done(false);
+      cfm.onclick = e => { if (e.target === cfm) done(false); };
+      document.addEventListener('keydown', onKey, true);
+      cfm.classList.add('open'); no.focus();
+    });
+  }
+  // 일반 회원을 목록에서 완전히 삭제 (프로필 + 저장된 동기화 데이터)
+  async function removeMember(m) {
+    if (isAdm(m) || m.uid === (auth.currentUser && auth.currentUser.uid)) return;      // 관리자/본인은 삭제 불가
+    if (!(await askDelete(m.email || m.uid))) return;
+    $('cloudAdminMsg').textContent = '';
+    try {
+      await deleteDoc(doc(db, 'profiles', m.uid));      // 프로필이 없는 일반 계정은 '가입 안 한 계정'으로 취급됨
+      try { await deleteDoc(doc(db, 'users', m.uid, 'sync', 'data')); } catch (e) { console.warn('동기화 데이터 삭제 실패', e); }
+    } catch (e) { console.warn(e); $('cloudAdminMsg').textContent = '삭제하지 못했습니다. 보안 규칙(관리자 삭제 권한)을 확인해 주세요.'; }
   }
   function renderAdmin() {
     const normal = members.filter(m => !isAdm(m));
@@ -4232,12 +4295,16 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       info.appendChild(em);
       const stTxt = { pending: '승인 대기', approved: '승인됨', rejected: '거절됨', blocked: '차단됨' }[m.status] || '';
       info.appendChild(mk('div', 'sub', (fmt(m.createdAt) ? '가입 ' + fmt(m.createdAt) + ' · ' : '') + stTxt));
-      const btn = (label, status, cls) => { const b = mk('button', cls || '', label); b.type = 'button'; b.addEventListener('click', () => act(m.uid, status)); acts.appendChild(b); };
+      const btn = (label, status, cls, extra) => { const b = mk('button', cls || '', label); b.type = 'button'; b.addEventListener('click', () => act(m.uid, status, extra)); acts.appendChild(b); };
       if (!isAdm(m)) {
         if (m.status === 'pending') { btn('승인', 'approved'); btn('거절', 'rejected', 'ghost'); }
-        else if (m.status === 'approved') { btn('차단', 'blocked', 'danger'); }
-        else if (m.status === 'rejected') { btn('승인', 'approved'); btn('차단', 'blocked', 'danger'); }
-        else if (m.status === 'blocked') { btn('차단 해제', 'approved'); }
+        else if (m.status === 'approved') { btn('차단', 'blocked', 'danger', { prevStatus: 'approved' }); }
+        else if (m.status === 'rejected') { btn('승인', 'approved'); btn('차단', 'blocked', 'danger', { prevStatus: 'rejected' }); }
+        else if (m.status === 'blocked') {
+          const back = ['approved', 'rejected', 'pending'].includes(m.prevStatus) ? m.prevStatus : 'pending';      // 기록이 없으면 승인하지 않고 '대기'로
+          btn(back === 'approved' ? '차단 해제' : back === 'rejected' ? '차단 해제 (거절 상태로)' : '차단 해제 (대기로)', back);
+        }
+        const del = mk('button', 'ghost', '삭제'); del.type = 'button'; del.addEventListener('click', () => removeMember(m)); acts.appendChild(del);
       }
       row.appendChild(info); row.appendChild(acts); list.appendChild(row);
     });
@@ -4282,10 +4349,18 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }
     const btn = $('cloudGo'); btn.disabled = true;
     try {
-      if (mode === 'up') await createUserWithEmailAndPassword(auth, email, pw);
+      if (mode === 'up') { signingUp = true; await createUserWithEmailAndPassword(auth, email, pw); }
       else await signInWithEmailAndPassword(auth, email, pw);
       $('cloudPw').value = ''; $('cloudPw2').value = '';
-    } catch (e) { console.warn(e); msg.textContent = ERR[e.code] || ('오류가 발생했습니다. (' + (e.code || e.message) + ')'); }
+    } catch (e) {
+      signingUp = false;
+      if (mode === 'up' && e.code === 'auth/email-already-in-use') {      // 삭제된 계정이면 재가입으로 처리 (같은 비밀번호일 때)
+        reviving = true;
+        try { await signInWithEmailAndPassword(auth, email, pw); $('cloudPw').value = ''; $('cloudPw2').value = ''; return; }
+        catch (e2) { reviving = false; }
+      }
+      console.warn(e); msg.textContent = ERR[e.code] || ('오류가 발생했습니다. (' + (e.code || e.message) + ')');
+    }
     finally { btn.disabled = false; }
   }
   $('cloudTabIn').addEventListener('click', () => setMode('in'));
