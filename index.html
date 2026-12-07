@@ -4138,6 +4138,15 @@ const hiddenIndustries = new Set();
 .mrow .acts button.danger{background:#ef4444}
 .mrow .acts button.ghost{background:none;color:var(--text-color);border:1px solid var(--border-color);font-weight:600}
 .mempty{padding:28px 8px;text-align:center;font-size:13px;opacity:.6}
+#cloudTime{display:none;align-items:center;gap:5px;padding:7px 12px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.12);user-select:none;-webkit-user-select:none}
+#cloudTime.show{display:flex}
+#cloudTime.low{color:#ef4444;border-color:#ef4444}
+.mrow{flex-wrap:wrap}
+.mrow .tedit{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:10px;border-top:1px dashed var(--border-color);font-size:13px}
+.cloud-ov .mrow .tedit input{width:84px;margin:0;padding:8px 10px;font-size:14px;text-align:right}
+.mrow .tedit button{padding:7px 12px;border:none;border-radius:7px;font-size:13px;font-weight:700;color:#fff;background:var(--primary-color);cursor:pointer;font-family:inherit}
+.mrow .tedit button.ghost{background:none;color:var(--text-color);border:1px solid var(--border-color);font-weight:600}
+.mrow .tedit .tinfo{flex:0 0 100%;opacity:.65;font-size:12px}
 @media (max-width:480px){.mrow{flex-wrap:wrap}.mrow .acts{width:100%}.mrow .acts button{flex:1}}
 </style>
 
@@ -4147,6 +4156,7 @@ setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.datase
 </script>
 <div id="cloudTop">
   <div id="cloudBar" title="클라우드 동기화"><i></i><span>동기화</span></div>
+  <div id="cloudTime" title="남은 접속 시간 (매일 00:00 미국 동부시 기준 초기화)">⏱ <span>-</span></div>
   <button id="cloudAdminBtn" type="button">👑 회원 관리<em id="cloudPend"></em></button>
 </div>
 
@@ -4221,7 +4231,7 @@ setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.datase
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ▼▼▼ Firebase 콘솔에서 복사한 설정값 ▼▼▼
 const firebaseConfig = {
@@ -4313,26 +4323,88 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     clearTimeout(timer); ref = null; ready = false;
   }
 
+  // ── 접속 시간 제한 (일반 회원 전용, 관리자는 무제한) ──
+  const DEFAULT_QUOTA = 5 * 3600;                         // 기본 접속 시간: 5시간(초)
+  // 초기화 기준: 미국 동부시(America/New_York, 서머타임 자동 반영) 날짜가 바뀌는 00:00
+  const etFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const etDay = (t) => { const o = {}; etFmt.formatToParts(t ? new Date(t) : new Date()).forEach(x => { o[x.type] = x.value; }); return o.year + '-' + o.month + '-' + o.day; };
+  function nextResetText() {                                 // 다음 초기화 시각 (내 기기 시간대로 표시)
+    const t0 = Date.now(), d0 = etDay(t0); let lo = t0, hi = t0 + 26 * 3600e3;
+    while (hi - lo > 1000) { const mid = (lo + hi) / 2; if (etDay(mid) === d0) lo = mid; else hi = mid; }
+    return new Date(hi).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : d;
+  const fmtDur = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ':' + P2(Math.floor(s % 3600 / 60)) + ':' + P2(s % 60); };
+  const fmtHM = s => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s / 60), m = s % 60; return h ? (m ? h + '시간 ' + m + '분' : h + '시간') : m + '분'; };
+  const timePill = $('cloudTime');
+  let mRef = null, mQuota = DEFAULT_QUOTA, mUsed = 0, mDay = '', mCur = '', mPend = 0, mLast = 0, mTick = null, mFlushT = null, mFlushing = false, mExpired = false;
+  let editUid = null, editDraft = '';
+  const curUsed = () => mDay === mCur ? mUsed : 0;                 // 저장된 사용량이 '오늘(미국 동부시)' 것일 때만 인정
+  const mLeft = () => mQuota - curUsed() - mPend;
+  function drawTime() {
+    if (!mRef) { timePill.classList.remove('show', 'low'); return; }
+    const left = mLeft();
+    timePill.querySelector('span').textContent = fmtDur(left);
+    timePill.classList.add('show'); timePill.classList.toggle('low', left < 600);
+  }
+  function meterTick() {
+    const now = Date.now(), dt = (now - mLast) / 1000; mLast = now;
+    const d = etDay();
+    if (d !== mCur) {                                      // 미국 동부시 00:00 통과 → 사용량 초기화
+      mCur = d; mPend = 0;
+      if (mRef && mExpired && mLeft() > 0) { mExpired = false; hideGate(); const u = auth.currentUser; if (u) startSync(u); }
+    }
+    if (!mRef || mExpired) return;
+    if (document.visibilityState === 'visible') mPend += Math.min(Math.max(dt, 0), 2);     // 화면이 보이는 동안만 계산 (절전/백그라운드 제외)
+    if (mLeft() <= 0) { expireNow(); return; }
+    drawTime();
+  }
+  async function flushMeter() {                            // 사용한 시간을 서버(profiles/{uid}.usedSec)에 누적
+    if (!mRef || mFlushing) return;
+    const n = Math.floor(mPend); if (n <= 0) return;
+    mFlushing = true;
+    const today = etDay();
+    const p = (mDay === today) ? updateDoc(mRef, { usedSec: increment(n) }) : updateDoc(mRef, { usedSec: n, usedDay: today }); mPend -= n;
+    try { await p; } catch (e) { console.warn('접속 시간 저장 실패', e); mPend += n; }
+    finally { mFlushing = false; }
+  }
+  function expireNow() {
+    mExpired = true; flushMeter(); stopSync(); drawTime();
+    const u = auth.currentUser; if (u) showGate('expired', u);
+  }
+  function meterOn(ref, d) {
+    mRef = ref; mQuota = num(d.quotaSec, DEFAULT_QUOTA); mUsed = num(d.usedSec, 0); mDay = typeof d.usedDay === 'string' ? d.usedDay : ''; mCur = etDay();
+    if (!mTick) { mLast = Date.now(); mTick = setInterval(meterTick, 1000); mFlushT = setInterval(flushMeter, 30000); }
+    drawTime();
+  }
+  function meterOff() {
+    clearInterval(mTick); clearInterval(mFlushT); mTick = mFlushT = null;
+    mRef = null; mPend = 0; mExpired = false; drawTime();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushMeter(); else mLast = Date.now(); });
+  addEventListener('pagehide', flushMeter);
+
   // ── 승인 대기/제한 안내 화면 ──
   const GATES = {
     pending:  { ico: '⏳', title: '승인 대기 중', desc: '가입 요청이 접수되었습니다.<br>관리자가 승인하면 자동으로 사용할 수 있게 됩니다.' },
     rejected: { ico: '❌', title: '가입이 거절되었습니다', desc: '관리자가 가입 요청을 승인하지 않았습니다.<br>문의가 필요하면 관리자에게 연락해 주세요.' },
     blocked:  { ico: '🚫', title: '이용이 제한되었습니다', desc: '이 계정은 현재 사용할 수 없습니다.<br>문의가 필요하면 관리자에게 연락해 주세요.' },
+    expired:  { ico: '⏰', title: '접속 시간이 모두 소진되었습니다', desc: '오늘 지정된 접속 시간을 모두 사용했습니다.<br>매일 00:00(미국 동부시)에 초기화됩니다.<br>더 필요하면 관리자에게 시간 추가를 요청해 주세요.' },
     err:      { ico: '⚠️', title: '회원 정보를 확인할 수 없습니다', desc: '서버 연결 또는 접근 권한(보안 규칙) 설정을 확인해야 합니다.<br>관리자에게 문의해 주세요.' }
   };
   function showGate(kind, user) {
     const g = GATES[kind] || GATES.err;
-    $('gateIco').textContent = g.ico; $('gateTitle').textContent = g.title; $('gateDesc').innerHTML = g.desc;
+    $('gateIco').textContent = g.ico; $('gateTitle').textContent = g.title; $('gateDesc').innerHTML = g.desc + (kind === 'expired' ? '<br><b>다음 초기화: ' + nextResetText() + '</b>' : '');
     $('gateWho').textContent = user.email || ''; $('gateAvatar').textContent = (user.email || '?').charAt(0);
     gate.classList.add('open');
-    setStatus('off', kind === 'pending' ? '승인 대기' : kind === 'err' ? '확인 불가' : '이용 제한');
+    setStatus('off', kind === 'pending' ? '승인 대기' : kind === 'err' ? '확인 불가' : kind === 'expired' ? '시간 소진' : '이용 제한');
   }
   const hideGate = () => gate.classList.remove('open');
 
   // ── 로그인 상태 변화 ──
   let profUnsub = null, adminUnsub = null, members = [], tab = 'pending', adminTried = false, reviving = false, signingUp = false;
   function teardown() {
-    stopSync();
+    stopSync(); meterOff();
     if (profUnsub) { profUnsub(); profUnsub = null; }
     if (adminUnsub) { adminUnsub(); adminUnsub = null; }
     members = []; $('cloudAdminBtn').style.display = 'none'; $('cloudPend').textContent = '';
@@ -4358,7 +4430,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         }
         login.classList.remove('open');
         if (creating) return; creating = true;               // 가입(또는 재가입) 직후: 프로필 생성 (일반=대기, 관리자=승인)
-        setDoc(profRef, { email: (user.email || '').toLowerCase(), role: adm ? 'admin' : 'user', status: adm ? 'approved' : 'pending', createdAt: Date.now() })
+        setDoc(profRef, { email: (user.email || '').toLowerCase(), role: adm ? 'admin' : 'user', status: adm ? 'approved' : 'pending', createdAt: Date.now(), quotaSec: DEFAULT_QUOTA, usedSec: 0 })
           .catch(e => { console.warn(e); showGate('err', user); });
         return;
       }
@@ -4366,7 +4438,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         if (reviving) {                                       // 같은 이메일로 다시 '회원가입'을 누른 경우 → 새 가입 요청(대기)으로 되살림
           reviving = false; login.classList.remove('open');
           if (creating) return; creating = true;
-          setDoc(profRef, { email: (user.email || '').toLowerCase(), role: 'user', status: 'pending', createdAt: Date.now() })
+          setDoc(profRef, { email: (user.email || '').toLowerCase(), role: 'user', status: 'pending', createdAt: Date.now(), quotaSec: DEFAULT_QUOTA, usedSec: 0 })
             .catch(e => { console.warn(e); showGate('err', user); });
           return;
         }
@@ -4375,8 +4447,14 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       }
       reviving = false; signingUp = false; login.classList.remove('open');
       const status = adm ? 'approved' : snap.data().status;
-      if (status === 'approved') { hideGate(); startSync(user); }
-      else { stopSync(); showGate(status, user); }
+      if (status === 'approved') {
+        if (!adm) {                                           // 일반 회원: 남은 접속 시간 확인
+          meterOn(profRef, snap.data());
+          if (mLeft() <= 0) { if (!mExpired) expireNow(); return; }
+          mExpired = false;
+        }
+        hideGate(); startSync(user);
+      } else { meterOff(); stopSync(); showGate(status, user); }
     }, err => { console.warn(err); login.classList.remove('open'); showGate('err', user); });
 
     if (adm) startAdmin();
@@ -4387,6 +4465,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     $('cloudAdminBtn').style.display = 'flex';
     adminUnsub = onSnapshot(collection(db, 'profiles'), snap => {
       members = snap.docs.map(d => Object.assign({ uid: d.id }, d.data())).filter(m => m.status !== 'deleted');
+      if (editUid && document.activeElement && document.activeElement.id === 'tqIn') return;      // 시간 입력 중에는 목록을 다시 그리지 않음
       renderAdmin();
     }, err => { console.warn(err); $('cloudAdminMsg').textContent = '회원 목록을 불러오지 못했습니다. 보안 규칙을 확인해 주세요.'; });
   }
@@ -4398,6 +4477,34 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     $('cloudAdminMsg').textContent = '';
     try { await updateDoc(doc(db, 'profiles', uid), Object.assign({ status, updatedAt: Date.now() }, extra || {})); }
     catch (e) { console.warn(e); $('cloudAdminMsg').textContent = '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'; }
+  }
+  async function patch(uid, data) {
+    $('cloudAdminMsg').textContent = '';
+    try { await updateDoc(doc(db, 'profiles', uid), Object.assign({ updatedAt: Date.now() }, data)); return true; }
+    catch (e) { console.warn(e); $('cloudAdminMsg').textContent = '저장하지 못했습니다. 보안 규칙(관리자 수정 권한)을 확인해 주세요.'; return false; }
+  }
+  const effUsed = m => m.usedDay === etDay() ? num(m.usedSec, 0) : 0;
+  function buildEditor(m) {
+    const quota = num(m.quotaSec, DEFAULT_QUOTA), used = effUsed(m);
+    const box = mk('div', 'tedit');
+    box.appendChild(mk('div', 'tinfo', '오늘 사용 ' + fmtHM(used) + ' · 남은 ' + fmtHM(quota - used) + ' · 기본 5시간 · 매일 00:00(미국 동부시) 초기화'));
+    box.appendChild(mk('span', '', '지정 시간'));
+    const inp = mk('input'); inp.id = 'tqIn'; inp.type = 'number'; inp.min = '0'; inp.step = '0.5'; inp.inputMode = 'decimal'; inp.value = editDraft;
+    inp.addEventListener('input', () => { editDraft = inp.value; });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save.click(); });
+    box.appendChild(inp); box.appendChild(mk('span', '', '시간'));
+    const save = mk('button', '', '저장'); save.type = 'button';
+    save.addEventListener('click', async () => {
+      const h = parseFloat(editDraft);
+      if (!isFinite(h) || h < 0 || h > 100000) { $('cloudAdminMsg').textContent = '0 이상의 시간(숫자)을 입력해 주세요.'; return; }
+      if (await patch(m.uid, { quotaSec: Math.round(h * 3600) })) { editUid = null; renderAdmin(); }
+    });
+    const reset = mk('button', 'ghost', '오늘 사용량 초기화'); reset.type = 'button';
+    reset.addEventListener('click', async () => { if (await patch(m.uid, { usedSec: 0, usedDay: etDay() })) { editUid = null; renderAdmin(); } });
+    const cancel = mk('button', 'ghost', '취소'); cancel.type = 'button';
+    cancel.addEventListener('click', () => { editUid = null; renderAdmin(); });
+    box.appendChild(save); box.appendChild(reset); box.appendChild(cancel);
+    return box;
   }
   // 삭제 확인 창 (Promise<boolean>)
   const cfm = $('cloudConfirm');
@@ -4438,11 +4545,18 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       const em = mk('div', 'em', m.email || m.uid); if (isAdm(m)) em.appendChild(mk('span', 'tag admin', '관리자'));
       info.appendChild(em);
       const stTxt = { pending: '승인 대기', approved: '승인됨', rejected: '거절됨', blocked: '차단됨' }[m.status] || '';
-      info.appendChild(mk('div', 'sub', (fmt(m.createdAt) ? '가입 ' + fmt(m.createdAt) + ' · ' : '') + stTxt));
+      let usage = '';
+      if (!isAdm(m) && m.status === 'approved') { const q = num(m.quotaSec, DEFAULT_QUOTA), u = effUsed(m); usage = ' · 오늘 ' + fmtHM(u) + ' / ' + fmtHM(q) + (u >= q ? ' (소진)' : ''); }
+      info.appendChild(mk('div', 'sub', (fmt(m.createdAt) ? '가입 ' + fmt(m.createdAt) + ' · ' : '') + stTxt + usage));
       const btn = (label, status, cls, extra) => { const b = mk('button', cls || '', label); b.type = 'button'; b.addEventListener('click', () => act(m.uid, status, extra)); acts.appendChild(b); };
       if (!isAdm(m)) {
         if (m.status === 'pending') { btn('승인', 'approved'); btn('거절', 'rejected', 'ghost'); }
-        else if (m.status === 'approved') { btn('차단', 'blocked', 'danger', { prevStatus: 'approved' }); }
+        else if (m.status === 'approved') {
+          const tb = mk('button', 'ghost', '⏱ 시간'); tb.type = 'button';
+          tb.addEventListener('click', () => { editUid = editUid === m.uid ? null : m.uid; editDraft = String(+(num(m.quotaSec, DEFAULT_QUOTA) / 3600).toFixed(2)); renderAdmin(); });
+          acts.appendChild(tb);
+          btn('차단', 'blocked', 'danger', { prevStatus: 'approved' });
+        }
         else if (m.status === 'rejected') { btn('승인', 'approved'); btn('차단', 'blocked', 'danger', { prevStatus: 'rejected' }); }
         else if (m.status === 'blocked') {
           const back = ['approved', 'rejected', 'pending'].includes(m.prevStatus) ? m.prevStatus : 'pending';      // 기록이 없으면 승인하지 않고 '대기'로
@@ -4450,10 +4564,12 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         }
         const del = mk('button', 'ghost', '삭제'); del.type = 'button'; del.addEventListener('click', () => removeMember(m)); acts.appendChild(del);
       }
-      row.appendChild(info); row.appendChild(acts); list.appendChild(row);
+      row.appendChild(info); row.appendChild(acts);
+      if (editUid === m.uid && !isAdm(m) && m.status === 'approved') row.appendChild(buildEditor(m));
+      list.appendChild(row);
     });
   }
-  function openAdmin() { $('cloudAdminMsg').textContent = ''; renderAdmin(); panel.classList.add('open'); }
+  function openAdmin() { $('cloudAdminMsg').textContent = ''; editUid = null; renderAdmin(); panel.classList.add('open'); }
   $('cloudAdminBtn').addEventListener('click', openAdmin);
   $('cloudAdminClose').addEventListener('click', () => panel.classList.remove('open'));
   panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
@@ -4524,7 +4640,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   }
   $('cloudLoCancel').addEventListener('click', closeLogout);
   logout.addEventListener('click', e => { if (e.target === logout) closeLogout(); });
-  $('cloudLoOk').addEventListener('click', async () => { closeLogout(); try { await signOut(auth); } catch (e) { console.warn(e); } });
+  $('cloudLoOk').addEventListener('click', async () => { closeLogout(); try { await Promise.race([flushMeter(), new Promise(r => setTimeout(r, 2500))]); await signOut(auth); } catch (e) { console.warn(e); } });
   $('gateLogout').addEventListener('click', openLogout);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLogout(); panel.classList.remove('open'); } });
 
