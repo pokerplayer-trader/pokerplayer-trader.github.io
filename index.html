@@ -1040,6 +1040,9 @@
             flex-direction: column;
             gap: 24px;
         }
+        /* 전광판 묶음: 다시 불러올 때 새 묶음을 숨긴 채로 먼저 그려 두었다가, 다 뜨면 한 번에 바꿔치기(깜빡임 방지) */
+        .ticker-set { display: flex; flex-direction: column; gap: 24px; }
+        .ticker-set.staging { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
         .ticker-row {
             height: 76px;
             background: var(--card-bg);
@@ -1061,7 +1064,7 @@
             }
         }
         @media (max-width: 1100px) {
-            .ticker-card { position: static; width: 100%; margin: 16px auto 0; }
+            .ticker-card { position: relative; left: auto; right: auto; bottom: auto; width: 100%; margin: 16px auto 0; }
         }
 
         /* 화면이 좁으면 메인 카드 아래로 내려서 세로로 배치 */
@@ -3221,11 +3224,20 @@ const hiddenIndustries = new Set();
         ]
     ];
 
+    let tickerMountSeq = 0;
     function mountTickerTape() {
         const card = document.getElementById('tickerCard');
         if (!card) return;
-        card.innerHTML = '';
         const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const token = ++tickerMountSeq;
+
+        // 아직 끝나지 않은 이전 대기 묶음은 버림
+        card.querySelectorAll('.ticker-set.staging').forEach(n => n.remove());
+        // 이미 화면에 전광판이 떠 있으면, 새 묶음은 숨긴 채로 먼저 불러오고 다 뜨면 교체 (깜빡임 없음)
+        const hasLive = !!card.querySelector('.ticker-set');
+        const set = document.createElement('div');
+        set.className = 'ticker-set' + (hasLive ? ' staging' : '');
+        const inners = [];
 
         TICKER_ROWS.forEach((symbols, rowIdx) => {
             const row = document.createElement('div');
@@ -3237,7 +3249,8 @@ const hiddenIndustries = new Set();
             inner.className = 'tradingview-widget-container__widget';
             wrap.appendChild(inner);
             row.appendChild(wrap);
-            card.appendChild(row);
+            set.appendChild(row);
+            inners.push(inner);
 
             const s = document.createElement('script');
             s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
@@ -3252,6 +3265,28 @@ const hiddenIndustries = new Set();
                 locale: 'kr'
             });
             wrap.appendChild(s);
+        });
+        card.appendChild(set);
+        if (!hasLive) return;
+
+        // 새 묶음의 위젯(iframe)이 모두 로드되면 기존 묶음을 지우고 새 묶음을 보이게 함 (iframe을 옮기지 않으므로 다시 로드되지 않음)
+        let pending = inners.length, done = false, timer = 0;
+        const finish = () => {
+            if (done || token !== tickerMountSeq) return;
+            done = true;
+            clearTimeout(timer);
+            card.querySelectorAll('.ticker-set:not(.staging)').forEach(n => n.remove());
+            set.classList.remove('staging');
+        };
+        timer = setTimeout(finish, 10000);   // 로드 실패 대비 최대 10초
+        inners.forEach(inner => {
+            const mo = new MutationObserver(() => {
+                const ifr = inner.querySelector('iframe');
+                if (!ifr) return;
+                mo.disconnect();
+                ifr.addEventListener('load', () => setTimeout(() => { if (--pending === 0) finish(); }, 700), { once: true });
+            });
+            mo.observe(inner, { childList: true, subtree: true });
         });
     }
 
@@ -3567,15 +3602,6 @@ const hiddenIndustries = new Set();
         renderMarketTabs();
         renderMarketCharts();
         mountTickerTape();
-
-        // 전광판 위젯은 처음 로드될 때 글꼴/레이아웃이 다 잡히기 전에 칸 폭을 계산해서 글자가 잘릴 수 있음
-        // → 페이지와 글꼴이 다 로드된 뒤 한 번만 다시 불러와서 탭을 다녀온 것과 같은 상태로 만듦
-        const remountTickerOnce = () => {
-            const ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-            ready.then(() => setTimeout(mountTickerTape, 2500));
-        };
-        if (document.readyState === 'complete') remountTickerOnce();
-        else window.addEventListener('load', remountTickerOnce, { once: true });
 
         // 다크/라이트 모드 전환 시 차트 테마도 갱신
         if (window.matchMedia) {
