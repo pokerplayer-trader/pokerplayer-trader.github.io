@@ -4010,9 +4010,9 @@ const hiddenIndustries = new Set();
     // CNN이 다른 사이트에서의 직접 호출(CORS)을 막으면 공개 프록시를 차례로 시도함 (공개 데이터라 민감정보 없음)
     const SOURCES = [
         u => u,
-        u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
-        u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-        u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
+        u => 'https://corsproxy.io/?url=' + encodeURIComponent(u + '?_=' + Date.now()),
+        u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u + '?_=' + Date.now()),
+        u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u + '?_=' + Date.now())
     ];
     const ZONES = [   // 0~100 구간 (CNN 기준)
         { from: 0,  to: 25,  color: '#ef4444', name: '극단적 공포' },
@@ -4028,7 +4028,7 @@ const hiddenIndustries = new Set();
 
     async function fetchWithTimeout(url, ms) {
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-        try { const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+        try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
         finally { clearTimeout(t); }
     }
     async function load() {
@@ -4063,32 +4063,45 @@ const hiddenIndustries = new Set();
         const z = zoneOf(v);
         return '<div><em>' + label + '</em><span><i style="background:' + z.color + '"></i><b>' + Math.round(v) + '</b></span></div>';
     }
+    // CNN 사이트 표기 그대로: 미국 동부시간(ET), 예) Last updated Dec 5 at 4:55 PM ET
+    const etFmtFG = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
     function when(ts) {
         const d = new Date(ts);
-        return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + P2(d.getHours()) + ':' + P2(d.getMinutes());
+        if (isNaN(d)) return '';
+        const p = {}; etFmtFG.formatToParts(d).forEach(x => { p[x.type] = x.value; });
+        return 'Last updated ' + p.month + ' ' + p.day + ' at ' + p.hour + ':' + p.minute + ' ' + String(p.dayPeriod || '').toUpperCase() + ' ET';
     }
     function render(f, stale) {
         const sc = f.score, z = zoneOf(sc);
         body.innerHTML = '<div class="fg-top">' + gauge(sc) +
             '<div class="fg-score"><b>' + Math.round(sc) + '</b><span style="color:' + z.color + '">' + z.name + '</span></div></div>' +
             '<div class="fg-grid">' + row('전일 종가', f.previous_close) + row('1주 전', f.previous_1_week) + row('1개월 전', f.previous_1_month) + row('1년 전', f.previous_1_year) + '</div>' +
-            '<div class="fg-foot">' + (stale ? '저장된 값 · ' : '') + (when(f.timestamp) ? when(f.timestamp) + ' 기준' : '') + '</div>';
+            '<div class="fg-foot">' + (stale ? '저장된 값 · ' : '') + when(f.timestamp) + '</div>';
     }
 
+    // 실시간 반영: 60초마다 갱신 + 탭으로 돌아오면 즉시 갱신
+    let fgTimer = null, fgBusy = false;
     async function refresh() {
-        const f = await load();
-        if (f) {
-            LS('atrFearGreed', JSON.stringify(f));
-            render(f, false);
-            setTimeout(refresh, 10 * 60 * 1000);
-            return;
+        if (fgBusy) return;
+        fgBusy = true;
+        clearTimeout(fgTimer);
+        try {
+            const f = await load();
+            if (f) {
+                LS('atrFearGreed', JSON.stringify(f));
+                render(f, false);
+            } else {
+                let cached = null;
+                try { cached = JSON.parse(LS('atrFearGreed') || 'null'); } catch (e) {}
+                if (cached) render(cached, true);
+                else body.innerHTML = '<div class="fg-msg">불러오지 못했습니다.<br><b>CNN ↗</b> 에서 확인해 주세요.</div>';
+            }
+        } finally {
+            fgBusy = false;
+            fgTimer = setTimeout(refresh, 60 * 1000);
         }
-        let cached = null;
-        try { cached = JSON.parse(LS('atrFearGreed') || 'null'); } catch (e) {}
-        if (cached) render(cached, true);
-        else body.innerHTML = '<div class="fg-msg">불러오지 못했습니다.<br><b>CNN ↗</b> 에서 확인해 주세요.</div>';
-        setTimeout(refresh, 60 * 1000);
     }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
     refresh();
 
     // CNN 카드 아래쪽이 달력 카드 위 16px(주식 수량 계산기~달력 사이 틈과 동일)에 오도록 높이를 맞춤
