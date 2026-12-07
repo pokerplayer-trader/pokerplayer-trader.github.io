@@ -1231,6 +1231,12 @@
         .us-badge.closed { background: #ef4444; }
         .us-badge.ext { background: #f59e0b; }
         .us-badge.early { background: #f59e0b; }
+        /* 장 시간 바 상태 배지 (세션별 색상, 바 색상과 동일) */
+        .us-badge.s-night { background: #6366f1; color: #fff; }
+        .us-badge.s-pre { background: #f59e0b; color: #fff; }
+        .us-badge.s-reg { background: #22c55e; color: #fff; }
+        .us-badge.s-after { background: #0ea5e9; color: #fff; }
+        .us-badge.s-off { background: #94a3b8; color: #fff; }
         .us-sub { font-size: 12px; opacity: .7; }
         .us-now { margin-top: 8px; font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
         .us-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -3898,15 +3904,15 @@ const hiddenIndustries = new Set();
 
         // 현재 상태
         let status, cls;
-        if (!binfo.trading) { status = '휴장'; cls = 'closed'; }
-        else if (rel < PRE) { status = '야간장'; cls = 'ext'; }
-        else if (rel < OPEN) { status = '프리마켓'; cls = 'ext'; }
-        else if (rel < bclose) { status = '장 중'; cls = 'open'; }
-        else if (rel < after) { status = '애프터마켓'; cls = 'ext'; }
-        else if (rel < END) { status = '장 마감'; cls = ''; }
-        else { status = '점검 휴식'; cls = ''; }
+        if (!binfo.trading) { status = '휴식/휴장'; cls = 's-off'; }
+        else if (rel < PRE) { status = '나이트'; cls = 's-night'; }
+        else if (rel < OPEN) { status = '프리'; cls = 's-pre'; }
+        else if (rel < bclose) { status = '정규'; cls = 's-reg'; }
+        else if (rel < after) { status = '애프터'; cls = 's-after'; }
+        else if (rel < END) { status = '휴식/휴장'; cls = 's-off'; }
+        else { status = '휴식/휴장'; cls = 's-off'; }
         // 실시간 상태: 정규장 시간인데 거래소가 닫혀 있다면(거래 중단 등) 반영
-        if (API.live && API.live.date === etIso(now) && binfo.trading && !nightNow && rel >= OPEN && rel < bclose && API.live.isOpen === false) { status = '거래 중단'; cls = 'closed'; }
+        if (API.live && API.live.date === etIso(now) && binfo.trading && !nightNow && rel >= OPEN && rel < bclose && API.live.isOpen === false) { status = '휴식/휴장'; cls = 's-off'; }
 
         // 날짜 카드 (헤더는 매초, 달력은 날짜가 바뀔 때만 다시 그림)
         let badge, sub = '';
@@ -3966,14 +3972,14 @@ const hiddenIndustries = new Set();
             (binfo.trading ? '<div class="us-bar-fill prog" style="background:' + grad + ';clip-path:inset(0 ' + (100 - pc(cur)) + '% 0 0)"></div>' : '') +
             '<div class="us-cursor" style="left:' + pc(cur) + '%"></div></div>' +
             '<div class="us-ticks">' +
-            '<div class="us-tick" style="left:0;transform:none;text-align:left"><b>21:00</b><span>야간</span></div>' +
+            '<div class="us-tick" style="left:0;transform:none;text-align:left"><b>21:00</b><span>나이트</span></div>' +
             '<div class="us-tick" style="left:' + pc(PRE) + '%"><b>04:00</b><span>프리</span></div>' +
-            '<div class="us-tick" style="left:' + pc(OPEN) + '%"><b>09:30</b><span>개장</span></div>' +
-            '<div class="us-tick" style="left:' + pc(bclose) + '%"><b>' + hm(bclose) + '</b><span>폐장</span></div>' +
+            '<div class="us-tick" style="left:' + pc(OPEN) + '%"><b>09:30</b><span>정규</span></div>' +
+            '<div class="us-tick" style="left:' + pc(bclose) + '%"><b>' + hm(bclose) + '</b><span>애프터</span></div>' +
             '</div>' +
             '<div class="us-count">' + count + '</div>' +
-            (binfo.trading ? '<div class="us-now">한국 · 야간 ' + k0 + ' · 개장 ' + k1 + ' · 폐장 ' + k2 + '</div>' : '') +
-            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>야간</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규장</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
+            (binfo.trading ? '<div class="us-now">한국 · 나이트 ' + k0 + ' · 개장 ' + k1 + ' · 폐장 ' + k2 + '</div>' : '') +
+            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>나이트</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
     }
     render();
     setInterval(render, 1000);
