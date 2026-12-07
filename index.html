@@ -878,6 +878,7 @@
         .market-ohlc.up .oh-v, .market-ohlc.up .oh-chg { color: #089981; }   /* TradingView 기본 상승 색 */
         .market-ohlc.down .oh-v, .market-ohlc.down .oh-chg { color: #f23645; } /* TradingView 기본 하락 색 */
         .market-ohlc.stale { opacity: 0.6; }
+        .market-ohlc { display: none !important; }   /* 차트 안 TradingView 범례를 쓰므로 자체 시세 줄은 숨김 */
         .market-name { font-weight: 700; }
         .market-logo { width: 20px; height: 20px; flex: none; display: block; border-radius: 50%; object-fit: contain; margin-right: -2px; }
         .market-logo.hide { display: none; }
@@ -945,6 +946,14 @@
         .market-reset:hover { border-color: var(--primary-color); color: var(--primary-color); }
         .market-body { flex: 1 1 0; min-height: 0; position: relative; }
         .market-body .tradingview-widget-container { width: 100%; height: 100%; }
+        /* 위쪽 시세 띠: [TradingView Single Quote 위젯 | 오른쪽 끝에 세로로 장 상태(OPEN/CLOSE)·기간(분봉) 버튼]
+           높이를 더 줄이려면 .market-quote-strip height 와 아래 top 값을 같이 줄이세요 (위젯 위아래 여백을 잘라내는 값) */
+        .market-quote-strip { flex: none; display: flex; height: 54px; overflow: hidden; border-bottom: 1px solid var(--border-color); }
+        .mq-widget { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; pointer-events: none; }   /* 위젯 클릭(트레이딩뷰 이동) 막음 */
+        .mq-widget .tradingview-widget-container { position: absolute; left: 0; right: 0; top: -10px; height: 73px; }
+        .mq-ctrl { flex: none; width: 72px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; padding: 0 11px 0 9px; border-left: 1px solid var(--border-color); }
+        .mq-ctrl .market-status { margin-left: 0; }
+        .mq-ctrl .market-tf { align-self: flex-end; padding: 2px 7px; font-size: 10.5px; }
 
         .market-cards {
             flex: 1 1 0;
@@ -2543,10 +2552,10 @@ const hiddenIndustries = new Set();
     // 심볼이 안 뜨면 해당 symbol만 교체하세요. (예: 원유 TVC:USOIL → OANDA:WTICOUSD)
     const MARKET_GROUPS = {
         index: { label: '지수', charts: [
-            { title: 'S&P 500',      yahoo: '^GSPC', symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6', session: 'usEquity' },
-            { title: 'Nasdaq 100',   yahoo: '^NDX', symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981', session: 'usEquity' },
-            { title: 'Dow 30',       yahoo: '^DJI', symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b', session: 'usEquity' },
-            { title: 'Russell 2000', yahoo: '^RUT', symbol: 'OANDA:US2000USD', note: 'US2000', color: '#8b5cf6', session: 'usEquity' }
+            { title: 'S&P 500',      yahoo: '^GSPC', symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6', session: 'cme24x5' },
+            { title: 'Nasdaq 100',   yahoo: '^NDX', symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981', session: 'cme24x5' },
+            { title: 'Dow 30',       yahoo: '^DJI', symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b', session: 'cme24x5' },
+            { title: 'Russell 2000', yahoo: '^RUT', symbol: 'OANDA:US2000USD', note: 'US2000', color: '#8b5cf6', session: 'cme24x5' }
         ]},
         futures: { label: '선물', charts: [
             { title: '금',        yahoo: 'GC=F', symbol: 'OANDA:XAUUSD',    note: 'XAUUSD', color: '#eab308', session: 'cme24x5' },
@@ -2562,7 +2571,7 @@ const hiddenIndustries = new Set();
             { title: '옥수수',    symbol: 'OANDA:CORNUSD',   note: 'CORNUSD',  color: '#eab308', session: 'cbotGrain' },
             { title: '소이빈',    symbol: 'OANDA:SOYBNUSD',  note: 'SOYBNUSD', color: '#84cc16', session: 'cbotGrain' },
             { title: '밀',        symbol: 'OANDA:WHEATUSD',  note: 'WHEATUSD', color: '#d97706', session: 'cbotGrain' },
-            { title: '코코아',    symbol: 'COCOA',           note: 'COCOA',    color: '#92400e', session: 'iceCocoa' }
+            { title: '코코아',    symbol: 'CAPITALCOM:COCOA', note: 'COCOA',    color: '#92400e', session: 'iceCocoa' }
         ]}
     };
     // 차트 기간 (TradingView interval 값 → 표시 라벨). 헤더의 기간 버튼을 눌러 변경, 심볼별로 저장됨
@@ -2701,7 +2710,7 @@ const hiddenIndustries = new Set();
         // 한 카드의 차트 위젯을 (다시) 만든다. 확대/축소/이동한 상태는 이걸로 초기화된다.
     function unmountMarketChart(card) {   // 차트 위젯(iframe)을 없애 메모리를 돌려줌. 시세 줄(.market-ohlc)은 그대로 둠
         card._mounted = false;
-        card.querySelectorAll('.market-body .tradingview-widget-container').forEach(n => n.remove());
+        card.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
     }
     // 메모리 절약: 각 탭(지수/선물)마다 '지금 보는 페이지'의 차트만 켜 둠 → 탭 전환은 로딩 없이 바로 보이고, 안 보는 페이지는 꺼 둠
     function isCardWanted(card) {
@@ -2716,19 +2725,16 @@ const hiddenIndustries = new Set();
         });
     }
 
-    function mountMarketChart(card, c) {
-        card._mounted = true;
-        const body = card.querySelector('.market-body');
-        body.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
+    // TradingView 위젯 1개를 만든다. hideLegend=true → 캔들만, false → 범례 포함
+    function addTvChart(parent, c, hideLegend) {
         const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-
         const wrap = document.createElement('div');
         wrap.className = 'tradingview-widget-container';
         const inner = document.createElement('div');
         inner.className = 'tradingview-widget-container__widget';
         inner.style.cssText = 'width:100%;height:100%;';
         wrap.appendChild(inner);
-        body.appendChild(wrap);
+        parent.appendChild(wrap);
 
         const s = document.createElement('script');
         s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
@@ -2742,16 +2748,47 @@ const hiddenIndustries = new Set();
             style: '1',
             locale: 'kr',
             backgroundColor: dark ? '#2a2a32' : '#ffffff',
-            gridColor: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+            gridColor: hideLegend ? (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)') : 'rgba(0,0,0,0)',
             allow_symbol_change: false,
             hide_top_toolbar: true,
             hide_side_toolbar: true,
-            hide_legend: true,
+            hide_legend: hideLegend,
             hide_volume: true,
             withdateranges: false,
             save_image: false,
             calendar: false,
             support_host: 'https://www.tradingview.com'
+        });
+        wrap.appendChild(s);
+    }
+
+    function mountMarketChart(card, c) {
+        card._mounted = true;
+        const body = card.querySelector('.market-body');
+        card.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
+        addTvChart(body, c, true);    // 차트(캔들)는 범례 없이
+        const strip = card.querySelector('.mq-widget');
+        if (strip) addSingleQuote(strip, c);   // 위쪽 띠: 가벼운 TradingView 시세 위젯
+    }
+
+    // TradingView Single Quote 위젯: 종목명 · 설명 · 현재가 · 일간 변동 (차트 전체를 또 띄우는 게 아니라 램 부담이 작음)
+    function addSingleQuote(parent, c) {
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const wrap = document.createElement('div');
+        wrap.className = 'tradingview-widget-container';
+        const inner = document.createElement('div');
+        inner.className = 'tradingview-widget-container__widget';
+        wrap.appendChild(inner);
+        parent.appendChild(wrap);
+        const s = document.createElement('script');
+        s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';
+        s.async = true;
+        s.innerHTML = JSON.stringify({
+            symbol: c.symbol,
+            width: '100%',
+            isTransparent: true,
+            colorTheme: dark ? 'dark' : 'light',
+            locale: 'kr'
         });
         wrap.appendChild(s);
     }
@@ -2900,22 +2937,20 @@ const hiddenIndustries = new Set();
                 const card = document.createElement('div');
                 card.className = 'market-card';
                 card.innerHTML = `
-                    <div class="market-head">
-                        <img class="market-logo hide" alt="" referrerpolicy="no-referrer">
-                        <span class="market-name">${escapeHtml(c.title)}</span>
-                        <span class="market-sym">${escapeHtml(c.note)}</span>
-                        <span class="market-status" data-session="${c.session}" title="${SESSION_TITLES[c.session] || SESSION_TITLES.cme24x5}"><span class="st-dot"></span><span class="st-text"></span></span>
-                        <button type="button" class="market-tf" title="차트 기간 변경" aria-haspopup="true">${tfLabel(tfOf(c))}</button>
-                        <button type="button" class="market-reset" title="차트 원래대로" aria-label="${escapeHtml(c.title)} 차트 원래대로">↺</button>
+                    <div class="market-quote-strip">
+                        <div class="mq-widget"></div>
+                        <div class="mq-ctrl">
+                            <span class="market-status" data-session="${c.session}" title="${SESSION_TITLES[c.session] || SESSION_TITLES.cme24x5}"><span class="st-dot"></span><span class="st-text"></span></span>
+                            <button type="button" class="market-tf" title="차트 기간(분봉) 변경" aria-haspopup="true">${tfLabel(tfOf(c))}</button>
+                        </div>
                     </div>
                     <div class="market-body"><div class="market-ohlc"></div></div>`;
                 g.appendChild(card);
                 card._chart = c;
+                card.querySelector('.market-tf').addEventListener('click', e => { e.stopPropagation(); openTfMenu(card, c, e.currentTarget); });
                 setMarketLogo(card, LOGO_GUESS[c.note]);
                 if (isActive) mountMarketChart(card, c);
                 else if (pg === pageOf(key)) setTimeout(() => { if (card.isConnected && !card._mounted && isCardWanted(card)) mountMarketChart(card, c); }, 500 + (hiddenN++) * 350);
-                card.querySelector('.market-reset').addEventListener('click', () => mountMarketChart(card, c));
-                card.querySelector('.market-tf').addEventListener('click', e => { e.stopPropagation(); openTfMenu(card, c, e.currentTarget); });
             });
           }
         });
@@ -2984,47 +3019,81 @@ const hiddenIndustries = new Set();
                     }
                 });
                 return out;
-            } catch (e) { console.warn('[시세] ' + market + ' 조회 실패:', e && e.message); } finally { clearTimeout(t); }
+            } catch (e) { qDiag.scan = mk('u').slice(0, 24) + ' → ' + (e && e.message); console.warn('[시세] ' + market + ' 조회 실패:', e && e.message); } finally { clearTimeout(t); }
         }
         return out;
     }
+    // ---- 1순위: 트레이딩뷰 실시간 소켓 (입력한 티커 그대로 시가·고가·저가·현재가·변동% 스트리밍) ----
+    const wsRaw = {}, wsQuotes = {}, wsSubs = new Set();
+    const qDiag = { ws: '대기', scan: '대기' };   // 실패 원인을 화면에 표시하기 위한 상태
+    const wsSid = 'qs_' + Math.random().toString(36).slice(2, 14);
+    let ws = null, wsFail = 0, wsTimer = null;
+    function wsSend(m, p) { if (!ws || ws.readyState !== 1) return; const s = JSON.stringify({ m, p }); ws.send('~m~' + s.length + '~m~' + s); }
+    function wsConnect() {
+        if (wsFail >= 4 || (ws && ws.readyState <= 1)) return;
+        let sock;
+        try { sock = ws = new WebSocket('wss://data.tradingview.com/socket.io/websocket'); } catch (e) { wsFail++; return; }
+        let gotData = false;
+        sock.onopen = () => {
+            qDiag.ws = '연결됨(데이터 대기)';
+            wsSend('set_auth_token', ['unauthorized_user_token']);
+            wsSend('quote_create_session', [wsSid]);
+            wsSend('quote_set_fields', [wsSid, 'lp', 'open_price', 'high_price', 'low_price', 'prev_close_price', 'ch', 'chp', 'logoid', 'base_currency_logoid']);
+            wsSubs.forEach(s => wsSend('quote_add_symbols', [wsSid, s]));
+        };
+        sock.onmessage = ev => {
+            String(ev.data).split(/~m~\d+~m~/).forEach(part => {
+                if (!part) return;
+                if (/^~h~\d+$/.test(part)) { sock.send('~m~' + part.length + '~m~' + part); return; }   // 하트비트 응답
+                let j; try { j = JSON.parse(part); } catch (e) { return; }
+                if (!j || j.m !== 'qsd' || !j.p || !j.p[1] || !j.p[1].n) return;
+                const n = j.p[1].n, v = j.p[1].v || {};
+                const r = wsRaw[n] = Object.assign(wsRaw[n] || {}, v);
+                const f = x => okNum(x) ? x : null;
+                if (okNum(r.lp)) {
+                    gotData = true; wsFail = 0; qDiag.ws = '정상';
+                    wsQuotes[n] = { o: f(r.open_price), h: f(r.high_price), l: f(r.low_price), c: r.lp, pct: f(r.chp), logo: r.logoid || r.base_currency_logoid || null };
+                }
+            });
+        };
+        const lost = () => { if (ws === sock) { ws = null; if (!gotData) { wsFail++; qDiag.ws = '차단/연결 실패(' + wsFail + ')'; } clearTimeout(wsTimer); wsTimer = setTimeout(wsConnect, 3000); } };
+        sock.onclose = lost;
+        sock.onerror = () => { try { sock.close(); } catch (e) {} };
+    }
+    function wsWatch(symbols) {
+        symbols.forEach(s => { if (!wsSubs.has(s)) { wsSubs.add(s); wsSend('quote_add_symbols', [wsSid, s]); } });
+        wsConnect();
+    }
+
+    // ---- 2순위: 스캐너 조회 (같은 티커, 시장 전체를 동시에 조회) ----
     async function fetchTvQuotes(symbols) {
-        const cand = {};
-        symbols.forEach(sym => { cand[sym] = [sym].concat(QUOTE_ALT[sym] || []); });
-        const found = {};
-        const resolve = sym => cand[sym].find(x => found[x]);
-
-        // 1) 값이 나온 적 있는 심볼은 그 시장에서 바로 조회 (시장별 1회, 병렬)
-        const byMarket = {};
-        [...new Set(Object.values(cand).flat())].forEach(x => { if (tvMarketMemo[x]) (byMarket[tvMarketMemo[x]] = byMarket[tvMarketMemo[x]] || []).push(x); });
-        await Promise.all(Object.entries(byMarket).map(async ([m, arr]) => Object.assign(found, await tvPost(m, arr))));
-
-        // 2) 아직 값이 없는 심볼은 시장을 돌아가며 탐색 (같은 심볼은 60초에 한 번만)
-        const todo = symbols.filter(sym => !resolve(sym) && (!tvLastTry[sym] || Date.now() - tvLastTry[sym] > 60000));
-        todo.forEach(sym => { tvLastTry[sym] = Date.now(); });
-        let left = [...new Set(todo.flatMap(sym => cand[sym]))];
-        for (const m of TV_MARKETS) {
-            if (!left.length) break;
-            const r = await tvPost(m, left);
-            Object.keys(r).forEach(k => { tvMarketMemo[k] = m; });
-            Object.assign(found, r);
-            left = [...new Set(todo.filter(sym => !resolve(sym)).flatMap(sym => cand[sym]))].filter(x => !found[x]);
-        }
-
-        // 3) 마지막 수단: 심볼 단건 API (병렬)
-        const rest = todo.filter(sym => !resolve(sym));
-        await Promise.all(rest.flatMap(sym => cand[sym]).map(async x => {
-            const t = await getJsonVia('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(x) + '&fields=' + TV_COLS.join(',') + '&no_404=true');
-            const n = v => okNum(v) ? v : null;
-            if (t && okNum(t.close)) found[x] = { o: n(t.open), h: n(t.high), l: n(t.low), c: t.close, pct: n(t.change), logo: t.logoid || t.base_currency_logoid || null };
-        }));
+        wsWatch(symbols);
+        const t0 = Date.now();
+        while (wsFail < 4 && symbols.some(s => !wsQuotes[s]) && Date.now() - t0 < 2500) await new Promise(r => setTimeout(r, 150));
 
         const out = {};
-        symbols.forEach(sym => {
-            const x = resolve(sym);
-            if (x) out[sym] = Object.assign({ via: x }, found[x]);
-            else console.warn('[시세] 값을 받지 못한 심볼:', sym, '(시도:', cand[sym].join(', ') + ')');
-        });
+        symbols.forEach(s => { if (wsQuotes[s]) out[s] = Object.assign({ via: s }, wsQuotes[s]); });
+
+        const todo = symbols.filter(s => !out[s] && (!tvLastTry[s] || Date.now() - tvLastTry[s] > 10000));
+        if (todo.length) {
+            todo.forEach(s => { tvLastTry[s] = Date.now(); });
+            const found = {};
+            const known = {};
+            todo.forEach(s => { if (tvMarketMemo[s]) (known[tvMarketMemo[s]] = known[tvMarketMemo[s]] || []).push(s); });
+            await Promise.all(Object.entries(known).map(async ([m, arr]) => Object.assign(found, await tvPost(m, arr))));
+            let left = todo.filter(s => !found[s]);
+            if (left.length) {
+                const rs = await Promise.all(TV_MARKETS.map(async m => [m, await tvPost(m, left)]));
+                rs.forEach(([m, r]) => { Object.keys(r).forEach(k => { tvMarketMemo[k] = m; }); Object.assign(found, r); });
+                left = todo.filter(s => !found[s]);
+            }
+            await Promise.all(left.map(async x => {   // 마지막 수단: 단건 API
+                const t = await getJsonVia('https://scanner.tradingview.com/symbol?symbol=' + encodeURIComponent(x) + '&fields=' + TV_COLS.join(',') + '&no_404=true');
+                const n = v => okNum(v) ? v : null;
+                if (t && okNum(t.close)) found[x] = { o: n(t.open), h: n(t.high), l: n(t.low), c: t.close, pct: n(t.change), logo: t.logoid || t.base_currency_logoid || null };
+            }));
+            todo.forEach(s => { if (found[s]) out[s] = Object.assign({ via: s }, found[s]); else console.warn('[시세] 값을 받지 못한 심볼:', s); });
+        }
         return out;
     }
 
@@ -3067,7 +3136,7 @@ const hiddenIndustries = new Set();
                     const row = card.querySelector('.market-ohlc'), c = card._chart;
                     if (!row || !c) return;
                     if (!got[c.symbol]) {   // 값을 못 받았고 저장된 값도 없으면 빈칸 대신 표시
-                        if (!row.textContent) row.innerHTML = '<span class="oh-k">시세 조회 실패 (F12 콘솔 [시세] 확인)</span>';
+                        if (!row.textContent) row.innerHTML = '<span class="oh-k">시세 실패 · 소켓: ' + escapeHtml(qDiag.ws) + ' · 스캐너: ' + escapeHtml(qDiag.scan) + '</span>';
                         return;
                     }
                     quoteCache[c.symbol] = { q: got[c.symbol], ts: Date.now() };
@@ -3077,7 +3146,7 @@ const hiddenIndustries = new Set();
             } while (quotePending);
         } finally { quoteBusy = false; }
     }
-    setInterval(() => { if (!document.hidden) updateMarketQuotes(); }, 5000);   // 5초마다 갱신 (탭이 가려져 있으면 쉼)
+    setInterval(() => { if (!document.hidden) updateMarketQuotes(); }, 2000);   // 5초마다 갱신 (탭이 가려져 있으면 쉼)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) updateMarketQuotes(); });
 
     // ===== 전광판 (TradingView Ticker Tape, 위/아래 2줄) =====
