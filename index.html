@@ -1237,6 +1237,8 @@
         .us-count { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
         .us-bar { position: relative; height: 14px; margin: 12px 0 6px; border-radius: 7px; overflow: visible; background: var(--bg-color); border: 1px solid var(--border-color); }
         .us-bar-fill { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
+        .us-bar-fill.base { opacity: .35; }
+        .us-bar-fill.prog { transition: clip-path 1s linear; }
         .us-cursor { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-color); box-shadow: 0 0 0 2px var(--card-bg); }
         .us-ticks { position: relative; height: 34px; font-size: 11px; font-variant-numeric: tabular-nums; }
         .us-tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.35; }
@@ -3877,20 +3879,34 @@ const hiddenIndustries = new Set();
 
     function render() {
         const now = new Date(), t = etParts(now);
+        // 오늘(뉴욕 달력 기준) 정보: 날짜 카드용
         const info = dayInfo(t.y, t.m, t.d);
-        const OPEN = 570, PRE = 240;
-        const close = info.closeMin || (info.early ? 780 : 960), after = close + 240;
+        const close = info.closeMin || (info.early ? 780 : 960);
+
+        // ===== 23시간 거래(23/5) =====
+        // 한 세션일 = 전날 21:00(야간장) ~ 당일 20:00. 21:00 이후는 '다음 거래일'의 야간장.
+        // 이하 분(min)은 세션일 0시 기준 상대값 (야간 시작 = -180, 종료 = 1200). 20:00~21:00은 점검 휴식.
+        const NIGHT = -180, PRE = 240, OPEN = 570, END = 1200, CYC = 1260;
+        const nightNow = t.min >= 1260;
+        const dd = U(t.y, t.m - 1, t.d + (nightNow ? 1 : 0));
+        const D = { y: dd.getUTCFullYear(), m: dd.getUTCMonth() + 1, d: dd.getUTCDate() };
+        const pd = U(D.y, D.m - 1, D.d - 1);
+        const P = { y: pd.getUTCFullYear(), m: pd.getUTCMonth() + 1, d: pd.getUTCDate() };
+        const binfo = dayInfo(D.y, D.m, D.d);
+        const bclose = binfo.closeMin || (binfo.early ? 780 : 960), after = bclose + 240;
+        const rel = nightNow ? t.min - 1440 : t.min;
 
         // 현재 상태
         let status, cls;
-        if (!info.trading) { status = '휴장'; cls = 'closed'; }
-        else if (t.min < PRE) { status = '장 마감'; cls = ''; }
-        else if (t.min < OPEN) { status = '프리마켓'; cls = 'ext'; }
-        else if (t.min < close) { status = '장 중'; cls = 'open'; }
-        else if (t.min < after) { status = '애프터마켓'; cls = 'ext'; }
-        else { status = '장 마감'; cls = ''; }
+        if (!binfo.trading) { status = '휴장'; cls = 'closed'; }
+        else if (rel < PRE) { status = '야간장'; cls = 'ext'; }
+        else if (rel < OPEN) { status = '프리마켓'; cls = 'ext'; }
+        else if (rel < bclose) { status = '장 중'; cls = 'open'; }
+        else if (rel < after) { status = '애프터마켓'; cls = 'ext'; }
+        else if (rel < END) { status = '장 마감'; cls = ''; }
+        else { status = '점검 휴식'; cls = ''; }
         // 실시간 상태: 정규장 시간인데 거래소가 닫혀 있다면(거래 중단 등) 반영
-        if (API.live && API.live.date === etIso(now) && info.trading && t.min >= OPEN && t.min < close && API.live.isOpen === false) { status = '거래 중단'; cls = 'closed'; }
+        if (API.live && API.live.date === etIso(now) && binfo.trading && !nightNow && rel >= OPEN && rel < bclose && API.live.isOpen === false) { status = '거래 중단'; cls = 'closed'; }
 
         // 날짜 카드 (헤더는 매초, 달력은 날짜가 바뀔 때만 다시 그림)
         let badge, sub = '';
@@ -3911,38 +3927,53 @@ const hiddenIndustries = new Set();
         }
 
         // 카운트다운 + 개장/폐장 시각(한국 시간 병기)
-        const openI = etInstant(t.y, t.m, t.d, 9, 30), closeI = etInstant(t.y, t.m, t.d, Math.floor(close / 60), close % 60);
+        const nightI = etInstant(P.y, P.m, P.d, 21, 0);
+        const openI = etInstant(D.y, D.m, D.d, 9, 30), closeI = etInstant(D.y, D.m, D.d, Math.floor(bclose / 60), bclose % 60);
+        const endI = etInstant(D.y, D.m, D.d, Math.floor(after / 60), after % 60);
+        // 카운트다운: 아무 세션도 열려 있지 않으면 '다음 세션(야간장)' 개장까지,
+        // 야간장/프리마켓이 열려 있으면 정규장 개장까지, 정규장이면 폐장까지
         let count = '';
-        if (info.trading && t.min < OPEN) count = '개장까지 ' + dur(openI - now);
-        else if (info.trading && t.min < close) count = '폐장까지 ' + dur(closeI - now);
+        if (binfo.trading && rel >= NIGHT && rel < OPEN) count = '정규장 개장까지 ' + dur(openI - now);
+        else if (binfo.trading && rel < bclose) count = '정규장 폐장까지 ' + dur(closeI - now);
+        else if (binfo.trading && rel < after) count = '애프터마켓 종료까지 ' + dur(endI - now);
         else {
-            const nx = nextTradingDay(t.y, t.m, t.d);
-            if (nx) count = '다음 개장 ' + (nx.m) + '/' + nx.d + '(' + WD[nx.wd] + ') · ' + dur(etInstant(nx.y, nx.m, nx.d, 9, 30) - now) + ' 후';
+            // 다음 거래일 N의 야간장은 그 전날 21:00에 시작
+            const nx = nextTradingDay(D.y, D.m, D.d);
+            if (nx) {
+                const q = U(nx.y, nx.m - 1, nx.d - 1);
+                const qy = q.getUTCFullYear(), qm = q.getUTCMonth() + 1, qd = q.getUTCDate();
+                const qi = etInstant(qy, qm, qd, 21, 0);
+                count = '야간장 개장까지 ' + dur(qi - now) + ' <span class="us-sub">(' + qm + '/' + qd + '(' + WD[q.getUTCDay()] + ') 21:00 · 한국 ' + kst(qi, qy, qm, qd) + ')</span>';
+            }
         }
 
-        // 바: 04:00 ~ 20:00 (뉴욕)
-        const A = 240, B = 1200, pc = v => ((v - A) / (B - A) * 100).toFixed(2);
-        const col = { pre: '#f59e0b55', reg: '#22c55e', aft: '#f59e0b55', off: 'transparent' };
-        const grad = info.trading
-            ? 'linear-gradient(to right,' +
-              col.pre + ' 0%,' + col.pre + ' ' + pc(OPEN) + '%,' +
-              col.reg + ' ' + pc(OPEN) + '%,' + col.reg + ' ' + pc(close) + '%,' +
-              col.aft + ' ' + pc(close) + '%,' + col.aft + ' ' + pc(after) + '%,' +
-              col.off + ' ' + pc(after) + '%,' + col.off + ' 100%)'
-            : 'repeating-linear-gradient(135deg,#94a3b844 0 6px,transparent 6px 12px)';
-        const cur = Math.min(B, Math.max(A, t.min + t.s / 60));
-        const curShow = info.trading && t.min >= A && t.min < B;
-        const k1 = kst(openI, t.y, t.m, t.d), k2 = kst(closeI, t.y, t.m, t.d);
+        // 바: 전날 21:00 ~ 당일 21:00 (뉴욕, 24칸 = 23시간 거래 + 20~21시 점검 휴식)
+        const A = NIGHT, B = CYC, pc = v => ((v - A) / (B - A) * 100).toFixed(2);
+        const C = { night: '#6366f1', pre: '#f59e0b', reg: '#22c55e', aft: '#0ea5e9', off: '#94a3b8' };
+        const G = { night: '#94a3b83a', pre: '#94a3b855', reg: '#94a3b88a', aft: '#94a3b855', off: '#94a3b82a' };   // 휴장일(회색)
+        const seg = (cc, from, to) => cc + ' ' + pc(from) + '%,' + cc + ' ' + pc(to) + '%';
+        const mk = c => 'linear-gradient(to right,' + [
+            seg(c.night, NIGHT, PRE), seg(c.pre, PRE, OPEN), seg(c.reg, OPEN, bclose),
+            seg(c.aft, bclose, after), seg(c.off, after, CYC)].join(',') + ')';
+        const grad = mk(binfo.trading ? C : G);
+        // 현재 위치: 거래일이든 휴장일이든 항상 표시
+        const cur = Math.min(B, Math.max(A, rel + t.s / 60));
+        const k0 = kst(nightI, P.y, P.m, P.d), k1 = kst(openI, D.y, D.m, D.d), k2 = kst(closeI, D.y, D.m, D.d);
+        const dayLbl = D.m + '/' + D.d + '(' + WD[U(D.y, D.m - 1, D.d).getUTCDay()] + ')';
         barCard.innerHTML =
-            '<div class="us-bar-head"><div class="us-label">장 시간 바 (뉴욕)</div><span class="us-badge ' + cls + '">' + status + '</span></div>' +
-            '<div class="us-bar"><div class="us-bar-fill" style="background:' + grad + '"></div>' +
-            (curShow ? '<div class="us-cursor" style="left:' + pc(cur) + '%"></div>' : '') + '</div>' +
+            '<div class="us-bar-head"><div class="us-label">장 시간 바 (뉴욕) <span class="us-sub">' + dayLbl + ' 세션</span></div><span class="us-badge ' + cls + '">' + status + '</span></div>' +
+            '<div class="us-bar"><div class="us-bar-fill ' + (binfo.trading ? 'base' : '') + '" style="background:' + grad + '"></div>' +
+            (binfo.trading ? '<div class="us-bar-fill prog" style="background:' + grad + ';clip-path:inset(0 ' + (100 - pc(cur)) + '% 0 0)"></div>' : '') +
+            '<div class="us-cursor" style="left:' + pc(cur) + '%"></div></div>' +
             '<div class="us-ticks">' +
-            '<div class="us-tick" style="left:' + pc(OPEN) + '%"><b>개장 09:30</b><span>한국 ' + k1 + '</span></div>' +
-            '<div class="us-tick" style="left:' + pc(close) + '%"><b>폐장 ' + hm(close) + '</b><span>한국 ' + k2 + '</span></div>' +
+            '<div class="us-tick" style="left:0;transform:none;text-align:left"><b>21:00</b><span>야간</span></div>' +
+            '<div class="us-tick" style="left:' + pc(PRE) + '%"><b>04:00</b><span>프리</span></div>' +
+            '<div class="us-tick" style="left:' + pc(OPEN) + '%"><b>09:30</b><span>개장</span></div>' +
+            '<div class="us-tick" style="left:' + pc(bclose) + '%"><b>' + hm(bclose) + '</b><span>폐장</span></div>' +
             '</div>' +
             '<div class="us-count">' + count + '</div>' +
-            '<div class="us-legend"><span><i style="background:#f59e0b88"></i>프리/애프터</span><span><i style="background:#22c55e"></i>정규장</span></div>';
+            (binfo.trading ? '<div class="us-now">한국 · 야간 ' + k0 + ' · 개장 ' + k1 + ' · 폐장 ' + k2 + '</div>' : '') +
+            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>야간</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규장</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
     }
     render();
     setInterval(render, 1000);
