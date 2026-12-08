@@ -2568,11 +2568,11 @@ const hiddenIndustries = new Set();
             { title: 'S&P 500',      yahoo: '^GSPC', symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6', session: 'cmeIndex' },
             { title: 'Nasdaq 100',   yahoo: '^NDX', symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981', session: 'cmeIndex' },
             { title: 'Dow 30',       yahoo: '^DJI', symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b', session: 'cmeIndex' },
-            { title: 'Russell 2000', yahoo: '^RUT', symbol: 'OANDA:US2000USD', note: 'US2000', color: '#8b5cf6', session: 'cmeIndex' }
+            { title: 'Russell 2000', yahoo: '^RUT', symbol: 'FOREXCOM:US2000', note: 'US2000', color: '#8b5cf6', session: 'cmeIndex' }
         ]},
         futures: { label: '선물', charts: [
-            { title: '금',        yahoo: 'GC=F', symbol: 'OANDA:XAUUSD',    note: 'XAUUSD', color: '#eab308', session: 'cmeCommodity' },
-            { title: '은',        yahoo: 'SI=F', symbol: 'OANDA:XAGUSD',    note: 'XAGUSD', color: '#94a3b8', session: 'cmeCommodity' },
+            { title: '금',        yahoo: 'GC=F', symbol: 'FOREXCOM:XAUUSD',    note: 'XAUUSD', color: '#eab308', session: 'cmeCommodity' },
+            { title: '은',        yahoo: 'SI=F', symbol: 'FOREXCOM:XAGUSD',    note: 'XAGUSD', color: '#94a3b8', session: 'cmeCommodity' },
             { title: '비트코인',  yahoo: 'BTC-USD', symbol: 'BITSTAMP:BTCUSD', note: 'BTCUSD', color: '#f97316', session: 'always' },
             { title: 'WTI 원유',  yahoo: 'CL=F', symbol: 'TVC:USOIL',       note: 'USOIL',  color: '#64748b', session: 'cmeCommodity' },
             // ---- 2페이지 (선물 탭에서 > 버튼) ----
@@ -3032,9 +3032,9 @@ const hiddenIndustries = new Set();
     const okNum = v => typeof v === 'number' && isFinite(v);
     // 차트 심볼로 값이 안 나올 때 대신 조회할 같은 자산의 트레이딩뷰 심볼 (차트 심볼을 먼저 시도)
     const QUOTE_ALT = {
-        'OANDA:XAGUSD':    ['TVC:SILVER', 'FX_IDC:XAGUSD', 'COMEX:SI1!'],
+        'FOREXCOM:XAGUSD':    ['TVC:SILVER', 'FX_IDC:XAGUSD', 'COMEX:SI1!'],
         'TVC:USOIL':       ['NYMEX:CL1!', 'OANDA:WTICOUSD'],
-        'OANDA:XAUUSD':    ['TVC:GOLD', 'COMEX:GC1!'],
+        'FOREXCOM:XAUUSD':    ['TVC:GOLD', 'COMEX:GC1!'],
         'COCOA':           ['CAPITALCOM:COCOA', 'PEPPERSTONE:COCOA', 'ICEUS:CC1!'],   // 시세 조회용 (거래소 표기가 필요함)
         'OANDA:XCUUSD':    ['COMEX:HG1!'],
         'OANDA:XPTUSD':    ['TVC:PLATINUM', 'NYMEX:PL1!'],
@@ -3045,7 +3045,7 @@ const hiddenIndustries = new Set();
         'FOREXCOM:SPXUSD': ['SP:SPX', 'TVC:SPX'],
         'FOREXCOM:NSXUSD': ['NASDAQ:NDX', 'TVC:NDX'],
         'FOREXCOM:DJI':    ['DJ:DJI', 'TVC:DJI'],
-        'OANDA:US2000USD': ['TVC:RUT', 'RUSSELL:RUT']
+        'FOREXCOM:US2000': ['TVC:RUT', 'RUSSELL:RUT']
     };
     const tvMarketMemo = {};   // 값이 나온 적 있는 심볼 → 시장 (다음부터 바로 그 시장만 조회)
     const tvLastTry = {};      // 끝내 못 찾은 심볼은 60초에 한 번만 다시 탐색
@@ -3204,7 +3204,7 @@ const hiddenIndustries = new Set();
             { proName: 'FOREXCOM:SPXUSD',  title: 'S&P 500' },
             { proName: 'FOREXCOM:NSXUSD',  title: 'Nasdaq 100' },
             { proName: 'FOREXCOM:DJI',     title: 'Dow 30' },
-            { proName: 'OANDA:US2000USD',  title: 'Russell 2000' },
+            { proName: 'FOREXCOM:US2000',  title: 'Russell 2000' },
             { proName: 'FX:EURUSD',        title: 'EUR/USD' },
             { proName: 'FX:USDJPY',        title: 'USD/JPY' },
             { proName: 'FX_IDC:USDKRW',    title: 'USD/KRW' },
@@ -3212,8 +3212,8 @@ const hiddenIndustries = new Set();
             { proName: 'BITSTAMP:ETHUSD',  title: '이더리움' }
         ],
         [
-            { proName: 'OANDA:XAUUSD',     title: '금' },
-            { proName: 'OANDA:XAGUSD',     title: '은' },
+            { proName: 'FOREXCOM:XAUUSD',     title: '금' },
+            { proName: 'FOREXCOM:XAGUSD',     title: '은' },
             { proName: 'OANDA:XCUUSD',     title: '구리' },
             { proName: 'OANDA:XPTUSD',     title: '백금' },
             { proName: 'TVC:USOIL',        title: 'WTI 원유' },
