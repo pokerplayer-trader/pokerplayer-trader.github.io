@@ -3812,7 +3812,7 @@ const hiddenIndustries = new Set();
             '</div>' +
             '<div class="us-count">' + count + '</div>' +
             (binfo.trading ? '<div class="us-now">한국 · 나이트 ' + k0 + ' · 개장 ' + k1 + ' · 폐장 ' + k2 + '</div>' : '') +
-            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>나이트</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규 초·후반(변동성↑)</span><span><i style="background:' + C.regMid + '"></i>정규 중반(변동성↓)</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
+            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>나이트</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규 초·후반</span><span><i style="background:' + C.regMid + '"></i>정규 중반</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
     }
     render();
     setInterval(() => { if (!document.hidden) render(); }, 1000);   // 숨겨진 탭에서는 쉼
