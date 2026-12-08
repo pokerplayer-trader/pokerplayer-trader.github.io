@@ -1285,6 +1285,26 @@
         @media (max-width: 1499px) {
             .fg-card { position: static; width: 100%; margin: 16px auto 0; }
         }
+
+        /* ===== 모바일/좁은 화면: 시계 → 달력 + 장 시간 바 → 나머지 순서로 맨 위 배치 ===== */
+        @media (max-width: 1100px) {
+            .page-layout { display: flex; flex-direction: column; gap: 16px; }
+            .page-layout > * { margin: 0 !important; }
+            .page-layout > .ny-clock      { order: -2; }   /* 1순위: 뉴욕 전자시계 */
+            .page-layout > .us-clock-wrap { order: -1; }   /* 2순위: 달력 + 장 시간 바 */
+            /* 달력이 세로로 찌그러지지 않게 칸을 키움 */
+            .us-cal { flex: none; padding-top: 10px; }
+            .us-cal-nav { margin-bottom: 8px; }
+            .us-cal-title { font-size: 14px; }
+            .us-cal-btn { width: 30px; height: 30px; font-size: 20px; }
+            .us-cal-today { width: 32px; height: 28px; font-size: 16px; }
+            .us-cal-wd { font-size: 12px; padding-bottom: 4px; }
+            .us-cal-grid { flex: none; grid-auto-rows: 38px; font-size: 14px; }
+            .us-cal-grid span { min-height: 38px; }
+            .us-cal-grid span i { min-width: 30px; height: 30px; border-radius: 15px; }
+            .us-cal-legend { margin-top: 8px; font-size: 11px; }
+        }
+        @media (max-width:1100px){ body{padding-top:calc(env(safe-area-inset-top,0px) + 50px)} } /* 로그인 상태 바가 시계를 가리지 않도록 */
     </style>
 </head>
 <body>
