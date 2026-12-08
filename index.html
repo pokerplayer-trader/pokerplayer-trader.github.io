@@ -1225,17 +1225,19 @@
         .us-badge.s-night { background: #6366f1; color: #fff; }
         .us-badge.s-pre { background: #f59e0b; color: #fff; }
         .us-badge.s-reg { background: #22c55e; color: #fff; }
+        .us-badge.s-reg-mid { background: #16a34a; color: #fff; }
         .us-badge.s-after { background: #0ea5e9; color: #fff; }
         .us-badge.s-off { background: #94a3b8; color: #fff; }
         .us-sub { font-size: 12px; opacity: .7; }
         .us-now { margin-top: 8px; font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
         .us-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
         .us-count { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .us-bar { position: relative; height: 14px; margin: 12px 0 6px; border-radius: 7px; overflow: visible; background: var(--bg-color); border: 1px solid var(--border-color); }
-        .us-bar-fill { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
+        .us-bar { position: relative; height: 14px; margin: 12px 0 6px; overflow: visible; }
+        .us-bar-fill { position: absolute; inset: 0; }
         .us-bar-fill.base { opacity: .35; }
         .us-bar-fill.prog { transition: clip-path 1s linear; }
-        .us-cursor { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-color); box-shadow: 0 0 0 2px var(--card-bg); }
+        .us-seg { position: absolute; top: 0; bottom: 0; border-radius: 4px; }   /* 세션 조각: 모서리 둥근 네모 */
+        .us-cursor { position: absolute; top: -6px; width: 14px; height: 15px; margin-left: -7px; overflow: visible; pointer-events: none; }   /* SVG 삼각 침: 카드색 외곽선이 안티앨리어싱되어 부드럽게 보임. 외곽선 두께는 polygon의 stroke-width(4 = 바깥쪽 2px) */
         .us-ticks { position: relative; height: 34px; font-size: 11px; font-variant-numeric: tabular-nums; }
         .us-tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.35; }
         .us-tick b { display: block; font-size: 12px; }
@@ -3725,6 +3727,8 @@ const hiddenIndustries = new Set();
         const P = { y: pd.getUTCFullYear(), m: pd.getUTCMonth() + 1, d: pd.getUTCDate() };
         const binfo = dayInfo(D.y, D.m, D.d);
         const bclose = binfo.closeMin || (binfo.early ? 780 : 960), after = bclose + 240;
+        // 정규장 세분화: 개장 후 60분(~10:30)·마감 전 60분(15:00~)은 변동성 큼(밝은 초록), 그 사이는 변동성 적음(짙은 초록)
+        const MID1 = Math.min(OPEN + 60, bclose), MID2 = Math.max(MID1, bclose - 60);
         const rel = nightNow ? t.min - 1440 : t.min;
 
         // 현재 상태
@@ -3732,7 +3736,7 @@ const hiddenIndustries = new Set();
         if (!binfo.trading) { status = '휴식/휴장'; cls = 's-off'; }
         else if (rel < PRE) { status = '나이트'; cls = 's-night'; }
         else if (rel < OPEN) { status = '프리'; cls = 's-pre'; }
-        else if (rel < bclose) { status = '정규'; cls = 's-reg'; }
+        else if (rel < bclose) { status = '정규'; cls = (rel >= MID1 && rel < MID2) ? 's-reg-mid' : 's-reg'; }
         else if (rel < after) { status = '애프터'; cls = 's-after'; }
         else if (rel < END) { status = '휴식/휴장'; cls = 's-off'; }
         else { status = '휴식/휴장'; cls = 's-off'; }
@@ -3780,22 +3784,26 @@ const hiddenIndustries = new Set();
 
         // 바: 전날 21:00 ~ 당일 21:00 (뉴욕, 24칸 = 23시간 거래 + 20~21시 점검 휴식)
         const A = NIGHT, B = CYC, pc = v => ((v - A) / (B - A) * 100).toFixed(2);
-        const C = { night: '#6366f1', pre: '#f59e0b', reg: '#22c55e', aft: '#0ea5e9', off: '#94a3b8' };
-        const G = { night: '#94a3b83a', pre: '#94a3b855', reg: '#94a3b88a', aft: '#94a3b855', off: '#94a3b82a' };   // 휴장일(회색)
-        const seg = (cc, from, to) => cc + ' ' + pc(from) + '%,' + cc + ' ' + pc(to) + '%';
-        const mk = c => 'linear-gradient(to right,' + [
-            seg(c.night, NIGHT, PRE), seg(c.pre, PRE, OPEN), seg(c.reg, OPEN, bclose),
-            seg(c.aft, bclose, after), seg(c.off, after, CYC)].join(',') + ')';
-        const grad = mk(binfo.trading ? C : G);
+        const C = { night: '#6366f1', pre: '#f59e0b', reg: '#22c55e', regMid: '#16a34a', aft: '#0ea5e9', off: '#94a3b8' };
+        const G = { night: '#94a3b83a', pre: '#94a3b855', reg: '#94a3b88a', regMid: '#94a3b8aa', aft: '#94a3b855', off: '#94a3b82a' };   // 휴장일(회색)
+        // 세션별 둥근 조각 (조각 사이 3px 틈, 양 끝도 같은 둥근 모서리). 정규장은 한 조각이며 안에서만 초/후반(밝음)·중반(약간 짙음) 색 구분
+        const cc = binfo.trading ? C : G;
+        const rw = bclose - OPEN, x1 = ((MID1 - OPEN) / rw * 100).toFixed(2), x2 = ((MID2 - OPEN) / rw * 100).toFixed(2);
+        const regBg = 'linear-gradient(to right,' + cc.reg + ' ' + x1 + '%,' + cc.regMid + ' ' + x1 + '%,' + cc.regMid + ' ' + x2 + '%,' + cc.reg + ' ' + x2 + '%)';
+        const segList = [[NIGHT, PRE, cc.night], [PRE, OPEN, cc.pre], [OPEN, bclose, regBg], [bclose, after, cc.aft], [after, CYC, cc.off]];
+        const segsHTML = segList.map((g, i) => {
+            const il = i === 0 ? 0 : 1.5, ir = i === segList.length - 1 ? 0 : 1.5;
+            return '<div class="us-seg" style="left:calc(' + pc(g[0]) + '% + ' + il + 'px);width:calc(' + (pc(g[1]) - pc(g[0])).toFixed(2) + '% - ' + (il + ir) + 'px);background:' + g[2] + '"></div>';
+        }).join('');
         // 현재 위치: 거래일이든 휴장일이든 항상 표시
         const cur = Math.min(B, Math.max(A, rel + t.s / 60));
         const k0 = kst(nightI, P.y, P.m, P.d), k1 = kst(openI, D.y, D.m, D.d), k2 = kst(closeI, D.y, D.m, D.d);
         const dayLbl = D.m + '/' + D.d + '(' + WD[U(D.y, D.m - 1, D.d).getUTCDay()] + ')';
         barCard.innerHTML =
             '<div class="us-bar-head"><div class="us-label">장 시간 바 (뉴욕) <span class="us-sub">' + dayLbl + ' 세션</span></div><span class="us-badge ' + cls + '">' + status + '</span></div>' +
-            '<div class="us-bar"><div class="us-bar-fill ' + (binfo.trading ? 'base' : '') + '" style="background:' + grad + '"></div>' +
-            (binfo.trading ? '<div class="us-bar-fill prog" style="background:' + grad + ';clip-path:inset(0 ' + (100 - pc(cur)) + '% 0 0)"></div>' : '') +
-            '<div class="us-cursor" style="left:' + pc(cur) + '%"></div></div>' +
+            '<div class="us-bar"><div class="us-bar-fill ' + (binfo.trading ? 'base' : '') + '">' + segsHTML + '</div>' +
+            (binfo.trading ? '<div class="us-bar-fill prog" style="clip-path:inset(0 ' + (100 - pc(cur)) + '% 0 0)">' + segsHTML + '</div>' : '') +
+            '<svg class="us-cursor" style="left:' + pc(cur) + '%" viewBox="0 0 14 15" aria-hidden="true"><polygon points="2,2 12,2 7,13" fill="var(--text-color)" stroke="var(--card-bg)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/></svg></div>' +
             '<div class="us-ticks">' +
             '<div class="us-tick" style="left:0;transform:none;text-align:left"><b>21:00</b><span>나이트</span></div>' +
             '<div class="us-tick" style="left:' + pc(PRE) + '%"><b>04:00</b><span>프리</span></div>' +
@@ -3804,7 +3812,7 @@ const hiddenIndustries = new Set();
             '</div>' +
             '<div class="us-count">' + count + '</div>' +
             (binfo.trading ? '<div class="us-now">한국 · 나이트 ' + k0 + ' · 개장 ' + k1 + ' · 폐장 ' + k2 + '</div>' : '') +
-            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>나이트</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
+            '<div class="us-legend"><span><i style="background:' + C.night + '"></i>나이트</span><span><i style="background:' + C.pre + '"></i>프리</span><span><i style="background:' + C.reg + '"></i>정규 초·후반(변동성↑)</span><span><i style="background:' + C.regMid + '"></i>정규 중반(변동성↓)</span><span><i style="background:' + C.aft + '"></i>애프터</span><span><i style="background:' + C.off + '"></i>휴식/휴장</span></div>';
     }
     render();
     setInterval(() => { if (!document.hidden) render(); }, 1000);   // 숨겨진 탭에서는 쉼
