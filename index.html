@@ -1287,7 +1287,6 @@
         #usDateCard { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 10px; }
         #usBarCard { flex: none; }
         .us-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-        .us-top .us-now { margin: 0; white-space: nowrap; }
         .us-top .us-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .us-date-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 6px; }
         .us-date { margin: 0; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -4591,8 +4590,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (!dateCard.firstChild) dateCard.innerHTML = '<div class="us-top"></div><div class="us-date-row"></div><div class="us-cal"></div>';
         const srcTxt = { rules: '규칙 기반', ok: '● 실시간', cache: '저장된 값', err: '⚠ 연동 오류' }[API.status];
         const topKey = API.status + '|' + srcTxt;
-        if (dateCard._topKey !== topKey) { dateCard._topKey = topKey; dateCard.children[0].innerHTML = '<div class="us-label">미국 증시 · 뉴욕 기준<button type="button" class="us-fh ' + (API.status === 'ok' ? 'ok' : API.status === 'err' ? 'err' : '') + '" data-fh title="휴장 정보 실시간 연동 (Finnhub API 키 설정)">' + srcTxt + '</button></div><div class="us-now"></div>'; }
-        const nowEl = dateCard.children[0].querySelector('.us-now'); if (nowEl) nowEl.textContent = '뉴욕 ' + P2(t.h) + ':' + P2(t.mi) + ':' + P2(t.s);
+        if (dateCard._topKey !== topKey) { dateCard._topKey = topKey; dateCard.children[0].innerHTML = '<div class="us-label">미국 증시 · 뉴욕 기준<button type="button" class="us-fh ' + (API.status === 'ok' ? 'ok' : API.status === 'err' ? 'err' : '') + '" data-fh title="휴장 정보 실시간 연동 (Finnhub API 키 설정)">' + srcTxt + '</button></div>'; }
         const rowKey = t.y + '-' + t.m + '-' + t.d + '|' + WD[t.wd] + '|' + sub + '|' + badge;
         if (dateCard._rowKey !== rowKey) { dateCard._rowKey = rowKey; dateCard.children[1].innerHTML = '<div class="us-date">' + t.y + '.' + P2(t.m) + '.' + P2(t.d) + ' <span class="us-wd">' + WD[t.wd] + '요일</span></div><div class="us-date-badges">' + sub + badge + '</div>'; }
         const calKey = t.y + '-' + t.m + '-' + t.d;
