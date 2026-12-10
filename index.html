@@ -15,6 +15,7 @@
             --primary-color: #3b82f6;
             --accent-color: #ef4444;
             --border-color: #e5e7eb;
+            --stack-gap: 24px;   /* 전광판 줄 사이 간격 = 계산기·달력 ↔ 전광판 간격 */
         }
 
         @media (prefers-color-scheme: dark) {
@@ -1025,10 +1026,10 @@
             z-index: 10;
             display: flex;
             flex-direction: column;
-            gap: 24px;
+            gap: var(--stack-gap);
         }
         /* 전광판 묶음: 다시 불러올 때 새 묶음을 숨긴 채로 먼저 그려 두었다가, 다 뜨면 한 번에 바꿔치기(깜빡임 방지) */
-        .ticker-set { display: flex; flex-direction: column; gap: 24px; }
+        .ticker-set { display: flex; flex-direction: column; gap: var(--stack-gap); }
         .ticker-set.staging { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; pointer-events: none; }
         .ticker-row {
             height: 76px;
@@ -1114,10 +1115,14 @@
         .hm-body .tradingview-widget-container { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--card-bg); }
         .hm-body .tradingview-widget-container__widget { width: 100%; height: 100%; }
         @media (max-width: 1499px) {
-            .hm-open-btn { position: static; transform: none; margin: 0 0 12px; width: auto; height: auto; align-self: flex-start; flex-direction: row; gap: 10px; padding: 8px 30px 8px 12px; }
+            .hm-open-btn { position: static; transform: none; margin: 0 0 12px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 10px; padding: 8px 30px 8px 12px; }
             .hm-open-btn svg { width: 22px; height: 22px; }
             .hm-open-btn small { display: none; }
             .hm-open-btn .hm-chev { right: 8px; width: 18px; height: 18px; }
+            /* 히트맵 버튼(왼쪽)과 지수/선물 토글(오른쪽)을 같은 가로 줄에 배치 */
+            .market-panel { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+            .market-tabs { align-self: center; }
+            .market-cards, .market-pager { flex: 0 0 100%; min-width: 0; }   /* 차트·페이저는 다음 줄 전체 너비 */
         }
         @media (max-width: 1100px) {
             .hm-overlay { left: 10px; right: 10px; top: 10px; bottom: 10px; }
@@ -1217,7 +1222,7 @@
             z-index: 20;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 16px;   /* 달력 카드 ↔ 장 시간 바 카드 간격 (다른 영역 간 간격 16px과 동일) */
         }
         .us-card {
             box-sizing: border-box;
@@ -3977,11 +3982,29 @@ const hiddenIndustries = new Set();
 
     // 두 카드(+간격)의 합친 높이를 '주식 수량 계산기' 높이와 똑같이 맞춤 (넓은 화면에서만)
     const share = document.querySelector('.share-calculator'), wrap = document.getElementById('usClockWrap');
+    // 계산기·달력 아래쪽 ↔ 전광판 위쪽 간격 = 전광판 줄 사이 간격(--stack-gap). 위쪽 위치는 그대로 두고 아래쪽만 늘림
+    const tickerCard = document.getElementById('tickerCard');
     function syncHeight() {
-        if (share && window.matchMedia('(min-width: 1500px)').matches) wrap.style.height = share.getBoundingClientRect().height + 'px';
-        else wrap.style.height = '';
+        if (!share) return;
+        // 먼저 원래(가운데 정렬) 상태로 되돌려서 본래 높이를 잼
+        share.style.minHeight = ''; share.style.top = ''; share.style.transform = '';
+        wrap.style.top = ''; wrap.style.transform = ''; wrap.style.height = '';
+        if (!window.matchMedia('(min-width: 1101px)').matches) return;
+        const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stack-gap')) || 24;
+        const h0 = share.getBoundingClientRect().height;
+        const top = Math.round((window.innerHeight - h0) / 2);
+        // 전광판 위쪽: 실제로 떠 있으면 실제 위치, 아직이면 (아래 20px + 76px 2줄 + 간격)으로 계산
+        const tr = tickerCard ? tickerCard.getBoundingClientRect() : null;
+        const tickerTop = (tr && tr.height > 0) ? tr.top : window.innerHeight - 20 - (76 * 2 + gap);
+        const target = Math.round(tickerTop - gap - top);
+        const h = Math.max(h0, target);
+        share.style.top = top + 'px'; share.style.transform = 'none'; share.style.minHeight = h + 'px';
+        if (window.matchMedia('(min-width: 1500px)').matches) {
+            wrap.style.top = top + 'px'; wrap.style.transform = 'none'; wrap.style.height = h + 'px';
+        }
     }
     if (share && window.ResizeObserver) new ResizeObserver(syncHeight).observe(share);
+    if (tickerCard && window.ResizeObserver) new ResizeObserver(syncHeight).observe(tickerCard);
     window.addEventListener('resize', syncHeight);
     window.addEventListener('load', syncHeight);
     syncHeight();
