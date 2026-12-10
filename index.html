@@ -761,16 +761,23 @@
             font-weight: 800;
             text-align: right;
             font-variant-numeric: tabular-nums;
+            /* 숫자가 커져도 줄바꿈 없이 한 줄 고정, 영역 높이도 고정 (글자 크기는 JS가 자동으로 줄임) */
+            display: flex; justify-content: flex-end; align-items: baseline;
+            white-space: nowrap; overflow: hidden; height: 35px;
         }
-        .share-result-unit { margin-left: 4px; font-size: 14px; font-weight: 700; }
+        .share-result-value #shareQuantity { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+        .share-result-unit { margin-left: 4px; font-size: 14px; font-weight: 700; flex: none; white-space: nowrap; }
         .share-remainder {
             display: flex;
             justify-content: space-between;
             gap: 10px;
             margin-top: 13px;
             font-size: 12px;
+            align-items: baseline;
+            height: 18px; overflow: hidden; white-space: nowrap;
         }
-        .share-remainder strong { text-align: right; font-variant-numeric: tabular-nums; }
+        .share-remainder > span { flex: none; white-space: nowrap; }
+        .share-remainder strong { flex: 0 1 auto; min-width: 0; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
         .share-hint { margin-top: 13px; font-size: 11px; line-height: 1.5; opacity: .58; }
 
         @media (max-width: 1100px) {
@@ -1811,6 +1818,27 @@ const hiddenIndustries = new Set();
         document.getElementById('shareRemainder').innerText = currencyUnit === 'USD'
             ? '$ ' + remainder.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             : '₩ ' + Math.round(remainder).toLocaleString('ko-KR');
+        fitShareNumbers();
+    }
+
+    // 숫자가 길어져도 줄바꿈 없이, 정해진 영역 안에 맞도록 글자 크기만 자동으로 줄임
+    function fitShareNumbers() {
+        const fit = (el, base, min, avail) => {
+            if (!el || avail <= 0) return;
+            let size = base;
+            el.style.fontSize = size + 'px';
+            while (el.scrollWidth > avail + 0.5 && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+        };
+        const q = document.getElementById('shareQuantity');
+        if (q) {
+            const row = q.parentElement, unit = row.querySelector('.share-result-unit');
+            fit(q, 29, 9, row.clientWidth - (unit ? unit.offsetWidth + 4 : 0));
+        }
+        const r = document.getElementById('shareRemainder');
+        if (r) {
+            const row = r.parentElement, label = row.firstElementChild;
+            fit(r, 12, 7, row.clientWidth - label.offsetWidth - 10);
+        }
     }
 
     function calculate() {
