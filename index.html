@@ -3720,6 +3720,20 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
         return Math.round(v).toLocaleString('en-US');
     };
+    // 같은 회사의 복수 종목(A/B/C 클래스)은 하나만 보여준다: 기업명에서 Class/Series 표기를 떼고 그룹화하고, 거래량이 많은 쪽(유동성이 높은 클래스)을 남긴다.
+    const baseCompanyName = name => String(name || '').replace(/\s*\(?\s*(class|series)\s+[a-z0-9]+\)?\s*$/i, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+    function dedupeShareClasses(list) {
+        const groups = new Map();
+        list.forEach(it => {
+            const key = baseCompanyName(it.name);
+            const cur = groups.get(key);
+            if (!cur) { groups.set(key, it); return; }
+            const vIt = it.volume || 0, vCur = cur.volume || 0;
+            const better = vIt > vCur ? it : (vIt === vCur && ((it.size || 0) > (cur.size || 0) || ((it.size || 0) === (cur.size || 0) && it.symbol < cur.symbol)) ? it : cur);
+            groups.set(key, better);
+        });
+        return [...groups.values()].sort((a, b) => (b.size || 0) - (a.size || 0));
+    }
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const sectorKo = s => SECTOR_KO[s] || s || '기타';
 
@@ -3798,11 +3812,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             columns: ['description', 'close', 'change', 'market_cap_basic', 'sector', 'industry', 'volume'],
             sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, n],
         });
-        return (j.data || []).map(r => {
+        return dedupeShareClasses((j.data || []).map(r => {
             const d = r.d, sym = String(r.s).split(':').pop();
             const price = d[1], chg = d[2];
             return { symbol: sym, exchange: String(r.s).split(':')[0], name: d[0] || sym, price, change: chg, prevClose: (price != null && chg != null && chg > -100) ? price / (1 + chg / 100) : null, size: (d[3] && d[3] > 0) ? d[3] : 1, sector: sectorKo(d[4]), industry: d[5] || '기타', volume: d[6] || null, live: false };
-        }).filter(x => x.price != null && x.change != null);
+        }).filter(x => x.price != null && x.change != null));
     }
     async function fetchRussell() {
         // 1,900여 개 티커를 400개씩 나눠 순차 조회한다. 병렬로 보내면 스캐너가 403으로 막는다.
@@ -3829,7 +3843,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (price == null || chg == null) return;
             seen.set(sym, { symbol: sym, exchange: String(r.s).split(':')[0], name: d[0] || sym, price, change: chg, prevClose: (chg > -100) ? price / (1 + chg / 100) : null, size: (d[3] && d[3] > 0) ? d[3] : 1, sector: sectorKo(d[4]), industry: d[5] || '기타', volume: d[6] || null, live: false });
         });
-        const rows = [...seen.values()].sort((a, b) => b.size - a.size);
+        const rows = dedupeShareClasses([...seen.values()]);
         return limit === 'all' ? rows : rows.slice(0, limit);
     }
     async function fetchETF() {
