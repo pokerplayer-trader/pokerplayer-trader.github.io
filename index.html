@@ -41,6 +41,10 @@
             transition: background-color 0.3s;
         }
 
+        /* 페이지 오른쪽 스크롤바 숨김: 스크롤 자체는 휠/터치로 그대로 동작 */
+        html, body { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
         .container {
             pointer-events: auto;
             user-select: none;
