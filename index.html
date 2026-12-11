@@ -1140,11 +1140,46 @@
         .hm-settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
         .hm-settings-row:last-child { margin-bottom: 0; }
         .hm-settings label { font-size: 12px; font-weight: 700; opacity: .8; margin: 0; }
-        .hm-settings input[type="password"], .hm-settings select { padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; }
-        .hm-settings input[type="password"] { flex: 1 1 180px; min-width: 140px; text-align: left; }
+        .hm-settings input[type="password"], .hm-settings input[type="text"], .hm-settings select { padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; }
+        .hm-settings input[type="password"], .hm-settings input[type="text"] { flex: 1 1 180px; min-width: 140px; text-align: left; }
         .hm-settings button { padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
         .hm-settings button.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         .hm-settings .hm-note { font-size: 11px; line-height: 1.55; opacity: .65; }
+        /* Finnhub 키 입력: 점 표시 + 눈 버튼 (히트맵·달력 공통) */
+        .fh-key-wrap { position: relative; flex: 1 1 220px; min-width: 160px; display: flex; align-items: center; }
+        .fh-key-wrap input { flex: 1 1 auto; min-width: 0; padding-right: 34px; }
+        .fh-eye-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-color); font-size: 15px; line-height: 1; padding: 0; cursor: pointer; opacity: .7; }
+        .fh-eye-btn:hover { opacity: 1; background: var(--bg-color); }
+        .fh-eye-btn svg { width: 18px; height: 18px; display: block; }
+        /* 히트맵: 눈 버튼을 입력칸 위에 겹치지 않고 옆에 따로 둡니다.
+           입력칸 안에 absolute로 겹치면 .hm-settings button 규칙이
+           padding/border를 덮어쓰고 입력칸 배경에 가려져 안 보였습니다. */
+        .hm-settings .fh-key-wrap { flex: 1 1 180px; min-width: 140px; }
+        .hm-settings .fh-key-wrap input { flex: 1 1 auto; min-width: 0; width: 100%; padding-right: 10px; }
+        .hm-settings button.fh-eye-btn { position: static; transform: none; flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); }
+        .hm-settings button.fh-eye-btn:hover { background: var(--bg-color); }
+        /* 아이콘은 현재 상태를 보여줍니다. 키가 점으로 가려져 있으면 빗금 친 눈,
+           키가 그대로 보이면 열린 눈이 뜹니다. (다음 동작이 아니라 지금 상태) */
+        .fh-eye-btn .fh-eye-on { display: none; }
+        .fh-eye-btn.show .fh-eye-on { display: block; }
+        .fh-eye-btn.show .fh-eye-off { display: none; }
+        /* 달력 Finnhub 키 모달 */
+        .fh-modal-backdrop { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15,23,42,.52); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+        .fh-modal-backdrop.open { display: flex; }
+        .fh-modal { width: 100%; max-width: 390px; background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 18px; padding: 24px; box-shadow: 0 24px 70px rgba(0,0,0,.25); box-sizing: border-box; }
+        .fh-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+        .fh-modal-title { font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
+        .fh-modal-subtitle { font-size: 12px; opacity: .62; margin-top: 5px; line-height: 1.5; }
+        .fh-modal-close { border: 0; background: var(--bg-color); color: var(--text-color); border-radius: 9px; width: 32px; height: 32px; font-size: 19px; cursor: pointer; flex-shrink: 0; }
+        .fh-modal-field { display: block; margin-bottom: 8px; }
+        .fh-modal-field > span:first-child { display: block; font-size: 12px; font-weight: 700; opacity: .8; margin-bottom: 6px; }
+        .fh-modal-field .fh-key-wrap { flex: 1 1 auto; min-width: 0; }
+        .fh-modal-field input { width: 100%; padding: 9px 34px 9px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 13px; box-sizing: border-box; }
+        .fh-modal-status { font-size: 12px; min-height: 16px; opacity: .8; }
+        .fh-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+        .fh-modal-actions button { padding: 8px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .fh-modal-actions button.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .fh-modal-note { font-size: 11px; line-height: 1.55; opacity: .65; margin-top: 12px; }
         .hm-treemap { position: absolute; inset: 0; background: var(--card-bg); }
         .hm-sector-label { position: absolute; height: 20px; line-height: 20px; padding: 0 6px; font-size: 11px; font-weight: 800; color: var(--text-color); background: rgba(128,128,128,.16); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; pointer-events: none; font-variant-numeric: tabular-nums; }
         .hm-industry-label { position: absolute; height: 15px; line-height: 15px; padding: 0 4px; font-size: 10px; font-weight: 700; color: var(--text-color); opacity: .55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; pointer-events: none; }
@@ -1668,7 +1703,7 @@
     <div class="hm-settings" id="hmSettings">
         <div class="hm-settings-row">
             <label for="hmFinnhubKey">Finnhub 키</label>
-            <input type="password" id="hmFinnhubKey" placeholder="무료 API 키를 붙여넣으세요" autocomplete="off">
+            <span class="fh-key-wrap"><input type="password" id="hmFinnhubKey" placeholder="무료 API 키를 붙여넣으세요" autocomplete="off"></span><button type="button" class="fh-eye-btn" id="hmFinnhubEye" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
             <button type="button" class="primary" id="hmFinnhubSave">저장·연결</button>
             <button type="button" id="hmFinnhubClear">지우기</button>
         </div>
@@ -1687,6 +1722,16 @@
     </div>
     <div class="hm-body" id="hmBody"></div>
 </section>
+
+<div class="fh-modal-backdrop" id="fhModalBackdrop" aria-hidden="true">
+  <section class="fh-modal" role="dialog" aria-modal="true" aria-labelledby="fhModalTitle">
+    <div class="fh-modal-header"><div><div class="fh-modal-title" id="fhModalTitle">Finnhub API 키</div><div class="fh-modal-subtitle">달력 휴장 정보와 히트맵 실시간 틱에 같은 키를 써요.</div></div><button type="button" class="fh-modal-close" id="fhModalClose" aria-label="닫기">×</button></div>
+    <label class="fh-modal-field"><span>Finnhub 키</span><span class="fh-key-wrap"><input type="password" id="fhModalKey" placeholder="무료 API 키를 붙여넣으세요" autocomplete="off"><button type="button" class="fh-eye-btn" id="fhModalEye" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span></label>
+    <div class="fh-modal-status" id="fhModalStatus"></div>
+    <div class="fh-modal-actions"><button type="button" id="fhModalClear">지우기</button><button type="button" id="fhModalCancel">취소</button><button type="button" class="primary" id="fhModalSave">저장·연결</button></div>
+    <div class="fh-modal-note">키는 로그인한 계정에만 저장되고 Finnhub에만 보내요. 무료 키 발급: finnhub.io → 무료 가입 → 대시보드에서 API Key 복사.</div>
+  </section>
+</div>
 
 <div class="ticker-card" id="tickerCard" aria-label="시장 전광판"></div>
 
@@ -4197,9 +4242,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const openPanel = settingsEl.style.display !== 'block';
             settingsEl.style.display = openPanel ? 'block' : 'none';
             settingsBtn.setAttribute('aria-expanded', openPanel ? 'true' : 'false');
+            // 패널을 열 때마다 저장된 키를 다시 읽어요. 달력에서 바꾼 키도 바로 보여요.
+            if (openPanel) { const k = document.getElementById('hmFinnhubKey'); if (k) { k.value = getFhKey(); k.type = 'password'; } const eb = document.getElementById('hmFinnhubEye'); if (eb) { eb.classList.remove('show'); eb.title = '키 보기'; eb.setAttribute('aria-label', '키 보기'); } }
         });
     }
     const keyInput = $('hmFinnhubKey'), countSel = $('hmCount'), intervalSel = $('hmInterval');
+    // 눈 버튼: 점(••••) / 실제 키 보기 전환. 히트맵·달력 둘 다 같은 방식.
+    const hmEyeBtn = document.getElementById('hmFinnhubEye');
+    const setHmEye = show => { if (keyInput) keyInput.type = show ? 'text' : 'password'; if (hmEyeBtn) { hmEyeBtn.classList.toggle('show', show); hmEyeBtn.title = show ? '키 숨기기' : '키 보기'; hmEyeBtn.setAttribute('aria-label', show ? '키 숨기기' : '키 보기'); } };
+    if (hmEyeBtn) hmEyeBtn.addEventListener('click', () => setHmEye(keyInput && keyInput.type === 'password'));
     if (keyInput) keyInput.value = getFhKey();
     if (countSel) countSel.value = limit === 'all' ? 'all' : String(limit);
     if (intervalSel) intervalSel.value = String(pollSec);
@@ -4218,6 +4269,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const v = (keyInput.value || '').trim();
         try { if (v) localStorage.setItem(KEY_FH, v); else localStorage.removeItem(KEY_FH); } catch (e) {}
         try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {}
+        setHmEye(false);
         setFhStatus(v ? '저장했어요. 상위 50개에 실시간 틱을 연결할게요.' : '키를 지웠어요. 스캐너만으로 표시해요.');
         if (isOpen()) { disconnectFh(); refresh(true); }
     });
@@ -4241,8 +4293,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     if (!getFhKey()) setFhStatus('키가 없어요. 스캐너만으로 표시 중이에요 (약 15분 지연). 무료 키는 finnhub.io에서 발급받아 여기에 붙여넣으세요.');
     else setFhStatus('키가 저장되어 있어요. 열 때 상위 50개에 실시간 틱을 연결해요.');
     // 다른 곳(휴장 정보 입력, 다른 기기 동기화, 계정 변경)에서 키가 바뀌면 입력칸·상태도 같이 갱신합니다.
+    // 다른 탭에서 키가 바뀌어도 이 탭의 히트맵·달력 입력칸이 같이 바뀌어요.
+    window.addEventListener('storage', e => { if (e.key === KEY_FH) { try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (err) {} } });
     window.addEventListener('finnhub-key-changed', () => {
         if (keyInput) keyInput.value = getFhKey();
+        setHmEye(false);
         setFhStatus(getFhKey() ? '키가 저장되어 있어요. 열 때 상위 50개에 실시간 틱을 연결해요.' : '키가 없어요. 스캐너만으로 표시 중이에요 (약 15분 지연). 무료 키는 finnhub.io에서 발급받아 여기에 붙여넣으세요.');
     });
 
@@ -4681,14 +4736,44 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     setInterval(() => { if (!document.hidden) render(); }, 1000);   // 숨겨진 탭에서는 쉼
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
-    dateCard.addEventListener('click', e => {
-        if (!e.target.closest('[data-fh]')) return;
-        const v = window.prompt('Finnhub API 키를 입력하세요 (무료 발급: finnhub.io).\n비우고 확인하면 실시간 연동을 끕니다.', lsGet(FH_KEY) || '');
-        if (v === null) return;
-        if (v.trim()) lsSet(FH_KEY, v.trim()); else { try { localStorage.removeItem(FH_KEY); } catch (e) {} }
+    // 달력 Finnhub 키 모달 (window.prompt 대신 예쁜 UI, 점 표시 + 눈 버튼)
+    const fhModal = document.getElementById('fhModalBackdrop');
+    const fhModalKey = document.getElementById('fhModalKey');
+    const fhModalEye = document.getElementById('fhModalEye');
+    const fhModalStatus = document.getElementById('fhModalStatus');
+    const setFhEye = show => { if (fhModalKey) fhModalKey.type = show ? 'text' : 'password'; if (fhModalEye) { fhModalEye.classList.toggle('show', show); fhModalEye.title = show ? '키 숨기기' : '키 보기'; fhModalEye.setAttribute('aria-label', show ? '키 숨기기' : '키 보기'); } };
+    if (fhModalEye) fhModalEye.addEventListener('click', () => setFhEye(fhModalKey && fhModalKey.type === 'password'));
+    function openFhModal() {
+        if (!fhModal || !fhModalKey) return;
+        fhModalKey.value = lsGet(FH_KEY) || '';
+        setFhEye(false);
+        if (fhModalStatus) fhModalStatus.textContent = fhModalKey.value ? '키가 저장되어 있어요.' : '키가 없어요. 휴장 정보는 달력 규칙만으로 표시해요.';
+        fhModal.classList.add('open'); fhModal.setAttribute('aria-hidden', 'false');
+        setTimeout(() => fhModalKey.focus(), 0);
+    }
+    function closeFhModal() { if (!fhModal) return; fhModal.classList.remove('open'); fhModal.setAttribute('aria-hidden', 'true'); setFhEye(false); }
+    function saveFhModal() {
+        if (!fhModalKey) return;
+        const v = (fhModalKey.value || '').trim();
+        if (v) lsSet(FH_KEY, v); else { try { localStorage.removeItem(FH_KEY); } catch (e) {} }
         try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {}
         API.live = null; API.status = 'rules';
         loadHolidays(); loadLive();
+        if (fhModalStatus) fhModalStatus.textContent = v ? '저장했어요. 휴장 정보를 실시간으로 가져올게요.' : '키를 지웠어요.';
+        closeFhModal();
+    }
+    if (fhModal) {
+        fhModal.addEventListener('click', e => { if (e.target === fhModal) closeFhModal(); });
+        const c = document.getElementById('fhModalClose'); if (c) c.addEventListener('click', closeFhModal);
+        const cancel = document.getElementById('fhModalCancel'); if (cancel) cancel.addEventListener('click', closeFhModal);
+        const save = document.getElementById('fhModalSave'); if (save) save.addEventListener('click', saveFhModal);
+        const clear = document.getElementById('fhModalClear'); if (clear) clear.addEventListener('click', () => { if (fhModalKey) fhModalKey.value = ''; saveFhModal(); });
+        if (fhModalKey) fhModalKey.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveFhModal(); } });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && fhModal.classList.contains('open')) closeFhModal(); });
+    }
+    dateCard.addEventListener('click', e => {
+        if (!e.target.closest('[data-fh]')) return;
+        openFhModal();
     });
     window.addEventListener('finnhub-key-changed', () => { API.live = null; API.status = 'rules'; loadHolidays(); loadLive(); });
     loadHolidays(); loadLive();
