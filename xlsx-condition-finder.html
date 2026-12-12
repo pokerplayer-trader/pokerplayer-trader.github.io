@@ -2772,11 +2772,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 rs.total.toLocaleString('ko-KR') + '개';
             }
             titleWrap.appendChild(el('div', 'list-meta', meta));
-            if (excludeActive && excludedCount > 0) {
-              titleWrap.appendChild(el('div', 'list-meta',
-                '0개 종목 산업 ' + excludedCount.toLocaleString('ko-KR') +
-                '개 제외하고 다음 산업으로 채웠습니다.'));
-            }
           }
           head.appendChild(titleWrap);
 
