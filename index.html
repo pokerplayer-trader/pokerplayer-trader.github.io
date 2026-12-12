@@ -4080,13 +4080,16 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const pct = zoomUI.querySelector('.hm-zoom-pct');
         if (pct) pct.textContent = Math.round(p.scale * 100) + '%';
         if (!tvMode) { zoomUI.classList.add('show'); if (!zoomUI.isConnected) body.appendChild(zoomUI); }
-        // 움직임이 멈추면 손가락을 떼지 않아도 확정해서 선명하게 한다.
+        // 움직임이 멈추면 확정해서 선명하게 한다. 단 핀치 중에는 손가락을 떼기 전까지 확정 타이머를 걸지 않는다.
         clearTimeout(hmZoomCommitTimer);
-        hmZoomCommitTimer = setTimeout(commitZoomPreview, 120);
-        // 확정 배율에서 6% 넘게 벌어지면 그 자리에서 다시 그린다. 늘려 보여주는 구간이 짧아 깨짐이 안 보인다.
-        // 다만 다시 그리기가 너무 잦으면 끊기므로 최소 90ms 간격은 둔다 (빠른 핀치에서는 그만큼만 더 벌어짐).
+        if (!hmPinch) hmZoomCommitTimer = setTimeout(commitZoomPreview, 120);
+        // 확정 배율에서 6% 넘게 벌어지면 다시 그려 확정한다. 늘려 보여주는 구간이 짧아 깨짐이 안 보인다.
+        // 다만 손가락이 움직이는 이벤트 안에서 바로 다시 그리면 브라우저가 터치 추적을 끊어
+        // 몇 % 확대되다 멈춰 버리므로, 확정은 다음 프레임으로 미룬다. 최소 90ms 간격도 둔다.
         const ratio = p.scale / hmZoom.scale;
-        if ((ratio > 1.06 || ratio < 0.943) && Date.now() - hmLastZoomCommitAt >= 90) commitZoomPreview();
+        if ((ratio > 1.06 || ratio < 0.943) && Date.now() - hmLastZoomCommitAt >= 90 && !hmZoomRaf) {
+            hmZoomRaf = requestAnimationFrame(() => { hmZoomRaf = null; commitZoomPreview(); });
+        }
     }
     // 미리보기 배율로 다시 그려 확정한다 (글자 선명, 숨은 티커 표시).
     function commitZoomPreview() {
