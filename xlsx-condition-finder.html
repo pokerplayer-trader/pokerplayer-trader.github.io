@@ -72,6 +72,37 @@
         background: var(--teal-soft); color: #b9eadf; font-size: 0.88rem;
       }
       .privacy svg { flex: none; }
+      .head-row {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 16px 24px; flex-wrap: wrap;
+      }
+      .head-row h1 { flex: 1 1 320px; min-width: 0; }
+      .script-download {
+        flex: none; display: flex; flex-direction: column;
+        align-items: flex-end; gap: 6px; padding-top: 4px;
+      }
+      .download-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        min-height: 2.75rem; padding: 10px 16px; border-radius: 11px;
+        border: 1px solid rgba(0, 161, 130, 0.55); background: var(--teal-soft);
+        color: #c9f2e7; font-weight: 750; font-size: 0.95rem;
+        text-decoration: none; white-space: nowrap;
+        transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      }
+      .download-btn:hover {
+        border-color: var(--teal-bright); background: rgba(0, 161, 130, 0.22);
+        color: #e6fff8;
+      }
+      .download-btn:focus-visible {
+        outline: 2px solid var(--teal-bright); outline-offset: 2px;
+      }
+      .download-btn svg { flex: none; color: var(--teal-bright); }
+      .download-note { color: var(--faint); font-size: 0.82rem; text-align: right; }
+      @media (prefers-reduced-motion: reduce) { .download-btn { transition: none; } }
+      @media (max-width: 640px) {
+        .script-download { align-items: flex-start; width: 100%; padding-top: 0; }
+        .download-note { text-align: left; }
+      }
 
       .slots {
         display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;
@@ -590,7 +621,16 @@
           <span class="sep" aria-hidden="true">→</span>
           <span>2단계 · 롱/숏 리스트</span>
         </div>
-        <h1>RS 랭킹 · 산업 랭킹 파일 올리기</h1>
+        <div class="head-row">
+          <h1>RS 랭킹 · 산업 랭킹 파일 올리기</h1>
+          <div class="script-download">
+            <a class="download-btn" href="rs_rating.py" download title="RS 랭킹 파일을 만드는 스크립트">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              rs_rating.py 다운로드
+            </a>
+            <span class="download-note">RS 랭킹 파일을 만드는 스크립트</span>
+          </div>
+        </div>
         <p class="lead">
           첫 번째 칸에 <strong>RS 랭킹 파일</strong>, 두 번째 칸에 <strong>산업 랭킹 파일</strong>을 올려 주세요.
           산업 랭킹 파일을 올리면 아래에 롱·숏 메이저/마이너리스트가 바로 계산되고,
