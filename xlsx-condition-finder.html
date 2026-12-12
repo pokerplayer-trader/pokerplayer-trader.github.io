@@ -72,6 +72,95 @@
         background: var(--teal-soft); color: #b9eadf; font-size: 0.88rem;
       }
       .privacy svg { flex: none; }
+      /* ---------- 서버 슬롯 저장 (로그인) ---------- */
+      .auth-box {
+        margin-top: 16px; padding: 14px 16px;
+        border: 1px solid var(--line); border-radius: 13px;
+        background: rgba(255, 255, 255, 0.025);
+      }
+      .auth-row {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .auth-title { font-weight: 800; white-space: nowrap; }
+      .auth-note { color: var(--muted); font-size: 0.88rem; }
+      .auth-form { display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; }
+      .auth-form input {
+        flex: 1 1 180px; min-width: 0; min-height: 2.6rem;
+        padding: 8px 12px; border-radius: 10px;
+        border: 1px solid var(--line-strong); background: #101820;
+        color: var(--text); font-size: 0.94rem;
+      }
+      .auth-form input::placeholder { color: var(--faint); }
+      .auth-form input:focus-visible {
+        outline: 2px solid var(--teal-bright); outline-offset: 1px;
+      }
+      .auth-btn {
+        flex: none; min-height: 2.6rem; padding: 8px 18px; border-radius: 10px;
+        border: 1px solid rgba(0, 161, 130, 0.55); background: var(--teal-soft);
+        color: #c9f2e7; font-weight: 750; font-size: 0.94rem;
+      }
+      .auth-btn:hover { border-color: var(--teal-bright); background: rgba(0, 161, 130, 0.22); }
+      .auth-btn.plain {
+        border-color: var(--line-strong); background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+      }
+      .auth-email { font-weight: 750; overflow-wrap: anywhere; }
+      .auth-error {
+        margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+        border: 1px solid rgba(242, 54, 69, 0.45); background: var(--red-soft);
+        color: #ffd7db; font-size: 0.9rem;
+      }
+      .sync-status {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        margin-top: 12px; padding: 10px 12px; border-radius: 11px;
+        border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02);
+        color: var(--muted); font-size: 0.88rem;
+      }
+      .filebox .sync-status { margin-top: 0; }
+      .sync-status .dot-ind {
+        flex: none; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--faint);
+      }
+      .sync-status.saved { color: #b9eadf; border-color: rgba(0, 161, 130, 0.4); }
+      .sync-status.saved .dot-ind { background: var(--teal-bright); }
+      .sync-status.busy { color: #b9eadf; }
+      .sync-status.busy .dot-ind {
+        background: var(--teal-bright); animation: sync-pulse 1s ease-in-out infinite;
+      }
+      .sync-status.error { color: #ffd7db; border-color: rgba(242, 54, 69, 0.45); }
+      .sync-status.error .dot-ind { background: var(--red); }
+      @keyframes sync-pulse { 50% { opacity: 0.25; } }
+      @media (prefers-reduced-motion: reduce) {
+        .sync-status.busy .dot-ind { animation: none; }
+      }
+      .sync-retry {
+        margin-left: auto; flex: none; min-height: 2rem; padding: 4px 12px;
+        border-radius: 8px; border: 1px solid rgba(0, 161, 130, 0.55);
+        background: var(--teal-soft); color: #c9f2e7;
+        font-size: 0.85rem; font-weight: 700;
+      }
+      .sync-retry:hover { border-color: var(--teal-bright); }
+      /* 삭제 확인 대화상자 (인페이지 모달) */
+      .modal-backdrop {
+        position: fixed; inset: 0; z-index: 100;
+        display: grid; place-items: center; padding: 20px;
+        background: rgba(5, 9, 13, 0.72);
+      }
+      .modal-card {
+        width: min(430px, 100%); padding: 22px;
+        border: 1px solid var(--line-strong); border-radius: 16px;
+        background: linear-gradient(180deg, var(--card-2), var(--card));
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .modal-card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+      .modal-card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+      .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+      .modal-actions .btn { flex: 1; }
+      .btn.danger-solid {
+        border-color: rgba(242, 54, 69, 0.6); background: var(--red-soft);
+        color: #ffd7db;
+      }
+      .btn.danger-solid:hover { background: rgba(242, 54, 69, 0.22); }
       .head-row {
         display: flex; align-items: flex-start; justify-content: space-between;
         gap: 16px 24px; flex-wrap: wrap;
@@ -711,8 +800,10 @@
         </p>
         <p class="privacy">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          파일은 서버로 전송되지 않고, 이 브라우저 안에서만 읽습니다.
+          로그인하면 슬롯마다 엑셀 딱 1개가 서버에 저장돼요. 새 파일을 끼우면 교체되고,
+          슬롯에서 빼면 서버에서도 삭제됩니다. 로그인하지 않으면 이 브라우저 안에서만 읽습니다.
         </p>
+        <div class="auth-box" id="authBox" aria-live="polite"></div>
       </header>
 
       <div class="slots" id="slots"></div>
@@ -737,6 +828,18 @@
 
       <div class="results" id="results"></div>
     </main>
+
+    <div class="modal-backdrop" id="confirmBackdrop" hidden>
+      <div class="modal-card" role="alertdialog" aria-modal="true"
+           aria-labelledby="confirmTitle" aria-describedby="confirmText">
+        <h2 id="confirmTitle">슬롯에서 파일을 뺄까요?</h2>
+        <p id="confirmText"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="confirmCancel">취소</button>
+          <button type="button" class="btn danger-solid" id="confirmDelete">삭제</button>
+        </div>
+      </div>
+    </div>
 
     <!-- SheetJS (xlsx) 0.18.5 — 페이지 안에 포함된 파싱 라이브러리. 외부 CDN에 의존하지 않습니다. -->
     <script>
@@ -780,12 +883,22 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             selectedSheet: 선택된 시트 인덱스
           }
         */
+        var MAX_FILE_SIZE = 8 * 1024 * 1024; // 서버 슬롯 저장 상한 8MB
+        var CHUNK_CHARS = 600000; // Firestore 문서당 base64 조각 크기(약 60만 자)
+
         var state = {
           slots: [null, null],
           errors: [null, null],
           loading: [false, false],
           notice: null,
-          side: 'long' // 결과 토글: 'long' | 'short'
+          side: 'long', // 결과 토글: 'long' | 'short'
+          // 서버 슬롯 상태: idle | local | saving | saved | restoring | deleting | error
+          server: [
+            { status: 'idle', savedAt: null, message: null },
+            { status: 'idle', savedAt: null, message: null }
+          ],
+          // 인증 상태: loading(SDK 불러오는 중) | offline | signed-out | signed-in
+          auth: { status: 'loading', user: null, error: null, busy: false }
         };
         window.XLSXConditionFinder = state;
 
@@ -798,10 +911,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         var dupWarnEl = document.getElementById('dupWarn');
         var noticeBoxEl = document.getElementById('noticeBox');
         var resultsEl = document.getElementById('results');
+        var authBoxEl = document.getElementById('authBox');
 
         var SLOT_DEFS = [
-          { name: 'RS 랭킹 파일', short: 'RS 랭킹' },
-          { name: '산업 랭킹 파일', short: '산업 랭킹' }
+          { name: 'RS 랭킹 파일', short: 'RS 랭킹', key: 'rs' },
+          { name: '산업 랭킹 파일', short: '산업 랭킹', key: 'industry' }
         ];
 
         var ICONS = {
@@ -966,11 +1080,544 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             '파일이 손상됐거나 암호가 걸려 있는지 확인한 뒤 다시 올려 주세요.';
         }
 
-        function loadFile(slotIndex, file) {
+        // ---------- 서버 슬롯 저장 (Firebase Firestore) ----------
+        // 슬롯 하나에 엑셀 딱 1개만 저장합니다. 새 파일을 끼우면 교체되고,
+        // 슬롯에서 빼면 서버에서도 삭제되며, 날짜별 기록은 남기지 않습니다.
+        // 경로: users/{uid}/xlsxSlots/{rs|industry} 메타데이터 문서
+        //       + 하위 chunks 컬렉션에 {gen}_{index} base64 조각 문서들.
+        // 교체할 때는 새 gen 조각을 먼저 다 쓰고 메타데이터를 바꾼 뒤
+        // 옛 gen 조각을 지웁니다. 중간에 실패해도 옛 파일이 그대로 남습니다.
+
+        var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDS425OYUPjPHeVUdrJtku2ZErAndSLMo8",
+  authDomain: "kimgg-de1c3.firebaseapp.com",
+  projectId: "kimgg-de1c3",
+  storageBucket: "kimgg-de1c3.firebasestorage.app",
+  messagingSenderId: "344077713398",
+  appId: "1:344077713398:web:5d89fee75ffbcac04691d7"
+};
+
+        var fb = null; // { auth, store, signIn, signOut, onAuthStateChanged }
+        var saveSeq = [0, 0]; // 슬롯별 저장/복원/삭제 순서 토큰 (늦게 끝난 작업이 상태를 덮지 않게)
+
+        function bytesToBase64(buffer) {
+          var bytes = new Uint8Array(buffer);
+          var binary = '';
+          var step = 0x8000;
+          for (var i = 0; i < bytes.length; i += step) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+          }
+          return btoa(binary);
+        }
+
+        function base64ToBytes(base64) {
+          var binary = atob(base64);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          return bytes;
+        }
+
+        function splitChunks(base64) {
+          var chunks = [];
+          for (var i = 0; i < base64.length; i += CHUNK_CHARS) {
+            chunks.push(base64.slice(i, i + CHUNK_CHARS));
+          }
+          return chunks.length ? chunks : [''];
+        }
+
+        function newGen() {
+          return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        }
+
+        // 아래 세 함수는 store 어댑터(getMeta/setMeta/deleteMeta/
+        // getChunk/setChunk/deleteChunk)만으로 동작합니다.
+        async function saveToStore(store, uid, slotKey, fileMeta, buffer) {
+          var oldMeta = await store.getMeta(uid, slotKey);
+          var gen = newGen();
+          var chunks = splitChunks(bytesToBase64(buffer));
+          try {
+            for (var i = 0; i < chunks.length; i++) {
+              await store.setChunk(uid, slotKey, gen + '_' + i,
+                { gen: gen, index: i, data: chunks[i] });
+            }
+          } catch (err) {
+            // 메타데이터를 바꾸기 전이라 옛 파일은 그대로입니다.
+            // 쓰다 만 새 조각은 best-effort로 치웁니다.
+            for (var j = 0; j < chunks.length; j++) {
+              try { await store.deleteChunk(uid, slotKey, gen + '_' + j); } catch (e) {}
+            }
+            throw err;
+          }
+          var meta = {
+            name: fileMeta.name,
+            size: fileMeta.size,
+            lastModified: fileMeta.lastModified || null,
+            savedAt: Date.now(),
+            chunkCount: chunks.length,
+            gen: gen
+          };
+          await store.setMeta(uid, slotKey, meta);
+          if (oldMeta && oldMeta.gen && oldMeta.gen !== gen) {
+            for (var k = 0; k < (oldMeta.chunkCount || 0); k++) {
+              try {
+                await store.deleteChunk(uid, slotKey, oldMeta.gen + '_' + k);
+              } catch (e) { /* 옛 조각 정리 실패는 새 파일 저장을 막지 않습니다 */ }
+            }
+          }
+          return meta;
+        }
+
+        async function loadFromStore(store, uid, slotKey) {
+          var meta = await store.getMeta(uid, slotKey);
+          if (!meta) return null;
+          var parts = [];
+          for (var i = 0; i < (meta.chunkCount || 0); i++) {
+            var chunk = await store.getChunk(uid, slotKey, meta.gen + '_' + i);
+            if (!chunk || typeof chunk.data !== 'string') {
+              var err = new Error('chunk-missing');
+              err.code = 'CHUNK_MISSING';
+              throw err;
+            }
+            parts.push(chunk.data);
+          }
+          return { meta: meta, buffer: base64ToBytes(parts.join('')).buffer };
+        }
+
+        async function deleteFromStore(store, uid, slotKey) {
+          var meta = await store.getMeta(uid, slotKey);
+          // 메타데이터를 먼저 지워 슬롯이 비어 보이게 한 뒤 조각을 전부 지웁니다.
+          await store.deleteMeta(uid, slotKey);
+          if (meta && meta.gen) {
+            for (var i = 0; i < (meta.chunkCount || 0); i++) {
+              await store.deleteChunk(uid, slotKey, meta.gen + '_' + i);
+            }
+          }
+        }
+
+        function firestoreErrorText(err) {
+          var code = err && err.code ? String(err.code) : '';
+          if (code === 'CHUNK_MISSING') {
+            return '서버에 저장된 파일 조각이 일부 없어 불러올 수 없습니다. 파일을 다시 끼워 주세요.';
+          }
+          if (code.indexOf('permission-denied') >= 0) {
+            return '서버 저장 권한이 없습니다. Firestore 보안 규칙에서 ' +
+              'users/{uid}/xlsxSlots 경로 쓰기가 허용돼 있는지 확인해 주세요.';
+          }
+          if (code.indexOf('unauthenticated') >= 0) {
+            return '로그인이 만료됐습니다. 다시 로그인해 주세요.';
+          }
+          if (code.indexOf('unavailable') >= 0 || code.indexOf('network') >= 0) {
+            return '네트워크 문제로 서버에 닿지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.';
+          }
+          if (code.indexOf('resource-exhausted') >= 0) {
+            return '서버 사용량 한도에 닿았습니다. 잠시 뒤 다시 시도해 주세요.';
+          }
+          return '서버 작업에 실패했습니다' + (code ? ' (' + code + ')' : '') +
+            '. 잠시 뒤 다시 시도해 주세요.';
+        }
+
+        function authErrorText(err) {
+          var code = err && err.code ? String(err.code) : '';
+          if (/invalid-credential|wrong-password|user-not-found/.test(code)) {
+            return '이메일 또는 비밀번호가 맞지 않습니다. 대시보드 계정 정보를 확인해 주세요.';
+          }
+          if (code.indexOf('invalid-email') >= 0) return '이메일 형식이 올바르지 않습니다.';
+          if (code.indexOf('too-many-requests') >= 0) {
+            return '로그인 시도가 너무 많습니다. 잠시 뒤 다시 시도해 주세요.';
+          }
+          if (code.indexOf('network') >= 0) {
+            return '네트워크 문제로 로그인하지 못했습니다. 연결을 확인해 주세요.';
+          }
+          if (code.indexOf('user-disabled') >= 0) return '비활성화된 계정입니다.';
+          return '로그인에 실패했습니다' + (code ? ' (' + code + ')' : '') + '.';
+        }
+
+        function setServerStatus(slotIndex, status, savedAt, message) {
+          state.server[slotIndex] = {
+            status: status, savedAt: savedAt || null, message: message || null
+          };
+        }
+
+        // 파싱에 성공한 파일을 서버 슬롯에 저장합니다(교체).
+        function saveSlotToServer(slotIndex) {
+          var data = state.slots[slotIndex];
+          if (!data || !data.buffer) return;
+          if (state.auth.status !== 'signed-in' || !fb) {
+            setServerStatus(slotIndex, 'local');
+            render();
+            return;
+          }
+          var uid = state.auth.user.uid;
+          var seq = ++saveSeq[slotIndex];
+          setServerStatus(slotIndex, 'saving');
+          render();
+          saveToStore(fb.store, uid, SLOT_DEFS[slotIndex].key, data.file, data.buffer)
+            .then(function (meta) {
+              if (seq !== saveSeq[slotIndex]) return;
+              if (!state.auth.user || state.auth.user.uid !== uid) return;
+              setServerStatus(slotIndex, 'saved', meta.savedAt);
+              render();
+            })
+            .catch(function (err) {
+              if (seq !== saveSeq[slotIndex]) return;
+              if (!state.auth.user || state.auth.user.uid !== uid) return;
+              setServerStatus(slotIndex, 'error', null,
+                '저장 실패: ' + firestoreErrorText(err));
+              render();
+            });
+        }
+
+        // 로그인 시 빈 슬롯에만 서버 파일을 복원합니다.
+        // 로컬에서 이미 끼운 파일은 덮지 않습니다.
+        function restoreSlotFromServer(slotIndex) {
+          if (state.slots[slotIndex] || state.loading[slotIndex]) return;
+          if (state.auth.status !== 'signed-in' || !fb) return;
+          var uid = state.auth.user.uid;
+          var seq = ++saveSeq[slotIndex];
+          setServerStatus(slotIndex, 'restoring');
+          render();
+          loadFromStore(fb.store, uid, SLOT_DEFS[slotIndex].key)
+            .then(function (loaded) {
+              if (seq !== saveSeq[slotIndex]) return;
+              if (!state.auth.user || state.auth.user.uid !== uid) return;
+              if (!loaded) {
+                setServerStatus(slotIndex, 'idle');
+                render();
+                return;
+              }
+              if (state.slots[slotIndex]) { // 그사이 로컬 파일을 끼웠으면 덮지 않음
+                setServerStatus(slotIndex, 'local');
+                render();
+                return;
+              }
+              var file = new File([loaded.buffer], loaded.meta.name || 'restored.xlsx', {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                lastModified: loaded.meta.lastModified || loaded.meta.savedAt || Date.now()
+              });
+              loadFile(slotIndex, file, {
+                fromServer: true, savedAt: loaded.meta.savedAt
+              });
+            })
+            .catch(function (err) {
+              if (seq !== saveSeq[slotIndex]) return;
+              if (!state.auth.user || state.auth.user.uid !== uid) return;
+              setServerStatus(slotIndex, 'error', null,
+                '서버 파일 불러오기 실패: ' + firestoreErrorText(err));
+              render();
+            });
+        }
+
+        function clearSlots() {
+          state.slots = [null, null];
+          state.errors = [null, null];
+          state.loading = [false, false];
+          state.notice = null;
+          setServerStatus(0, 'idle');
+          setServerStatus(1, 'idle');
+          saveSeq[0]++; saveSeq[1]++;
+          expandedByList = {};
+        }
+
+        var lastUid = null;
+        function handleAuthUser(user) {
+          var uid = user ? user.uid : null;
+          if (lastUid && uid !== lastUid) {
+            // 로그아웃/계정 변경: 다른 계정 파일이 남지 않게 슬롯을 비웁니다.
+            clearSlots();
+          }
+          lastUid = uid;
+          state.auth.user = user
+            ? { uid: user.uid, email: user.email || '' } : null;
+          state.auth.status = user ? 'signed-in' : 'signed-out';
+          state.auth.busy = false;
+          renderAuth();
+          render();
+          if (user) {
+            restoreSlotFromServer(0);
+            restoreSlotFromServer(1);
+          }
+        }
+
+        function renderAuth() {
+          authBoxEl.innerHTML = '';
+          var row = el('div', 'auth-row');
+          var auth = state.auth;
+
+          if (auth.status === 'loading') {
+            row.appendChild(el('span', 'auth-title', '서버 슬롯'));
+            row.appendChild(el('span', 'auth-note', '서버에 연결하는 중…'));
+            authBoxEl.appendChild(row);
+            return;
+          }
+          if (auth.status === 'offline') {
+            row.appendChild(el('span', 'auth-title', '서버 슬롯'));
+            row.appendChild(el('span', 'auth-note',
+              '오프라인: 서버 저장 안 됨 · 파일은 이 브라우저에서만 읽어요.'));
+            var retryBtn = el('button', 'auth-btn plain', '다시 연결');
+            retryBtn.type = 'button';
+            retryBtn.addEventListener('click', function () {
+              state.auth.status = 'loading';
+              state.auth.error = null;
+              renderAuth();
+              initFirebase();
+            });
+            row.appendChild(retryBtn);
+            authBoxEl.appendChild(row);
+            return;
+          }
+          if (auth.status === 'signed-in') {
+            row.appendChild(el('span', 'auth-title', '서버 슬롯'));
+            row.appendChild(el('span', 'auth-email', auth.user.email));
+            row.appendChild(el('span', 'auth-note',
+              '슬롯마다 엑셀 1개만 저장돼요. 새 파일을 끼우면 교체, 빼면 서버에서도 삭제됩니다.'));
+            var outBtn = el('button', 'auth-btn plain', '로그아웃');
+            outBtn.type = 'button';
+            outBtn.disabled = auth.busy;
+            outBtn.addEventListener('click', function () {
+              if (!fb) return;
+              state.auth.busy = true;
+              state.auth.error = null;
+              renderAuth();
+              fb.signOut(fb.auth).catch(function (err) {
+                state.auth.busy = false;
+                state.auth.error = authErrorText(err);
+                renderAuth();
+              });
+            });
+            row.appendChild(outBtn);
+            authBoxEl.appendChild(row);
+            if (auth.error) authBoxEl.appendChild(el('div', 'auth-error', auth.error));
+            return;
+          }
+          // signed-out: 대시보드와 같은 이메일/비밀번호 로그인 (회원가입 없음)
+          row.appendChild(el('span', 'auth-title', '서버 슬롯'));
+          var form = el('form', 'auth-form');
+          var emailInput = document.createElement('input');
+          emailInput.type = 'email';
+          emailInput.placeholder = '이메일';
+          emailInput.autocomplete = 'username';
+          emailInput.setAttribute('aria-label', '이메일');
+          emailInput.required = true;
+          var pwInput = document.createElement('input');
+          pwInput.type = 'password';
+          pwInput.placeholder = '비밀번호';
+          pwInput.autocomplete = 'current-password';
+          pwInput.setAttribute('aria-label', '비밀번호');
+          pwInput.required = true;
+          var loginBtn = el('button', 'auth-btn', auth.busy ? '로그인 중…' : '로그인');
+          loginBtn.type = 'submit';
+          loginBtn.disabled = auth.busy;
+          form.appendChild(emailInput);
+          form.appendChild(pwInput);
+          form.appendChild(loginBtn);
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!fb || state.auth.busy) return;
+            state.auth.busy = true;
+            state.auth.error = null;
+            renderAuth();
+            fb.signIn(fb.auth, emailInput.value.trim(), pwInput.value)
+              .catch(function (err) {
+                state.auth.busy = false;
+                state.auth.error = authErrorText(err);
+                renderAuth();
+              });
+          });
+          row.appendChild(form);
+          authBoxEl.appendChild(row);
+          var note = el('div', 'auth-note',
+            '대시보드와 같은 계정으로 로그인하면 슬롯 파일이 서버에 저장되고, ' +
+            '다음에 열 때 자동으로 복원돼요. 계정은 대시보드에서 만듭니다.');
+          note.style.marginTop = '10px';
+          authBoxEl.appendChild(note);
+          if (auth.error) authBoxEl.appendChild(el('div', 'auth-error', auth.error));
+        }
+
+        // Firebase SDK는 CDN에서 동적으로 불러옵니다(파일 용량을 늘리지 않기 위해).
+        // 실패하면(오프라인 파일 등) 기존 로컬 전용 모드로 동작합니다.
+        function initFirebase() {
+          var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+          Promise.all([
+            import(base + 'firebase-app.js'),
+            import(base + 'firebase-auth.js'),
+            import(base + 'firebase-firestore.js')
+          ]).then(function (mods) {
+            var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+            var app;
+            try {
+              app = appMod.initializeApp(FIREBASE_CONFIG);
+            } catch (e) {
+              app = appMod.getApp();
+            }
+            var db = fsMod.getFirestore(app);
+            function metaRef(uid, slotKey) {
+              return fsMod.doc(db, 'users', uid, 'xlsxSlots', slotKey);
+            }
+            function chunkRef(uid, slotKey, chunkId) {
+              return fsMod.doc(db, 'users', uid, 'xlsxSlots', slotKey, 'chunks', chunkId);
+            }
+            fb = {
+              auth: authMod.getAuth(app),
+              signIn: authMod.signInWithEmailAndPassword,
+              signOut: authMod.signOut,
+              store: {
+                getMeta: function (uid, slotKey) {
+                  return fsMod.getDoc(metaRef(uid, slotKey)).then(function (snap) {
+                    return snap.exists() ? snap.data() : null;
+                  });
+                },
+                setMeta: function (uid, slotKey, data) {
+                  return fsMod.setDoc(metaRef(uid, slotKey), data);
+                },
+                deleteMeta: function (uid, slotKey) {
+                  return fsMod.deleteDoc(metaRef(uid, slotKey));
+                },
+                getChunk: function (uid, slotKey, chunkId) {
+                  return fsMod.getDoc(chunkRef(uid, slotKey, chunkId))
+                    .then(function (snap) {
+                      return snap.exists() ? snap.data() : null;
+                    });
+                },
+                setChunk: function (uid, slotKey, chunkId, data) {
+                  return fsMod.setDoc(chunkRef(uid, slotKey, chunkId), data);
+                },
+                deleteChunk: function (uid, slotKey, chunkId) {
+                  return fsMod.deleteDoc(chunkRef(uid, slotKey, chunkId));
+                }
+              }
+            };
+            authMod.onAuthStateChanged(fb.auth, handleAuthUser, function () {
+              state.auth.status = 'offline';
+              renderAuth();
+              render();
+            });
+          }).catch(function () {
+            fb = null;
+            state.auth.status = 'offline';
+            state.auth.user = null;
+            renderAuth();
+            render();
+          });
+        }
+
+        // 슬롯 아래 서버 상태 한 줄
+        function buildSyncStatus(slotIndex) {
+          var server = state.server[slotIndex];
+          var hasFile = !!state.slots[slotIndex];
+          var text = null;
+          var cls = 'sync-status';
+          if (state.auth.status === 'offline') {
+            text = '오프라인: 서버 저장 안 됨';
+          } else if (state.auth.status === 'loading') {
+            text = '서버 연결 중…';
+          } else if (server.status === 'saving') {
+            text = '서버에 저장 중…'; cls += ' busy';
+          } else if (server.status === 'restoring') {
+            text = '서버에서 불러오는 중…'; cls += ' busy';
+          } else if (server.status === 'deleting') {
+            text = '서버에서 삭제 중…'; cls += ' busy';
+          } else if (server.status === 'saved') {
+            text = '서버에 저장됨' +
+              (server.savedAt ? ' · ' + formatDateTime(server.savedAt) : '');
+            cls += ' saved';
+          } else if (server.status === 'error') {
+            text = server.message || '서버 작업에 실패했습니다.';
+            cls += ' error';
+          } else if (state.auth.status !== 'signed-in') {
+            text = hasFile
+              ? '로그인하면 서버에 저장돼요 (지금은 이 브라우저에만 있어요)'
+              : '로그인하면 서버 슬롯 파일이 자동으로 복원돼요';
+          } else if (hasFile) {
+            text = '아직 서버에 저장 안 됨';
+          } else {
+            text = '서버 슬롯 비어 있음 · 파일을 끼우면 이 슬롯에 저장돼요';
+          }
+          var box = el('div', cls);
+          box.appendChild(el('span', 'dot-ind'));
+          box.appendChild(el('span', null, text));
+          // 로그인 상태인데 아직 저장 안 됐거나 저장에 실패한 파일은 바로 저장할 수 있게
+          if (hasFile && state.auth.status === 'signed-in' &&
+              (server.status === 'local' || server.status === 'idle' ||
+               server.status === 'error')) {
+            var saveBtn = el('button', 'sync-retry', '서버에 저장');
+            saveBtn.type = 'button';
+            saveBtn.addEventListener('click', function () {
+              saveSlotToServer(slotIndex);
+            });
+            box.appendChild(saveBtn);
+          }
+          return box;
+        }
+
+        // 삭제 확인 대화상자
+        var pendingDeleteSlot = null;
+        function openDeleteConfirm(slotIndex) {
+          pendingDeleteSlot = slotIndex;
+          var backdrop = document.getElementById('confirmBackdrop');
+          var textEl = document.getElementById('confirmText');
+          var data = state.slots[slotIndex];
+          var name = data ? '‘' + data.file.name + '’' : '이 파일';
+          textEl.textContent = state.auth.status === 'signed-in'
+            ? name + '을(를) 슬롯에서 빼면 서버에 저장된 파일도 함께 삭제됩니다. 되돌릴 수 없습니다.'
+            : name + '을(를) 슬롯에서 뺍니다.';
+          backdrop.hidden = false;
+          document.getElementById('confirmCancel').focus();
+        }
+        function closeDeleteConfirm() {
+          pendingDeleteSlot = null;
+          document.getElementById('confirmBackdrop').hidden = true;
+        }
+        function confirmDeleteSlot() {
+          var slotIndex = pendingDeleteSlot;
+          closeDeleteConfirm();
+          if (slotIndex == null) return;
+          if (state.auth.status !== 'signed-in' || !fb) {
+            state.slots[slotIndex] = null;
+            state.errors[slotIndex] = null;
+            state.notice = null;
+            setServerStatus(slotIndex, 'idle');
+            saveSeq[slotIndex]++;
+            expandedByList = {};
+            render();
+            return;
+          }
+          var uid = state.auth.user.uid;
+          var seq = ++saveSeq[slotIndex];
+          setServerStatus(slotIndex, 'deleting');
+          render();
+          deleteFromStore(fb.store, uid, SLOT_DEFS[slotIndex].key)
+            .then(function () {
+              if (seq !== saveSeq[slotIndex]) return;
+              if (!state.auth.user || state.auth.user.uid !== uid) return;
+              state.slots[slotIndex] = null;
+              state.errors[slotIndex] = null;
+              state.notice = null;
+              setServerStatus(slotIndex, 'idle');
+              expandedByList = {};
+              render();
+            })
+            .catch(function (err) {
+              if (seq !== saveSeq[slotIndex]) return;
+              if (!state.auth.user || state.auth.user.uid !== uid) return;
+              setServerStatus(slotIndex, 'error', null,
+                '삭제 실패: ' + firestoreErrorText(err));
+              render();
+            });
+        }
+
+        function loadFile(slotIndex, file, opts) {
+          opts = opts || {};
           state.errors[slotIndex] = null;
           if (!isXlsxName(file.name)) {
             state.errors[slotIndex] =
               '‘' + file.name + '’은(는) .xlsx 파일이 아닙니다. 엑셀 .xlsx 파일만 올릴 수 있습니다.';
+            render();
+            return Promise.resolve(false);
+          }
+          if (file.size > MAX_FILE_SIZE) {
+            state.errors[slotIndex] =
+              '‘' + file.name + '’은(는) ' + formatSize(file.size) +
+              '로, 슬롯 저장 상한 8MB를 넘습니다. 8MB 이하 파일만 끼울 수 있습니다.';
             render();
             return Promise.resolve(false);
           }
@@ -982,7 +1629,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
               file: { name: file.name, size: file.size, lastModified: file.lastModified },
               workbook: parsed.workbook,
               sheets: parsed.sheets,
-              selectedSheet: 0
+              selectedSheet: 0,
+              buffer: buffer // 서버 슬롯 저장/재시도에 사용
             };
             state.errors[slotIndex] = null;
             expandedByList = {};
@@ -992,7 +1640,22 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             return false;
           }).then(function (ok) {
             state.loading[slotIndex] = false;
-            render();
+            if (ok && opts.fromServer) {
+              // 서버에서 복원한 파일은 다시 저장하지 않습니다.
+              setServerStatus(slotIndex, 'saved', opts.savedAt);
+              render();
+            } else if (ok) {
+              // 파싱 성공 후에만 서버에 저장합니다.
+              // 깨진 파일이 기존 슬롯 파일을 덮지 않습니다.
+              if (state.auth.status === 'signed-in' && fb) {
+                saveSlotToServer(slotIndex); // 내부에서 render
+              } else {
+                setServerStatus(slotIndex, 'local');
+                render();
+              }
+            } else {
+              render();
+            }
             return ok;
           });
         }
@@ -2294,6 +2957,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             card.appendChild(drop);
             card.appendChild(el('p', 'hint',
               '두 파일을 한 칸에 한꺼번에 놓으면 RS 랭킹 칸과 산업 랭킹 칸에 나눠 들어갑니다.'));
+            card.appendChild(buildSyncStatus(slotIndex));
           }
 
           if (error && !loading) {
@@ -2352,6 +3016,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           ftext.appendChild(detail);
           meta.appendChild(ftext);
           box.appendChild(meta);
+          box.appendChild(buildSyncStatus(slotIndex));
 
           var sheetSection = el('div');
           sheetSection.appendChild(el('div', 'section-label', '시트 (클릭하면 미리보기가 바뀝니다)'));
@@ -2390,11 +3055,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           deleteBtn.appendChild(iconSpan(ICONS.trash));
           deleteBtn.appendChild(document.createTextNode('삭제'));
           deleteBtn.addEventListener('click', function () {
-            state.slots[slotIndex] = null;
-            state.errors[slotIndex] = null;
-            state.notice = null;
-            expandedByList = {};
-            render();
+            openDeleteConfirm(slotIndex);
           });
           actions.appendChild(deleteBtn);
           box.appendChild(actions);
@@ -2504,7 +3165,24 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         window.addEventListener('dragover', function (e) { e.preventDefault(); });
         window.addEventListener('drop', function (e) { e.preventDefault(); });
 
+        document.getElementById('confirmCancel')
+          .addEventListener('click', closeDeleteConfirm);
+        document.getElementById('confirmDelete')
+          .addEventListener('click', confirmDeleteSlot);
+        document.getElementById('confirmBackdrop')
+          .addEventListener('click', function (e) {
+            if (e.target === e.currentTarget) closeDeleteConfirm();
+          });
+        window.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' &&
+              !document.getElementById('confirmBackdrop').hidden) {
+            closeDeleteConfirm();
+          }
+        });
+
+        renderAuth();
         render();
+        initFirebase();
       })();
     </script>
   </body>
