@@ -348,22 +348,83 @@
         border: 1px solid var(--line); border-radius: var(--radius);
         padding: 20px;
       }
+      /* 헤더는 두 층입니다. 첫 줄 왼쪽에 제목, 오른쪽 맨 위에 컨트롤을
+         바짝 붙이고, 안내문(정의)과 메타는 그 아래에서 섹션 전체 너비를
+         써서 길게 펼칩니다. 컨트롤 묶음이 안내문 옆 공간을 통째로
+         차지해 안내문이 좁게 줄바꿈되는 일이 없습니다. */
       .list-head {
-        display: flex; align-items: flex-start; justify-content: space-between;
-        gap: 14px; flex-wrap: wrap;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start; column-gap: 12px;
       }
-      .list-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+      /* 제목·안내문·메타를 헤더 그리드의 직접 항목으로 펼칩니다. */
+      .list-head-main { display: contents; }
+      .list-title {
+        grid-column: 1; grid-row: 1; min-height: 2.25rem;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0;
+      }
       .list-title h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
       .count-badge {
         font-size: 0.8rem; font-weight: 750; padding: 4px 10px; border-radius: 999px;
         color: #8fe3cf; border: 1px solid rgba(0, 161, 130, 0.55); background: var(--teal-soft);
         white-space: nowrap;
       }
-      .list-def { margin: 8px 0 0; color: var(--muted); font-size: 0.92rem; max-width: 52rem; }
-      .list-meta { margin-top: 6px; color: var(--faint); font-size: 0.85rem; }
-      .list-actions { display: flex; gap: 8px; flex: none; }
+      .list-def {
+        grid-column: 1 / -1; margin: 8px 0 0;
+        color: var(--muted); font-size: 0.88rem; letter-spacing: -0.01em;
+      }
+      .list-meta {
+        grid-column: 1 / -1; margin-top: 6px;
+        color: var(--faint); font-size: 0.85rem;
+      }
+      /* 오른쪽 맨 위 컨트롤 묶음: 체크박스 + 모두 펼치기/접기를 한 줄로
+         제목과 같은 줄 오른쪽 끝에 붙입니다. 좁은 화면 규칙은 아래에서. */
+      .list-actions {
+        grid-column: 2; grid-row: 1; justify-self: end;
+        display: flex; gap: 6px; min-width: 0; flex-wrap: nowrap;
+        align-items: center; justify-content: flex-end;
+      }
+      /* 분류별 "0개 종목 산업 제외" 체크박스 */
+      .exclude-empty {
+        display: inline-flex; align-items: center; gap: 6px;
+        min-height: 2.25rem; padding: 6px 10px; border-radius: 9px;
+        border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.04);
+        color: var(--text); font-size: 0.88rem; font-weight: 650;
+        cursor: pointer; user-select: none; white-space: nowrap;
+        transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      }
+      .exclude-empty:hover { border-color: var(--teal); background: var(--teal-soft); }
+      .exclude-empty.short:hover {
+        border-color: rgba(242, 54, 69, 0.55); background: var(--red-soft);
+      }
+      .exclude-empty input {
+        width: 16px; height: 16px; margin: 0; flex: none;
+        accent-color: var(--teal);
+      }
+      .exclude-empty.short input { accent-color: var(--red); }
+      .exclude-empty:has(input:checked) {
+        border-color: rgba(0, 161, 130, 0.55); background: var(--teal-soft);
+        color: #c9f2e7;
+      }
+      .exclude-empty.short:has(input:checked) {
+        border-color: rgba(242, 54, 69, 0.55); background: var(--red-soft);
+        color: #ffd7db;
+      }
+      .exclude-empty:has(input:focus-visible) {
+        outline: 2px solid var(--teal-bright); outline-offset: 2px;
+      }
+      .exclude-empty.disabled {
+        opacity: 0.55; cursor: not-allowed;
+      }
+      .exclude-empty.disabled:hover {
+        border-color: var(--line-strong); background: rgba(255, 255, 255, 0.04);
+      }
+      .exclude-empty .exclude-hint {
+        color: var(--faint); font-size: 0.78rem; font-weight: 600;
+      }
+      @media (prefers-reduced-motion: reduce) { .exclude-empty { transition: none; } }
       .small-btn {
-        padding: 7px 12px; border-radius: 9px; min-height: 2.25rem;
+        flex: none; white-space: nowrap;
+        padding: 6px 10px; border-radius: 9px; min-height: 2.25rem;
         border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.04);
         color: var(--text); font-size: 0.88rem; font-weight: 650;
         transition: border-color 0.15s ease, background 0.15s ease;
@@ -571,6 +632,17 @@
         clip: rect(0 0 0 0); white-space: nowrap;
       }
 
+      @media (max-width: 640px) {
+        /* 제목 옆에 컨트롤이 들어갈 폭이 없으면 컨트롤 묶음이 제목 바로
+           아래 줄로 내려가되 오른쪽 정렬을 유지하고, 안에서도 줄바꿈합니다.
+           안내문은 그 아래에서 전체 너비로 자연스럽게 줄바꿈됩니다. */
+        .list-head { grid-template-columns: minmax(0, 1fr); }
+        .list-actions {
+          grid-column: 1 / -1; grid-row: 2; margin-top: 10px;
+          flex-wrap: wrap; justify-content: flex-end;
+        }
+        .list-def { grid-row: 3; }
+      }
       @media (max-width: 820px) {
         .page { padding: 24px 16px 24px; }
         .slots { grid-template-columns: 1fr; }
@@ -1125,6 +1197,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           var qualifying = ranked.filter(def.test);
           return {
             items: qualifying.slice(0, def.limit),
+            // "0개 종목 산업 제외" 시 다음 후보로 채우기 위해
+            // 조건을 만족하는 산업 전체를 순위 순서대로 함께 넘깁니다.
+            qualifying: qualifying,
             totalRanked: ranked.length,
             qualifyingCount: qualifying.length,
             sheetName: sheet.name,
@@ -1141,9 +1216,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             sourceSlot: 1,
             limit: 10,
             otherRating: 99,
-            definition: 'Perf Half 내림차순 전체 순위에서 Perf Quart와 Perf Month가 ' +
-              '모두 양수인 상위 10개 산업입니다. 맨 아래 OTHER 99에는 산업과 ' +
-              '상관없이 RS_Rating이 99인 종목 전부가 들어갑니다.',
+            definition: 'Perf Half 내림차순 순위에서 Perf Quart·Perf Month 모두 ' +
+              '양수인 상위 10개 산업입니다. OTHER 99에는 산업 무관 ' +
+              'RS_Rating 99 종목 전부가 들어갑니다.',
             emptyText: '산업 랭킹 파일을 올리면 롱 메이저리스트가 여기에 표시됩니다.',
             emptyConditionText: 'Perf Quart와 Perf Month가 모두 양수인 산업이 없습니다.',
             test: function (i) {
@@ -1157,8 +1232,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             title: '롱 마이너리스트',
             sourceSlot: 1,
             limit: 5,
-            definition: 'Perf Half 내림차순 전체 순위에서 Perf Half가 양수인데 ' +
-              'Perf Quart나 Perf Month 중 하나라도 음수인 상위 5개 산업입니다.',
+            definition: 'Perf Half 내림차순 순위에서 Perf Half 양수, ' +
+              'Perf Quart·Perf Month 중 하나라도 음수인 상위 5개 산업입니다.',
             emptyText: '산업 랭킹 파일을 올리면 롱 마이너리스트가 여기에 표시됩니다.',
             emptyConditionText: 'Perf Half가 양수인데 Perf Quart나 Perf Month 중 ' +
               '하나라도 음수인 산업이 없습니다.',
@@ -1175,10 +1250,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             sourceSlot: 1,
             limit: 10,
             otherRating: 1,
-            definition: '순위를 뒤집어 Perf Half 오름차순으로 다시 매긴 순위' +
-              '(가장 음수인 산업이 1위)에서 Perf Half·Perf Quart·Perf Month가 ' +
-              '모두 음수인 상위 10개 산업입니다. 맨 아래 OTHER 1에는 산업과 ' +
-              '상관없이 RS_Rating이 1인 종목 전부가 들어갑니다.',
+            definition: 'Perf Half 오름차순 순위(가장 음수인 산업이 1위)에서 ' +
+              'Perf Half·Quart·Month 모두 음수인 상위 10개 산업입니다. ' +
+              'OTHER 1에는 산업 무관 RS_Rating 1 종목 전부가 들어갑니다.',
             emptyText: '산업 랭킹 파일을 올리면 숏 메이저리스트가 여기에 표시됩니다.',
             emptyConditionText: 'Perf Half·Perf Quart·Perf Month가 모두 음수인 산업이 없습니다.',
             test: function (i) {
@@ -1194,9 +1268,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             title: '숏 마이너리스트',
             sourceSlot: 1,
             limit: 5,
-            definition: '순위를 뒤집어 Perf Half 오름차순으로 다시 매긴 순위' +
-              '(가장 음수인 산업이 1위)에서 Perf Half가 음수인데 ' +
-              'Perf Quart나 Perf Month 중 하나라도 양수인 상위 5개 산업입니다.',
+            definition: 'Perf Half 오름차순 순위(가장 음수인 산업이 1위)에서 ' +
+              'Perf Half 음수, Perf Quart·Perf Month 중 하나라도 양수인 ' +
+              '상위 5개 산업입니다.',
             emptyText: '산업 랭킹 파일을 올리면 숏 마이너리스트가 여기에 표시됩니다.',
             emptyConditionText: 'Perf Half가 음수인데 Perf Quart나 Perf Month 중 ' +
               '하나라도 양수인 산업이 없습니다.',
@@ -1593,6 +1667,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // 파일 재업로드·롱/숏 토글 전환 시에도 닫힌 상태가 기본입니다.
         var expandedByList = {};
 
+        // 분류별 "0개 종목 산업 제외" 체크 상태. 기본값은 해제(기존 동작)이고,
+        // 롱/숏 토글을 오가거나 파일을 다시 올려도 세션 안에서는 분류별로 유지됩니다.
+        var excludeEmptyByList = {};
+
         function buildCopyButton(industryName) {
           var btn = el('button', 'copy-btn');
           btn.type = 'button';
@@ -1891,17 +1969,43 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           // 마이너리스트에는 넣지 않습니다.
           var hasOther = def.otherRating != null;
 
+          // "0개 종목 산업 제외": RS 파일이 있어야 종목수를 셀 수 있습니다.
+          // RS 파일이 없거나 읽지 못하면 체크박스를 비활성화하고,
+          // 체크해 둔 상태여도 그때는 원래 목록을 보여 줍니다
+          // (전 산업이 0개로 보여 목록이 비어 버리는 것을 막기 위함).
+          var rsAvailable = !!(state.slots[0] && rs && !rs.error);
+          var excludeEmpty = !!excludeEmptyByList[def.id];
+          var excludeActive = excludeEmpty && rsAvailable;
+          // 실제로 표시할 산업과, 채우는 과정에서 건너뛴 0개 산업 수.
+          // 순위 표시는 원래 Perf Half 순위 그대로라 건너뛴 순위가 보입니다.
+          var displayItems = (result && result.items) ? result.items : [];
+          var excludedCount = 0;
+          if (excludeActive && result && result.qualifying) {
+            displayItems = [];
+            for (var qi = 0; qi < result.qualifying.length &&
+                displayItems.length < def.limit; qi++) {
+              var candidate = result.qualifying[qi];
+              var candidateStocks =
+                stocksForIndustry(rs, def.side, candidate.name);
+              if (!candidateStocks || candidateStocks.length === 0) {
+                excludedCount++;
+              } else {
+                displayItems.push(candidate);
+              }
+            }
+          }
+
           var section = el('section', 'list-section');
           section.setAttribute('aria-label', def.title);
 
           var head = el('div', 'list-head');
-          var titleWrap = el('div');
+          var titleWrap = el('div', 'list-head-main');
           var titleRow = el('div', 'list-title');
           titleRow.appendChild(el('h2', null, def.title));
           if (result && result.items) {
             titleRow.appendChild(el('span',
               'count-badge' + (def.side === 'short' ? ' short' : ''),
-              result.items.length + '개 산업'));
+              displayItems.length + '개 산업'));
           }
           titleWrap.appendChild(titleRow);
           titleWrap.appendChild(el('p', 'list-def', def.definition));
@@ -1917,26 +2021,68 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 rs.total.toLocaleString('ko-KR') + '개';
             }
             titleWrap.appendChild(el('div', 'list-meta', meta));
+            if (excludeActive && excludedCount > 0) {
+              titleWrap.appendChild(el('div', 'list-meta',
+                '0개 종목 산업 ' + excludedCount.toLocaleString('ko-KR') +
+                '개 제외하고 다음 산업으로 채웠습니다.'));
+            }
           }
           head.appendChild(titleWrap);
 
-          var hasItems = !!(result && result.items && result.items.length > 0);
-          if (hasItems || hasOther) {
-            var actions = el('div', 'list-actions');
-            var expandBtn = el('button', 'small-btn', '모두 펼치기');
-            expandBtn.type = 'button';
-            expandBtn.addEventListener('click', function () {
-              accControllers.forEach(function (ctrl) { ctrl.setOpen(true); });
-            });
-            var collapseBtn = el('button', 'small-btn', '모두 접기');
-            collapseBtn.type = 'button';
-            collapseBtn.addEventListener('click', function () {
-              accControllers.forEach(function (ctrl) { ctrl.setOpen(false); });
-            });
-            actions.appendChild(expandBtn);
-            actions.appendChild(collapseBtn);
-            head.appendChild(actions);
+          var actions = el('div', 'list-actions');
+          // 분류마다 따로 있는 "0개 종목 산업 제외" 체크박스.
+          // 체크하면 종목수(필터 후)가 0개인 산업을 건너뛰고
+          // 조건을 만족하는 다음 산업이 그 자리를 채웁니다.
+          var rangeLabel = RS_RATING_RANGE[def.side].label;
+          var excludeLabel = el('label',
+            'exclude-empty' + (def.side === 'short' ? ' short' : '') +
+            (rsAvailable ? '' : ' disabled'));
+          excludeLabel.title = rsAvailable
+            ? '체크하면 ' + rangeLabel + ' 종목이 0개인 산업을 제외하고, ' +
+              '조건을 만족하는 다음 산업으로 ' + def.limit + '개를 채웁니다.'
+            : 'RS 랭킹 파일을 올리면 사용할 수 있습니다. ' +
+              '종목수를 세려면 RS 파일이 필요합니다.';
+          var excludeCheckbox = document.createElement('input');
+          excludeCheckbox.type = 'checkbox';
+          excludeCheckbox.checked = excludeEmpty;
+          excludeCheckbox.disabled = !rsAvailable;
+          excludeCheckbox.setAttribute('data-exclude-empty', def.id);
+          excludeCheckbox.setAttribute('aria-label',
+            def.title + ' 0개 종목 산업 제외');
+          excludeCheckbox.addEventListener('change', function () {
+            excludeEmptyByList[def.id] = excludeCheckbox.checked;
+            // 목록 구성이 바뀌므로 이 분류의 아코디언은 닫힌 상태로 시작합니다.
+            delete expandedByList[def.id];
+            renderResults();
+            var restored = resultsEl.querySelector(
+              '[data-exclude-empty="' + def.id + '"]');
+            if (restored) restored.focus();
+          });
+          excludeLabel.appendChild(excludeCheckbox);
+          excludeLabel.appendChild(el('span', null, '0개 종목 산업 제외'));
+          if (!rsAvailable) {
+            excludeLabel.appendChild(el('span', 'exclude-hint', 'RS 파일 필요'));
           }
+          actions.appendChild(excludeLabel);
+          // 메이저·마이너 모두 같은 모두 펼치기/접기 버튼을 둡니다.
+          // accControllers는 이 섹션 산업(메이저는 OTHER 포함)만 담으므로
+          // 버튼은 자기 섹션만 펼치고 접습니다. 산업이 아직 없어도
+          // 버튼 자리는 그대로 보여 줍니다.
+          var expandBtn = el('button', 'small-btn', '모두 펼치기');
+          expandBtn.type = 'button';
+          expandBtn.setAttribute('aria-label', def.title + ' 모두 펼치기');
+          expandBtn.addEventListener('click', function () {
+            accControllers.forEach(function (ctrl) { ctrl.setOpen(true); });
+          });
+          var collapseBtn = el('button', 'small-btn', '모두 접기');
+          collapseBtn.type = 'button';
+          collapseBtn.setAttribute('aria-label', def.title + ' 모두 접기');
+          collapseBtn.addEventListener('click', function () {
+            accControllers.forEach(function (ctrl) { ctrl.setOpen(false); });
+          });
+          actions.appendChild(expandBtn);
+          actions.appendChild(collapseBtn);
+          head.appendChild(actions);
           section.appendChild(head);
 
           // 펼침 상태 서명: 파일이나 산업 구성이 바뀌면 전부 닫힌 상태로 시작합니다.
@@ -1946,8 +2092,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             (result && result.sheetName ? result.sheetName : '') + '|' +
             (rsData ? rsData.file.name + '|' + rsData.file.size + '|' +
               rsData.file.lastModified + '|' + rsData.selectedSheet : 'no-rs') + '|' +
-            (result && result.items
-              ? result.items.map(function (i) { return i.name; }).join('|') : '');
+            (excludeActive ? 'exclude-empty' : 'include-empty') + '|' +
+            displayItems.map(function (i) { return i.name; }).join('|');
           var stored = expandedByList[def.id];
           if (!stored || stored.signature !== signature) {
             stored = { signature: signature, open: {} };
@@ -2006,14 +2152,21 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             appendOtherItem();
             return section;
           }
-          if (result.items.length === 0) {
-            section.appendChild(el('div', 'list-empty', def.emptyConditionText));
+          if (displayItems.length === 0) {
+            section.appendChild(el('div', 'list-empty',
+              excludeActive && result.qualifyingCount > 0
+                ? '조건을 만족하는 산업은 ' +
+                  result.qualifyingCount.toLocaleString('ko-KR') +
+                  '개 있지만, ' + RS_RATING_RANGE[def.side].label +
+                  ' 종목이 있는 산업이 없습니다. ' +
+                  '“0개 종목 산업 제외”를 해제하면 원래 목록을 볼 수 있습니다.'
+                : def.emptyConditionText));
             appendOtherItem();
             return section;
           }
 
           var acc = ensureAccordion();
-          result.items.forEach(function (item) {
+          displayItems.forEach(function (item) {
             var stocks = stocksForIndustry(rs, def.side, item.name);
             acc.appendChild(buildAccordionItem(def, {
               key: item.name,
@@ -2028,10 +2181,15 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           });
           appendOtherItem();
 
-          if (result.qualifyingCount < def.limit) {
+          if (displayItems.length < def.limit) {
             section.appendChild(el('div', 'list-note',
-              '조건을 만족하는 산업이 ' + result.qualifyingCount +
-              '개뿐이라 ' + result.items.length + '개만 표시합니다.'));
+              excludeActive
+                ? '종목이 있는 산업이 ' + displayItems.length +
+                  '개뿐이라 ' + def.limit + '개를 채우지 못했습니다.' +
+                  (excludedCount > 0
+                    ? ' (0개 종목 산업 ' + excludedCount + '개 제외)' : '')
+                : '조건을 만족하는 산업이 ' + result.qualifyingCount +
+                  '개뿐이라 ' + displayItems.length + '개만 표시합니다.'));
           }
           return section;
         }
