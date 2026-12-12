@@ -784,7 +784,9 @@
         </div>
         <div class="head-row">
           <h1>RS 랭킹 · 산업 랭킹 파일 올리기</h1>
-          <div class="script-download">
+          <!-- 관리자 로그인일 때만 JS가 hidden을 풉니다. 기본 숨김이라
+               로그인 확인 전에 잠깐 보였다 사라지는 깜빡임이 없습니다. -->
+          <div class="script-download" id="scriptDownload" hidden>
             <a class="download-btn" href="rs_rating.py" download title="RS 랭킹 파일을 만드는 스크립트">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
               rs_rating.py 다운로드
@@ -915,6 +917,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         var noticeBoxEl = document.getElementById('noticeBox');
         var resultsEl = document.getElementById('results');
         var authBoxEl = document.getElementById('authBox');
+        var scriptDownloadEl = document.getElementById('scriptDownload');
 
         var SLOT_DEFS = [
           { name: 'RS 랭킹 파일', short: 'RS 랭킹', key: 'rs' },
@@ -1119,6 +1122,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function canWriteShared() {
           return state.auth.status === 'signed-in' && !!state.auth.user &&
             isAdminEmail(state.auth.user.email);
+        }
+        // rs_rating.py 다운로드 버튼은 관리자한테만 보입니다.
+        // 일반 회원·비로그인·오프라인·로그인 확인 중에는 숨긴 상태입니다.
+        function updateScriptDownloadVisibility() {
+          if (scriptDownloadEl) scriptDownloadEl.hidden = !canWriteShared();
         }
         function sharedMetaPath(slotKey) {
           return ['shared', 'xlsxSlots', slotKey, 'meta'];
@@ -1371,6 +1379,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         function renderAuth() {
+          // 로그인/로그아웃/계정 변경/오프라인 전환이 전부 여기를 거치므로,
+          // 다운로드 버튼 표시 여부도 여기서 함께 맞춥니다.
+          updateScriptDownloadVisibility();
           authBoxEl.innerHTML = '';
           var row = el('div', 'auth-row');
           var auth = state.auth;
