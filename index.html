@@ -3808,7 +3808,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     const settingsEl = document.getElementById('hmSettings');
 
     let items = [];                 // [{symbol, name, price, change, prevClose, size, sector, live}]
-    let hmSectorsCache = null;      // 섹터/업종/종목 묶음 캐시 (종목 목록이 바뀔 때만 다시 만듦)
     let bySymbol = new Map();
     let pollTimer = null, failCount = 0, lastFetchAt = null, lastSource = '';
     let lastLayoutSig = '', roTimer = null;
@@ -4007,14 +4006,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // transform scale로 늘리면 레이어가 비트맵처럼 늘어나 글자가 깨져 보인다.
     // 그래서 가상 크기(보기 너비*scale x 보기 높이*scale)로 트리맵을 다시 계산해서 그린다.
     // 확대하면 작아서 안 보이던 종목의 티커·등락률도 나타나고, 글자도 타일 크기에 맞게 커진다.
-    // 다만 핀치·휠이 움직이는 동안 프레임마다 전체를 다시 그리면 모바일에서 뚝뚝 끊긴다.
-    // 그래서 제스처 중에는 기존 그림을 transform으로만 움직이는 미리보기로 따라가되,
-    // 미리보기 배율이 확정 배율에서 6% 넘게 벌어지면 그 자리에서 다시 그려 확정한다.
-    // 그림을 늘려 보여주는 구간이 최대 6%라 픽셀이 깨져 보이지 않고, 손가락을 떼거나 멈춰도 확정된다.
-    // 드래그 이동도 같은 방식으로 transform만 움직이고, 끝날 때 위치를 확정한다.
-    let hmZoom = { scale: 1, ox: 0, oy: 0 };   // 확정된 배율·위치 (다시 그려진 상태)
-    let hmPreview = null, hmZoomCommitTimer = null, hmLastZoomCommitAt = 0;   // 제스처 중 미리보기 배율·위치
-    let hmDragging = false, hmDragSX = 0, hmDragSY = 0, hmDragOX = 0, hmDragOY = 0, hmDragCurOX = 0, hmDragCurOY = 0, hmZoomRaf = null;
+    // 휠은 rAF로 모아 한 번에 다시 그리고, 드래그는 다시 그리지 않고 위치만 옮긴다.
+    let hmZoom = { scale: 1, ox: 0, oy: 0 };
+    let hmDragging = false, hmDragSX = 0, hmDragSY = 0, hmDragOX = 0, hmDragOY = 0, hmZoomRaf = null;
     const zoomUI = document.createElement('div');
     zoomUI.className = 'hm-zoom';
     zoomUI.innerHTML = '<button type="button" data-z="-1" title="축소" aria-label="축소">\u2212</button><span class="hm-zoom-pct">100%</span><button type="button" data-z="1" title="확대" aria-label="확대">+</button><button type="button" data-z="0" title="원래 크기로" aria-label="원래 크기로">원래대로</button>';
@@ -4022,7 +4016,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const b = e.target && e.target.closest ? e.target.closest('button') : null;
         if (!b) return;
         if (b.dataset.z === '0') { resetZoom(); render(); }
-        else { commitZoomPreview(); zoomCenter(b.dataset.z === '1' ? 1.25 : 0.8); }
+        else zoomCenter(b.dataset.z === '1' ? 1.25 : 0.8);
     });
     function hmTreemapEl() { return body.querySelector('.hm-treemap'); }
     function hmViewSize() { return { w: body.clientWidth, h: body.clientHeight }; }
@@ -4048,76 +4042,29 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         clampZoomPan();
         const el = hmTreemapEl(), v = hmViewSize();
         if (el) {
-            el.style.transform = ''; el.style.transformOrigin = ''; el.style.willChange = '';
+            el.style.transform = '';
             el.style.left = (-hmZoom.ox) + 'px'; el.style.top = (-hmZoom.oy) + 'px';
             el.style.width = (v.w * hmZoom.scale) + 'px'; el.style.height = (v.h * hmZoom.scale) + 'px';
         }
         body.classList.toggle('hm-zoomed', hmZoom.scale > 1.01);
         updateZoomUI();
     }
-    function resetZoom() {
-        hmPreview = null; clearTimeout(hmZoomCommitTimer); hmZoomCommitTimer = null;
-        hmZoom = { scale: 1, ox: 0, oy: 0 }; applyZoom();
-    }
-    function clampPanFor(scale, ox, oy) {
-        const v = hmViewSize();
-        if (scale <= 1.01) return { scale: 1, ox: 0, oy: 0 };
-        return {
-            scale,
-            ox: Math.min(Math.max(0, v.w * scale - v.w), Math.max(0, ox)),
-            oy: Math.min(Math.max(0, v.h * scale - v.h), Math.max(0, oy))
-        };
-    }
-    // 미리보기: 확정된 그림을 transform으로만 움직인다 (다시 그리지 않으므로 프레임마다 따라갈 수 있음).
-    // 확정 배율 scale로 그려진 그림을 미리보기 배율 p.scale처럼 보이게 하는 변환이다.
-    function showZoomPreview(p) {
-        const el = hmTreemapEl(); if (!el) return;
-        hmPreview = p;
-        el.style.transformOrigin = '0 0';
-        el.style.willChange = '';   // will-change를 걸면 그림이 비트맵으로 고정돼 늘릴 때 픽셀이 깨져 보인다
-        el.style.transform = 'translate(' + (hmZoom.ox - p.ox) + 'px,' + (hmZoom.oy - p.oy) + 'px) scale(' + (p.scale / hmZoom.scale) + ')';
-        body.classList.toggle('hm-zoomed', p.scale > 1.01);
-        const pct = zoomUI.querySelector('.hm-zoom-pct');
-        if (pct) pct.textContent = Math.round(p.scale * 100) + '%';
-        if (!tvMode) { zoomUI.classList.add('show'); if (!zoomUI.isConnected) body.appendChild(zoomUI); }
-        // 움직임이 멈추면 확정해서 선명하게 한다. 단 핀치 중에는 손가락을 떼기 전까지 확정 타이머를 걸지 않는다.
-        clearTimeout(hmZoomCommitTimer);
-        if (!hmPinch) hmZoomCommitTimer = setTimeout(commitZoomPreview, 120);
-        // 확정 배율에서 6% 넘게 벌어지면 다시 그려 확정한다. 늘려 보여주는 구간이 짧아 깨짐이 안 보인다.
-        // 다만 손가락이 움직이는 이벤트 안에서 바로 다시 그리면 브라우저가 터치 추적을 끊어
-        // 몇 % 확대되다 멈춰 버리므로, 확정은 다음 프레임으로 미룬다. 최소 90ms 간격도 둔다.
-        const ratio = p.scale / hmZoom.scale;
-        if ((ratio > 1.06 || ratio < 0.943) && Date.now() - hmLastZoomCommitAt >= 90 && !hmZoomRaf) {
-            hmZoomRaf = requestAnimationFrame(() => { hmZoomRaf = null; commitZoomPreview(); });
-        }
-    }
-    // 미리보기 배율로 다시 그려 확정한다 (글자 선명, 숨은 티커 표시).
-    function commitZoomPreview() {
-        clearTimeout(hmZoomCommitTimer); hmZoomCommitTimer = null;
-        if (!hmPreview) return;
-        hmZoom = hmPreview; hmPreview = null;
-        hmLastZoomCommitAt = Date.now();
-        render(); applyZoom();
-    }
+    function resetZoom() { hmZoom = { scale: 1, ox: 0, oy: 0 }; applyZoom(); }
     function scheduleZoomRender() {
         if (hmZoomRaf) return;
         hmZoomRaf = requestAnimationFrame(() => { hmZoomRaf = null; render(); });
     }
-    function zoomAt(cx, cy, factor, preview) {
+    function zoomAt(cx, cy, factor) {
         if (tvMode || !hmTreemapEl()) return;
         const v = hmViewSize();
-        const base = (preview && hmPreview) ? hmPreview : hmZoom;
-        const ns = Math.min(4, Math.max(1, base.scale * factor));
-        if (ns === base.scale) return;
-        const fx = (base.ox + cx) / (v.w * base.scale), fy = (base.oy + cy) / (v.h * base.scale);
-        const p = clampPanFor(ns, fx * v.w * ns - cx, fy * v.h * ns - cy);
-        if (preview) {
-            showZoomPreview(p);
-            clearTimeout(hmZoomCommitTimer);
-            hmZoomCommitTimer = setTimeout(commitZoomPreview, 140);   // 휠이 멈추면 확정해서 다시 그림
-            return;
-        }
-        hmZoom = p; updateZoomUI();
+        const ns = Math.min(4, Math.max(1, hmZoom.scale * factor));
+        if (ns === hmZoom.scale) return;
+        const vw = v.w * hmZoom.scale, vh = v.h * hmZoom.scale;
+        const fx = (hmZoom.ox + cx) / vw, fy = (hmZoom.oy + cy) / vh;
+        hmZoom.scale = ns;
+        hmZoom.ox = fx * v.w * ns - cx;
+        hmZoom.oy = fy * v.h * ns - cy;
+        clampZoomPan(); updateZoomUI();
         scheduleZoomRender();
     }
     function zoomCenter(factor) { const v = hmViewSize(); zoomAt(v.w / 2, v.h / 2, factor); }
@@ -4126,32 +4073,21 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         e.preventDefault();
         hideTip();
         const rect = body.getBoundingClientRect();
-        zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015), true);
+        zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
     }, { passive: false });
     body.addEventListener('mousedown', e => {
-        if (tvMode || e.button !== 0) return;
+        if (tvMode || hmZoom.scale <= 1.01 || e.button !== 0) return;
         if (e.target && e.target.closest && e.target.closest('.hm-zoom')) return;
-        commitZoomPreview();
-        if (hmZoom.scale <= 1.01) return;
         hmDragging = true; hmDragSX = e.clientX; hmDragSY = e.clientY; hmDragOX = hmZoom.ox; hmDragOY = hmZoom.oy;
-        hmDragCurOX = hmZoom.ox; hmDragCurOY = hmZoom.oy;
         body.classList.add('hm-dragging'); hideTip(); e.preventDefault();
     });
     document.addEventListener('mousemove', e => {
         if (!hmDragging) return;
-        const p = clampPanFor(hmZoom.scale, hmDragOX - (e.clientX - hmDragSX), hmDragOY - (e.clientY - hmDragSY));
-        hmDragCurOX = p.ox; hmDragCurOY = p.oy;
-        const el = hmTreemapEl();
-        if (el) {   // 드래그 중에는 left/top을 바꾸지 않고 transform으로만 옮김 (레이아웃 재계산 없음)
-            el.style.transformOrigin = '0 0'; el.style.willChange = 'transform';
-            el.style.transform = 'translate(' + (hmZoom.ox - p.ox) + 'px,' + (hmZoom.oy - p.oy) + 'px)';
-        }
+        hmZoom.ox = hmDragOX - (e.clientX - hmDragSX);
+        hmZoom.oy = hmDragOY - (e.clientY - hmDragSY);
+        applyZoom();
     });
-    document.addEventListener('mouseup', () => {
-        if (!hmDragging) return;
-        hmDragging = false; body.classList.remove('hm-dragging');
-        hmZoom.ox = hmDragCurOX; hmZoom.oy = hmDragCurOY; applyZoom();
-    });
+    document.addEventListener('mouseup', () => { if (hmDragging) { hmDragging = false; body.classList.remove('hm-dragging'); } });
     body.addEventListener('dblclick', e => {
         if (tvMode) return;
         if (e.target && e.target.closest && e.target.closest('.hm-zoom')) return;
@@ -4162,36 +4098,20 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 확대하면 PC와 똑같이 트리맵을 다시 계산해서 그리니까, 작아서 안 보이던 티커·등락률도 나타나요.
     let hmTouchDrag = null, hmPinch = null, hmLastTap = 0, hmLastTapX = 0, hmLastTapY = 0;
     const hmTouchDist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    function hmCommitTouchDrag() {
-        if (!hmTouchDrag) return;
-        hmZoom.ox = hmTouchDrag.curOx; hmZoom.oy = hmTouchDrag.curOy;
-        hmTouchDrag = null; body.classList.remove('hm-dragging'); applyZoom();
-    }
     body.addEventListener('touchstart', e => {
         if (tvMode || !hmTreemapEl()) return;
         if (e.target && e.target.closest && e.target.closest('.hm-zoom')) return;
         if (e.touches.length === 2) {
-            hmCommitTouchDrag(); commitZoomPreview();
             const t0 = e.touches[0], t1 = e.touches[1], rect = body.getBoundingClientRect();
-            // 제스처 시작 상태를 기준으로 계산한다 (움직일 때마다 누적하면 오차가 쌓이고 중심이 흔들림).
-            hmPinch = {
-                d: hmTouchDist(t0, t1),
-                cx: (t0.clientX + t1.clientX) / 2 - rect.left,
-                cy: (t0.clientY + t1.clientY) / 2 - rect.top,
-                scale: hmZoom.scale, ox: hmZoom.ox, oy: hmZoom.oy, rect
-            };
-            body.classList.remove('hm-dragging'); hideTip();
+            hmPinch = { d: hmTouchDist(t0, t1) };
+            hmTouchDrag = null; body.classList.remove('hm-dragging'); hideTip();
         } else if (e.touches.length === 1) {
-            commitZoomPreview();
             const t = e.touches[0], now = Date.now();
             if (hmZoom.scale > 1.01 && now - hmLastTap < 350 && Math.hypot(t.clientX - hmLastTapX, t.clientY - hmLastTapY) < 30) {
                 hmLastTap = 0; resetZoom(); render(); return;
             }
             hmLastTap = now; hmLastTapX = t.clientX; hmLastTapY = t.clientY;
-            if (hmZoom.scale > 1.01) {
-                hmTouchDrag = { sx: t.clientX, sy: t.clientY, ox: hmZoom.ox, oy: hmZoom.oy, curOx: hmZoom.ox, curOy: hmZoom.oy };
-                body.classList.add('hm-dragging'); hideTip();
-            }
+            if (hmZoom.scale > 1.01) { hmTouchDrag = { sx: t.clientX, sy: t.clientY, ox: hmZoom.ox, oy: hmZoom.oy }; body.classList.add('hm-dragging'); hideTip(); }
         }
     }, { passive: true });
     body.addEventListener('touchmove', e => {
@@ -4200,39 +4120,20 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             e.preventDefault();
             const t0 = e.touches[0], t1 = e.touches[1], d = hmTouchDist(t0, t1);
             if (d < 10 || hmPinch.d < 10) return;
-            const v = hmViewSize();
-            const cx = (t0.clientX + t1.clientX) / 2 - hmPinch.rect.left;
-            const cy = (t0.clientY + t1.clientY) / 2 - hmPinch.rect.top;
-            const ns = Math.min(4, Math.max(1, hmPinch.scale * d / hmPinch.d));
-            // 시작할 때 두 손가락 중심 아래 있던 종목이 지금 중심 아래에 그대로 오게 한다 (이동도 같이 따라감).
-            const fx = (hmPinch.ox + hmPinch.cx) / (v.w * hmPinch.scale);
-            const fy = (hmPinch.oy + hmPinch.cy) / (v.h * hmPinch.scale);
-            showZoomPreview(clampPanFor(ns, fx * v.w * ns - cx, fy * v.h * ns - cy));
+            const rect = body.getBoundingClientRect();
+            zoomAt((t0.clientX + t1.clientX) / 2 - rect.left, (t0.clientY + t1.clientY) / 2 - rect.top, d / hmPinch.d);
+            hmPinch.d = d;
         } else if (e.touches.length === 1 && hmTouchDrag) {
             e.preventDefault();
             const t = e.touches[0];
-            const p = clampPanFor(hmZoom.scale, hmTouchDrag.ox - (t.clientX - hmTouchDrag.sx), hmTouchDrag.oy - (t.clientY - hmTouchDrag.sy));
-            hmTouchDrag.curOx = p.ox; hmTouchDrag.curOy = p.oy;
-            const el = hmTreemapEl();
-            if (el) {
-                el.style.transformOrigin = '0 0'; el.style.willChange = 'transform';
-                el.style.transform = 'translate(' + (hmZoom.ox - p.ox) + 'px,' + (hmZoom.oy - p.oy) + 'px)';
-            }
+            hmZoom.ox = hmTouchDrag.ox - (t.clientX - hmTouchDrag.sx);
+            hmZoom.oy = hmTouchDrag.oy - (t.clientY - hmTouchDrag.sy);
+            applyZoom();
         }
     }, { passive: false });
     const hmEndTouch = e => {
-        if (hmPinch && e.touches.length < 2) {
-            hmPinch = null;
-            commitZoomPreview();   // 손가락을 떼는 순간 한 번만 다시 그려 선명하게 확정
-            if (e.touches.length === 1 && hmZoom.scale > 1.01) {
-                const t = e.touches[0];
-                hmTouchDrag = { sx: t.clientX, sy: t.clientY, ox: hmZoom.ox, oy: hmZoom.oy, curOx: hmZoom.ox, curOy: hmZoom.oy };
-                body.classList.add('hm-dragging');
-            }
-        } else if (e.touches.length === 0) {
-            hmCommitTouchDrag();
-        }
-        if (e.touches.length === 0) body.classList.remove('hm-dragging');
+        if (e.touches.length < 2) hmPinch = null;
+        if (e.touches.length === 0) { hmTouchDrag = null; body.classList.remove('hm-dragging'); }
     };
     body.addEventListener('touchend', hmEndTouch);
     body.addEventListener('touchcancel', hmEndTouch);
@@ -4243,28 +4144,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (!d3 || !d3.treemap) return;
         const w = body.clientWidth * hmZoom.scale, h = body.clientHeight * hmZoom.scale;
         if (w < 50 || h < 50) return;
-        // 확대 중 확정 렌더가 여러 번 일어나므로, 묶음·정렬은 종목 목록이 바뀔 때만 다시 만든다.
-        if (!hmSectorsCache || hmSectorsCache.items !== items) {
-            const bySector = new Map();
-            items.forEach(it => {
-                if (!bySector.has(it.sector)) bySector.set(it.sector, new Map());
-                const ind = bySector.get(it.sector);
-                if (!ind.has(it.industry)) ind.set(it.industry, []);
-                ind.get(it.industry).push(it);
-            });
-            const sectors = [...bySector.entries()].map(([name, ind]) => {
-                const list = [...ind.values()].flat();
-                return {
-                    name, value: list.reduce((a, it) => a + (it.size || 1), 0), list,
-                    industries: [...ind.entries()].map(([iname, ilist]) => ({
-                        name: iname, value: ilist.reduce((a, it) => a + (it.size || 1), 0), items: ilist,
-                        stocks: ilist.slice().sort((a, b) => b.size - a.size).map(it => ({ name: it.symbol, value: it.size, data: it }))
-                    })).sort((a, b) => b.value - a.value)
-                };
-            }).sort((a, b) => b.value - a.value);
-            hmSectorsCache = { items, sectors, sig: layoutSig(items) };
-        }
-        const sectors = hmSectorsCache.sectors;
+        const bySector = new Map();
+        items.forEach(it => {
+            if (!bySector.has(it.sector)) bySector.set(it.sector, new Map());
+            const ind = bySector.get(it.sector);
+            if (!ind.has(it.industry)) ind.set(it.industry, []);
+            ind.get(it.industry).push(it);
+        });
+        const sectors = [...bySector.entries()].map(([name, ind]) => {
+            const list = [...ind.values()].flat();
+            return { name, value: list.reduce((a, it) => a + (it.size || 1), 0), industries: [...ind.entries()].map(([iname, ilist]) => ({ name: iname, value: ilist.reduce((a, it) => a + (it.size || 1), 0), items: ilist })), list };
+        }).sort((a, b) => b.value - a.value);
         let html = '';
         const secHeadH = Math.min(34, Math.round(20 * hmZoom.scale)), secFs = Math.min(18, Math.max(11, Math.round(11 * hmZoom.scale)));
         treemapLayout(sectors, 0, 0, w, h, 0).forEach(sec => {
@@ -4274,7 +4164,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             html += '<div class="hm-sector-label" data-sec="' + esc(sec.node.data.name) + '" style="left:' + sec.x0 + 'px;top:' + sec.y0 + 'px;width:' + sw + 'px;height:' + secHeadH + 'px;line-height:' + secHeadH + 'px;font-size:' + secFs + 'px">' + esc(sec.node.data.name) + ' · ' + fmtPct(secChg) + '</div>';
             const innerY0 = sec.y0 + secHeadH, innerY1 = sec.y1;
             if (innerY1 - innerY0 < 24) return;
-            const inds = sec.node.data.industries;
+            const inds = sec.node.data.industries.slice().sort((a, b) => b.value - a.value);
             const indHeadH = Math.min(26, Math.round(15 * hmZoom.scale)), indFs = Math.min(16, Math.max(10, Math.round(10 * hmZoom.scale)));
             treemapLayout(inds, sec.x0, innerY0, sec.x1, innerY1, 0).forEach(ind => {
                 const iw = ind.x1 - ind.x0, ih = ind.y1 - ind.y0;
@@ -4283,8 +4173,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (showInd) html += '<div class="hm-industry-label" style="left:' + ind.x0 + 'px;top:' + ind.y0 + 'px;width:' + iw + 'px;height:' + indHeadH + 'px;line-height:' + indHeadH + 'px;font-size:' + indFs + 'px">' + esc(ind.node.data.name) + '</div>';
                 const tileY0 = ind.y0 + (showInd ? indHeadH : 0), tileY1 = ind.y1;
                 if (tileY1 - tileY0 < 10) return;
-                const stocks = ind.node.data.stocks;
-                treemapLayout(stocks, ind.x0, tileY0, ind.x1, tileY1, 0).forEach(t => {
+                const stocks = ind.node.data.items.slice().sort((a, b) => b.size - a.size);
+                treemapLayout(stocks.map(it => ({ name: it.symbol, value: it.size, data: it })), ind.x0, tileY0, ind.x1, tileY1, 0).forEach(t => {
                     const it = t.node.data.data, tw = t.x1 - t.x0, th = t.y1 - t.y0;
                     if (tw < 2 || th < 2) return;
                     const showSym = tw > 30 && th > 16, showChg = tw > 40 && th > 32;
@@ -4300,7 +4190,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             });
         });
         body.innerHTML = '<div class="hm-treemap">' + html + '</div>';
-        lastLayoutSig = hmSectorsCache.sig;
+        lastLayoutSig = layoutSig(items);
         applyZoom();
     }
     function patchTile(it, prevChg) {
