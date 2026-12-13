@@ -1106,8 +1106,8 @@
 
         /* ===== 히트맵 (차트 패널 왼쪽 버튼 → 시계 전까지 덮는 실시간 히트맵) ===== */
         .hm-open-btn {
-            position: absolute; right: 100%; top: 8px; margin-right: 14px;   /* 윗선을 첫 차트 카드 윗선(차트 8px 아래 이동)과 맞춤, 높이 150px 유지 */
-            width: 92px; height: 150px; box-sizing: border-box; padding: 12px 24px 10px 8px;
+            position: absolute; right: 100%; top: 8px; margin-right: 14px;   /* 윗선=첫 차트 카드 윗선(차트 8px 아래 이동), 버튼 5개 높이는 패널 높이를 간격 14pxx4 빼고 똑같이 나눠 맨 아래 선도 차트 맨 아래와 맞춤 */
+            width: 92px; height: calc((100% - 56px) / 5); box-sizing: border-box; padding: 12px 24px 10px 8px;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
             background: var(--card-bg); color: var(--text-color); font-family: inherit;
             border: 1px solid var(--border-color); border-radius: 14px;
@@ -1124,8 +1124,8 @@
         /* RS 산업 리스트 버튼: 히트맵 버튼 아래, 같은 모양으로 별도 파일(xlsx-condition-finder.html)을 새 창으로 엽니다.
            상대경로라 GitHub 정적 주소와 오프라인 폴더 양쪽에서 동작합니다(도구 파일이 같은 폴더에 있어야 함). */
         .rs-open-btn {
-            position: absolute; right: 100%; top: 172px; margin-right: 14px;   /* 히트맵 버튼(위 8px + 높이 150px) 아래 14px 간격 */
-            width: 92px; height: 150px; box-sizing: border-box; padding: 12px 24px 10px 8px;
+            position: absolute; right: 100%; top: calc(20% + 10.8px); margin-right: 14px;   /* 히트맵 버튼 아래 14px 간격 (버튼 높이=(패널 높이-56px)/5) */
+            width: 92px; height: calc((100% - 56px) / 5); box-sizing: border-box; padding: 12px 24px 10px 8px;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
             background: var(--card-bg); color: var(--text-color); font-family: inherit; text-decoration: none;
             border: 1px solid var(--border-color); border-radius: 14px;
@@ -1139,9 +1139,12 @@
         .rs-open-btn .rs-ext { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; display: flex; opacity: .7; transition: opacity .15s; }
         .rs-open-btn .rs-ext svg { width: 100%; height: 100%; }
         .rs-open-btn:hover .rs-ext { opacity: 1; color: var(--primary-color); }
-        /* 외부 바로가기(핀비즈·세이브티커): RS 버튼과 같은 모양, 아래로 이어서 배치. 로고는 파일 안에 넣어 오프라인에서도 보임 */
-        .ext-open-btn.finviz-btn { top: 336px; }   /* RS 버튼(위 172px + 높이 150px) 아래 14px 간격 */
-        .ext-open-btn.saveticker-btn { top: 500px; }   /* 핀비즈 버튼 아래 14px 간격 */
+        /* 외부 바로가기(핀비즈·세이브티커)와 빈 자리 버튼: RS 버튼과 같은 모양, 아래로 이어서 배치. 로고는 파일 안에 넣어 오프라인에서도 보임 */
+        .ext-open-btn.finviz-btn { top: calc(40% + 13.6px); }   /* RS 버튼 아래 14px 간격 */
+        .ext-open-btn.saveticker-btn { top: calc(60% + 16.4px); }   /* 핀비즈 버튼 아래 14px 간격 */
+        .ext-open-btn.placeholder-btn { top: calc(80% + 19.2px); border-style: dashed; background: transparent; padding: 12px 8px 10px; box-shadow: none; cursor: default; }   /* 빈 자리: 세이브 버튼 아래 14px 간격, 아래쪽=차트 맨 아래. 나중에 뭐든 넣을 수 있게 점선 테두리 */
+        .ext-open-btn.placeholder-btn:hover { border-color: var(--border-color); }
+        .ext-open-btn.placeholder-btn .placeholder-plus { font-size: 22px; font-weight: 300; line-height: 1; opacity: .35; }
         .ext-open-btn .ext-logo { width: 34px; height: 34px; box-sizing: border-box; object-fit: cover; border-radius: 8px; display: block; }   /* 히트맵·RS 일러스트(34x34)와 같은 크기·자리 */
         .hm-overlay {
             position: fixed; top: 20px; bottom: 20px; left: 20px; right: calc(50% - 240px);   /* 오른쪽 끝 = 포지션 사이징 카드 끝 → 계산기·시계·공포탐욕지수는 그대로 보임 */
@@ -1277,7 +1280,7 @@
             .rs-open-btn small { display: none; }
             .rs-open-btn .rs-ext { right: 8px; width: 18px; height: 18px; }
             .rs-open-btn.ext-open-btn { top: auto; }
-            .ext-open-btn.saveticker-btn { margin-right: auto; }
+            .ext-open-btn.placeholder-btn { margin-right: auto; min-width: 72px; justify-content: center; }
             .ext-open-btn .ext-logo { width: 22px; height: 22px; border-radius: 5px; }   /* 좁은 화면 일러스트(22x22)와 동일 */
             /* 히트맵 버튼(왼쪽)과 지수/선물 토글(오른쪽)을 같은 가로 줄에 배치 */
             .market-panel { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
@@ -1588,7 +1591,7 @@
     .page-layout .rs-open-btn svg { width: 22px !important; height: 22px !important; }
     .page-layout .rs-open-btn small { display: none !important; }
     .page-layout .rs-open-btn .rs-ext { right: 8px !important; width: 18px !important; height: 18px !important; }
-    .page-layout .ext-open-btn.saveticker-btn { margin-right: auto !important; }
+    .page-layout .ext-open-btn.placeholder-btn { margin-right: auto !important; min-width: 72px !important; justify-content: center !important; }
     .page-layout .ext-open-btn .ext-logo { width: 22px !important; height: 22px !important; border-radius: 5px !important; }
     .page-layout #usDateCard { flex: none !important; }
 }
@@ -1787,6 +1790,7 @@
         <b>세이브</b><small>SaveTicker</small>
         <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
     </a>
+    <div class="rs-open-btn ext-open-btn placeholder-btn" aria-hidden="true"><span class="placeholder-plus">+</span></div>
     <div class="market-tabs" id="marketTabs" role="tablist"></div>
     <div class="market-cards" id="marketCards"></div>
     <div class="market-pager" id="marketPager" style="display:none"></div>
