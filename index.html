@@ -1106,7 +1106,7 @@
 
         /* ===== 히트맵 (차트 패널 왼쪽 버튼 → 시계 전까지 덮는 실시간 히트맵) ===== */
         .hm-open-btn {
-            position: absolute; right: 100%; top: calc(50% + 8px); margin-right: 14px; transform: translateY(-50%);   /* 위 2개 / 아래 2개 차트 사이 정중앙 */
+            position: absolute; right: 100%; top: 8px; margin-right: 14px;   /* 윗선을 첫 차트 카드 윗선(차트 8px 아래 이동)과 맞춤, 높이 150px 유지 */
             width: 92px; height: 150px; box-sizing: border-box; padding: 12px 24px 10px 8px;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
             background: var(--card-bg); color: var(--text-color); font-family: inherit;
@@ -1124,7 +1124,7 @@
         /* RS 산업 리스트 버튼: 히트맵 버튼 아래, 같은 모양으로 별도 파일(xlsx-condition-finder.html)을 새 창으로 엽니다.
            상대경로라 GitHub 정적 주소와 오프라인 폴더 양쪽에서 동작합니다(도구 파일이 같은 폴더에 있어야 함). */
         .rs-open-btn {
-            position: absolute; right: 100%; top: calc(50% + 172px); margin-right: 14px; transform: translateY(-50%);   /* 히트맵 버튼(높이 150px) 아래 14px 간격 */
+            position: absolute; right: 100%; top: 172px; margin-right: 14px;   /* 히트맵 버튼(위 8px + 높이 150px) 아래 14px 간격 */
             width: 92px; height: 150px; box-sizing: border-box; padding: 12px 24px 10px 8px;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
             background: var(--card-bg); color: var(--text-color); font-family: inherit; text-decoration: none;
@@ -1139,6 +1139,10 @@
         .rs-open-btn .rs-ext { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; display: flex; opacity: .7; transition: opacity .15s; }
         .rs-open-btn .rs-ext svg { width: 100%; height: 100%; }
         .rs-open-btn:hover .rs-ext { opacity: 1; color: var(--primary-color); }
+        /* 외부 바로가기(핀비즈·세이브티커): RS 버튼과 같은 모양, 아래로 이어서 배치. 로고는 파일 안에 넣어 오프라인에서도 보임 */
+        .ext-open-btn.finviz-btn { top: 336px; }   /* RS 버튼(위 172px + 높이 150px) 아래 14px 간격 */
+        .ext-open-btn.saveticker-btn { top: 500px; }   /* 핀비즈 버튼 아래 14px 간격 */
+        .ext-open-btn .ext-logo { width: 34px; height: 34px; box-sizing: border-box; object-fit: cover; border-radius: 8px; display: block; }   /* 히트맵·RS 일러스트(34x34)와 같은 크기·자리 */
         .hm-overlay {
             position: fixed; top: 20px; bottom: 20px; left: 20px; right: calc(50% - 240px);   /* 오른쪽 끝 = 포지션 사이징 카드 끝 → 계산기·시계·공포탐욕지수는 그대로 보임 */
             z-index: 30; display: none; flex-direction: column; box-sizing: border-box; overflow: hidden;
@@ -1268,10 +1272,13 @@
             .hm-open-btn svg { width: 22px; height: 22px; }
             .hm-open-btn small { display: none; }
             .hm-open-btn .hm-chev { right: 8px; width: 18px; height: 18px; }
-            .rs-open-btn { position: relative; right: auto; top: auto; transform: none; margin: 0 auto 12px 10px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 10px; padding: 8px 30px 8px 12px; }
+            .rs-open-btn { position: relative; right: auto; top: auto; transform: none; margin: 0 0 12px 10px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 10px; padding: 8px 30px 8px 12px; }
             .rs-open-btn svg { width: 22px; height: 22px; }
             .rs-open-btn small { display: none; }
             .rs-open-btn .rs-ext { right: 8px; width: 18px; height: 18px; }
+            .rs-open-btn.ext-open-btn { top: auto; }
+            .ext-open-btn.saveticker-btn { margin-right: auto; }
+            .ext-open-btn .ext-logo { width: 22px; height: 22px; border-radius: 5px; }   /* 좁은 화면 일러스트(22x22)와 동일 */
             /* 히트맵 버튼(왼쪽)과 지수/선물 토글(오른쪽)을 같은 가로 줄에 배치 */
             .market-panel { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
             .market-tabs { align-self: center; }
@@ -1577,10 +1584,12 @@
     .page-layout .hm-open-btn svg { width: 22px !important; height: 22px !important; }
     .page-layout .hm-open-btn small { display: none !important; }
     .page-layout .hm-open-btn .hm-chev { right: 8px !important; width: 18px !important; height: 18px !important; }
-    .page-layout .rs-open-btn { position: relative !important; right: auto !important; top: auto !important; transform: none !important; margin: 0 auto 12px 10px !important; width: auto !important; height: auto !important; align-self: center !important; flex-direction: row !important; gap: 10px !important; padding: 8px 30px 8px 12px !important; }
+    .page-layout .rs-open-btn { position: relative !important; right: auto !important; top: auto !important; transform: none !important; margin: 0 0 12px 10px !important; width: auto !important; height: auto !important; align-self: center !important; flex-direction: row !important; gap: 10px !important; padding: 8px 30px 8px 12px !important; }
     .page-layout .rs-open-btn svg { width: 22px !important; height: 22px !important; }
     .page-layout .rs-open-btn small { display: none !important; }
     .page-layout .rs-open-btn .rs-ext { right: 8px !important; width: 18px !important; height: 18px !important; }
+    .page-layout .ext-open-btn.saveticker-btn { margin-right: auto !important; }
+    .page-layout .ext-open-btn .ext-logo { width: 22px !important; height: 22px !important; border-radius: 5px !important; }
     .page-layout #usDateCard { flex: none !important; }
 }
 </style>
@@ -1766,6 +1775,16 @@
     <a class="rs-open-btn" href="xlsx-condition-finder.html" target="_blank" rel="noopener" title="RS 산업 리스트 새 창으로 열기">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="20" height="5" rx="2.5" fill="#089981"/><rect x="3" y="13.5" width="15" height="5" rx="2.5" fill="#089981" opacity=".75"/><rect x="3" y="22" width="10" height="5" rx="2.5" fill="#f23645" opacity=".85"/><circle cx="26" cy="7.5" r="3" fill="#089981"/><circle cx="22" cy="16" r="3" fill="#089981" opacity=".75"/><circle cx="17" cy="24.5" r="3" fill="#f23645" opacity=".85"/></svg>
         <b>RS 산업</b><small>RS List</small>
+        <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
+    </a>
+    <a class="rs-open-btn ext-open-btn finviz-btn" href="https://finviz.com/" target="_blank" rel="noopener" title="핀비즈 새 창으로 열기">
+        <img class="ext-logo" src="data:image/webp;base64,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" alt="Finviz 로고">
+        <b>핀비즈</b><small>Finviz</small>
+        <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
+    </a>
+    <a class="rs-open-btn ext-open-btn saveticker-btn" href="https://www.saveticker.com/news" target="_blank" rel="noopener" title="세이브티커 뉴스 새 창으로 열기">
+        <img class="ext-logo" src="data:image/webp;base64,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" alt="세이브티커 로고">
+        <b>세이브</b><small>SaveTicker</small>
         <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
     </a>
     <div class="market-tabs" id="marketTabs" role="tablist"></div>
