@@ -765,6 +765,52 @@
         .chevron, .small-btn { transition: none; }
       }
 
+      /* ---------- 지수 수익률 ---------- */
+      .index-section {
+        margin-top: 20px;
+        background: linear-gradient(180deg, var(--card-2), var(--card));
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px;
+      }
+      .index-head {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .index-head h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+      .index-head .acc-spacer { flex: 1 1 12px; }
+      .index-meta { color: var(--faint); font-size: 0.85rem; white-space: nowrap; }
+      .index-refresh { display: inline-flex; align-items: center; gap: 6px; }
+      .index-refresh svg { flex: none; }
+      .index-refresh:disabled { opacity: 0.55; cursor: not-allowed; }
+      .index-rows {
+        margin-top: 16px; border: 1px solid var(--line); border-radius: 13px;
+        overflow: hidden; overflow: clip;
+        background: rgba(255, 255, 255, 0.015);
+      }
+      .index-row {
+        display: flex; align-items: center; gap: 10px;
+        padding: 13px 16px; min-height: 3.5rem;
+      }
+      .index-row + .index-row { border-top: 1px solid var(--line); }
+      .index-name {
+        flex: 0 1 auto; min-width: 0;
+        font-weight: 750; font-size: 1.02rem;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .index-row .acc-spacer { flex: 1 1 12px; }
+      .index-note {
+        margin-top: 16px; padding: 18px 16px; text-align: center;
+        border: 1.5px dashed var(--line-strong); border-radius: 13px;
+        color: var(--muted); font-size: 0.92rem;
+        background: rgba(255, 255, 255, 0.018);
+      }
+      .index-note strong { display: block; color: var(--text); margin-bottom: 2px; }
+      .index-note .small-btn { margin-top: 12px; }
+      @media (max-width: 820px) {
+        .index-section { padding: 16px; }
+        .index-row { flex-wrap: wrap; row-gap: 8px; padding: 13px 14px; }
+        .index-name { white-space: normal; }
+      }
+
       /* ---------- 종목 검색 ---------- */
       .search-section {
         margin-top: 20px;
@@ -1044,6 +1090,8 @@
 
       <section class="search-section" id="stockSearch" aria-label="종목 검색"></section>
 
+      <section class="index-section" id="indexPerf" aria-label="지수 수익률"></section>
+
       <div class="results" id="results"></div>
     </main>
 
@@ -1132,6 +1180,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         var dupWarnEl = document.getElementById('dupWarn');
         var noticeBoxEl = document.getElementById('noticeBox');
         var searchEl = document.getElementById('stockSearch');
+        var indexEl = document.getElementById('indexPerf');
         var resultsEl = document.getElementById('results');
         var authBoxEl = document.getElementById('authBox');
         var scriptDownloadEl = document.getElementById('scriptDownload');
@@ -2666,6 +2715,146 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           return value > 0 ? 'pvalue pos' : 'pvalue neg';
         }
 
+        // ---------- 지수 수익률 ----------
+        // 파일 업로드와 무관하게 페이지가 열리면 TradingView 스캐너에서
+        // 네 지수의 기간별 수익률(Perf.1M/3M/6M/Y, % 단위)을 조회해
+        // 산업 헤더와 같은 형식(Perf Month → Quart → Half → Year)으로
+        // 보여 줍니다. 조회에 실패해도 이 섹션 안에서만 안내하고
+        // 나머지 기능은 그대로 동작합니다.
+        var INDEX_DEFS = [
+          { ticker: 'SP:SPX', name: 'S&P 500' },
+          { ticker: 'NASDAQ:NDX', name: 'NASDAQ 100' },
+          { ticker: 'DJ:DJI', name: 'DOW 30' },
+          { ticker: 'TVC:RUT', name: 'RUSSELL 2000' }
+        ];
+        var indexState = { status: 'loading', values: null, fetchedAt: null };
+        var indexRequestSeq = 0;
+
+        function renderIndex() {
+          indexEl.innerHTML = '';
+          var head = el('div', 'index-head');
+          head.appendChild(el('h2', null, '지수 수익률'));
+          head.appendChild(el('span', 'acc-spacer'));
+          if (indexState.fetchedAt) {
+            head.appendChild(el('span', 'index-meta',
+              formatDateTime(indexState.fetchedAt) + ' 조회'));
+          } else if (indexState.status === 'loading') {
+            head.appendChild(el('span', 'index-meta', '불러오는 중…'));
+          }
+          var refreshBtn = el('button', 'small-btn index-refresh');
+          refreshBtn.type = 'button';
+          refreshBtn.disabled = indexState.status === 'loading';
+          refreshBtn.appendChild(iconSpan(ICONS.change));
+          refreshBtn.appendChild(el('span', null, '새로고침'));
+          refreshBtn.addEventListener('click', fetchIndexPerf);
+          head.appendChild(refreshBtn);
+          indexEl.appendChild(head);
+
+          if (indexState.values) {
+            var rows = el('div', 'index-rows');
+            INDEX_DEFS.forEach(function (def) {
+              var item = indexState.values[def.ticker] || {};
+              var row = el('div', 'index-row');
+              var nameEl = el('span', 'index-name', def.name);
+              nameEl.title = def.name;
+              row.appendChild(nameEl);
+              row.appendChild(el('span', 'acc-spacer'));
+              var perfGroup = el('span', 'perf-group has-year');
+              PERF_COLUMNS.forEach(function (p) {
+                var perf = el('span', 'perf' + (p.key === 'half' ? ' half' : ''));
+                perf.appendChild(el('span', 'plabel', p.label));
+                perf.appendChild(el('span',
+                  perfClass(item[p.key]), formatPerf(item[p.key])));
+                perfGroup.appendChild(perf);
+              });
+              row.appendChild(perfGroup);
+              rows.appendChild(row);
+            });
+            indexEl.appendChild(rows);
+          }
+
+          if (indexState.status === 'error') {
+            var note = el('div', 'index-note');
+            note.appendChild(el('strong', null, '지수 수익률을 불러오지 못했습니다.'));
+            note.appendChild(document.createTextNode(
+              '네트워크 연결을 확인한 뒤 다시 시도해 주세요.' +
+              (indexState.values ? ' 위 값은 마지막으로 조회한 값입니다.' : '')));
+            var retryBtn = el('button', 'small-btn', '다시 시도');
+            retryBtn.type = 'button';
+            retryBtn.addEventListener('click', fetchIndexPerf);
+            note.appendChild(document.createElement('br'));
+            note.appendChild(retryBtn);
+            indexEl.appendChild(note);
+          } else if (!indexState.values) {
+            var loading = el('div', 'index-note');
+            loading.appendChild(el('strong', null, '지수 수익률을 불러오는 중입니다.'));
+            loading.appendChild(document.createTextNode(
+              'S&P 500 · NASDAQ 100 · DOW 30 · RUSSELL 2000'));
+            indexEl.appendChild(loading);
+          }
+        }
+
+        function fetchIndexPerf() {
+          var seq = ++indexRequestSeq;
+          indexState.status = 'loading';
+          renderIndex();
+          var controller = null;
+          var timer = null;
+          if (typeof AbortController !== 'undefined') {
+            controller = new AbortController();
+            timer = setTimeout(function () { controller.abort(); }, 15000);
+          }
+          // Content-Type을 text/plain으로 보내면 CORS 사전 요청 없이
+          // 브라우저에서 바로 조회할 수 있습니다(본문은 JSON 그대로).
+          fetch('https://scanner.tradingview.com/global/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({
+              symbols: {
+                tickers: INDEX_DEFS.map(function (d) { return d.ticker; }),
+                query: { types: [] }
+              },
+              columns: ['name', 'close', 'Perf.1M', 'Perf.3M', 'Perf.6M', 'Perf.Y'],
+              range: [0, INDEX_DEFS.length]
+            }),
+            signal: controller ? controller.signal : undefined
+          }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          }).then(function (json) {
+            if (seq !== indexRequestSeq) return;
+            var byTicker = {};
+            (json && json.data ? json.data : []).forEach(function (row) {
+              if (row && row.s && Array.isArray(row.d)) byTicker[row.s] = row.d;
+            });
+            var values = {};
+            var found = 0;
+            INDEX_DEFS.forEach(function (def) {
+              var d = byTicker[def.ticker];
+              if (!d) return;
+              found++;
+              function num(v) {
+                return (typeof v === 'number' && isFinite(v)) ? v : null;
+              }
+              values[def.ticker] = {
+                month: num(d[2]), quart: num(d[3]),
+                half: num(d[4]), year: num(d[5])
+              };
+            });
+            if (!found) throw new Error('no index data');
+            indexState.values = values;
+            indexState.fetchedAt = Date.now();
+            indexState.status = 'ready';
+            renderIndex();
+          }).catch(function () {
+            if (seq !== indexRequestSeq) return;
+            indexState.status = 'error';
+            renderIndex();
+          }).then(function () {
+            if (timer) clearTimeout(timer);
+          });
+        }
+
         // 분류별 펼침 상태. 처음에는 전부 닫힌 상태로 시작하고,
         // 파일 재업로드·롱/숏 토글 전환 시에도 닫힌 상태가 기본입니다.
         var expandedByList = {};
@@ -4156,6 +4345,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
         renderAuth();
         render();
+        fetchIndexPerf();
         initFirebase();
       })();
     </script>
