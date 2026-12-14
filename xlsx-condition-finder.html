@@ -546,12 +546,6 @@
       .acc-item.open .acc-head:hover {
         background: linear-gradient(180deg, #223341, #1d2c39);
       }
-      /* 화살표 옆 "접기" 글자는 펼친 상태에서만 보입니다. */
-      .collapse-label {
-        display: none; flex: none; color: var(--muted);
-        font-size: 0.82rem; font-weight: 700; white-space: nowrap;
-      }
-      .acc-item.open .collapse-label { display: inline; }
       .acc-main {
         display: flex; align-items: center; gap: 14px;
         flex: 0 1 auto; min-width: 0; padding: 0;
@@ -676,27 +670,82 @@
       .meta-value.neg { color: #ff8a94; }
       .meta-value.zero, .meta-value.muted { color: var(--muted); font-weight: 500; }
       .meta-sep { color: var(--line-strong); }
-      /* 종목 복사: 카드 목록 맨 아래 */
-      .stock-copy-row {
-        display: flex; justify-content: flex-end; margin-top: 12px;
+      /* 펼친 산업 패널 맨 아래 액션 줄. 접기 바(둥근 바 안에 산업명 +
+         접기 버튼)는 원래 디자인·가운데 위치 그대로 두고, 세로 위치만
+         종목 복사하기 버튼과 같은 줄로 옮겼습니다. 1fr auto 1fr 그리드라
+         복사 버튼이 오른쪽 원래 자리에 있어도 바는 패널 정중앙에 옵니다.
+         복사 버튼이 없으면(종목 0개 등) 바만 가운데에 그대로 있습니다.
+         줄 자체가 하단 sticky라 스크롤 중 함께 따라옵니다. */
+      .acc-panel-actions {
+        position: sticky; z-index: 25;
+        bottom: calc(12px + max(env(safe-area-inset-bottom, 0px),
+          var(--bottom-padding, 0px)));
+        display: grid; grid-template-columns: 1fr auto 1fr;
+        align-items: center; gap: 10px; margin-top: 12px;
       }
+      .acc-panel-actions .stock-copy-btn {
+        grid-column: 3; justify-self: end;
+      }
+      /* 접기 바: 그라데이션 없는 버전. 단색 배경에 그림자 없는
+         플랫 스타일입니다. 하단에 붙어 카드 위를 지나가므로
+         배경은 비치지 않게 둡니다. */
+      .panel-close-bar {
+        grid-column: 2; justify-self: center;
+        display: inline-flex; align-items: center; gap: 10px;
+        min-height: 42px; max-width: 100%;
+        padding: 5px 5px 5px 16px; border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: #1e2c38;
+        box-shadow: none;
+      }
+      .panel-close-name {
+        min-width: 0; max-width: 260px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 0.92rem; font-weight: 700; color: var(--text);
+      }
+      .panel-close-btn {
+        flex: none; display: inline-flex; align-items: center;
+        justify-content: center; gap: 5px;
+        min-height: 2rem; padding: 4px 13px; border-radius: 999px;
+        border: 1px solid rgba(0, 161, 130, 0.55);
+        background: #193c42; color: #c9f2e7;
+        box-shadow: none;
+        font-size: 0.9rem; font-weight: 750;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .panel-close-btn:hover {
+        border-color: var(--teal-bright);
+        background: #16484a;
+      }
+      .panel-close-btn svg { flex: none; }
+      /* 종목 복사하기 버튼은 플랫(단색·그림자 없음) 그대로, 오른쪽
+         원래 자리에서 접기 바와 같은 줄 높이에 맞춰 둡니다. */
       .stock-copy-btn {
-        display: inline-flex; align-items: center; gap: 7px;
-        min-height: 2.5rem; padding: 8px 16px; border-radius: 10px;
-        border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.04);
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        min-height: 42px; padding: 8px 16px; border-radius: 10px;
+        border: 1px solid var(--line-strong); background: #1c2935;
         color: var(--text); font-size: 0.92rem; font-weight: 700;
+        box-shadow: none; white-space: nowrap;
         transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
       }
-      .stock-copy-btn:hover { border-color: var(--teal); background: var(--teal-soft); }
+      .stock-copy-btn:hover { border-color: var(--teal); background: #183a40; }
       .stock-copy-btn.copied {
-        border-color: rgba(0, 161, 130, 0.6); background: var(--teal-soft); color: #8fe3cf;
+        border-color: rgba(0, 161, 130, 0.6); background: #143c34; color: #8fe3cf;
       }
       .stock-copy-btn.failed {
-        border-color: rgba(242, 54, 69, 0.55); background: var(--red-soft); color: #ffb3ba;
+        border-color: rgba(242, 54, 69, 0.55); background: #3a232b; color: #ffb3ba;
       }
-      @media (prefers-reduced-motion: reduce) { .stock-copy-btn { transition: none; } }
+      @media (max-width: 980px) {
+        .panel-close-name { max-width: 150px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stock-copy-btn, .panel-close-btn { transition: none; }
+      }
       .rs-error { margin-top: 0; }
       .stock-empty {
+        /* 종목이 있을 때 메타 줄이 만드는 위쪽 14px 간격을
+           빈 상태 카드에서도 똑같이 둡니다. */
+        margin-top: 14px;
         border: 1.5px dashed var(--line-strong); border-radius: 11px;
         padding: 18px 16px; text-align: center; color: var(--muted);
         background: rgba(255, 255, 255, 0.018); font-size: 0.92rem;
@@ -892,8 +941,17 @@
         .stock-list { gap: 8px; }
         .stock-item { padding: 12px 14px; }
         .stock-ticker { font-size: 1rem; }
-        .stock-copy-row { justify-content: stretch; }
-        .stock-copy-btn { flex: 1; justify-content: center; }
+        /* 좁은 화면에서는 가운데 접기 바와 오른쪽 복사 버튼이
+           겹치지 않게 두 줄로 쌓습니다. 바는 가운데 그대로,
+           복사 버튼은 그 아래 전체 너비입니다. */
+        .acc-panel-actions.with-copy {
+          grid-template-columns: 1fr; justify-items: center; row-gap: 8px;
+        }
+        .acc-panel-actions.with-copy .panel-close-bar { grid-column: 1; }
+        .acc-panel-actions.with-copy .stock-copy-btn {
+          grid-column: 1; justify-self: stretch; width: 100%;
+        }
+        .panel-close-name { max-width: 46vw; }
         .perf-group {
           order: 3; width: 100%; padding-left: 66px;
           justify-content: space-between; gap: 10px;
@@ -912,7 +970,7 @@
            펼친 상태에서는 여백을 줄이고 수익률을 한 줄로 눕힙니다.
            종목 수는 패널 머리에 같은 내용이 있어 헤더에서만 숨깁니다. */
         .acc-item.open .acc-head { padding: 10px 14px; row-gap: 5px; gap: 8px; }
-        /* 이름 영역이 남은 폭만 차지하게 해서 복사·접기·화살표가
+        /* 이름 영역이 남은 폭만 차지하게 해서 복사·화살표가
            다음 줄로 밀려나지 않게 합니다. */
         .acc-item.open .acc-main { flex: 1 1 0; min-height: 2.25rem; }
         /* 붙어 있는 헤더 높이가 일정하게 유지되도록 긴 이름은 한 줄로 줄입니다.
@@ -1090,6 +1148,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           trash: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>',
           alert: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
           chevron: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+          chevronUp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
           copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
           check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
           search: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
@@ -2676,6 +2735,35 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           return btn;
         }
 
+        // 펼친 패널 하단의 접기 바: 둥근 바 안에 산업명과 접기 버튼.
+        // 그라데이션 없는 단색 플랫 스타일(.panel-close-bar)을 씁니다.
+        function buildPanelCloseBar(panelName, onClose) {
+          var bar = el('div', 'panel-close-bar');
+          var name = el('span', 'panel-close-name', panelName);
+          name.title = panelName;
+          bar.appendChild(name);
+          var btn = el('button', 'panel-close-btn');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', panelName + ' 접기');
+          btn.appendChild(iconSpan(ICONS.chevronUp));
+          btn.appendChild(el('span', null, '접기'));
+          btn.addEventListener('click', function () { onClose(); });
+          bar.appendChild(btn);
+          return bar;
+        }
+
+        // 패널 맨 아래 액션 줄. 접기 바는 가운데 위치 그대로,
+        // 세로 위치만 종목 복사하기 버튼(오른쪽 원래 자리)과 같은
+        // 줄로 옮겼습니다. 복사 버튼이 없으면 바만 가운데에 둡니다.
+        // 줄 자체가 하단 sticky라 함께 따라옵니다.
+        function buildPanelActions(panelName, onClose, copyBtn) {
+          var row = el('div', 'acc-panel-actions ' +
+            (copyBtn ? 'with-copy' : 'close-only'));
+          row.appendChild(buildPanelCloseBar(panelName, onClose));
+          if (copyBtn) row.appendChild(copyBtn);
+          return row;
+        }
+
         // 종목 카드 하나: 첫 줄 RS_Rating 숫자(색만 다름) + 티커 + 종목명,
         // 둘째 줄은 흐르는 메타 텍스트. 산업 패널과 종목 검색이 함께 씁니다.
         // ratingClass는 'long'(틸) | 'short'(빨강) | 'neutral'(중립색),
@@ -2744,7 +2832,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // 티커 + 종목명 / 흐르는 메타 텍스트.
         // other가 있으면 OTHER 99 / OTHER 1 패널로, 산업이 섞여 있어
         // 둘째 줄 맨 앞에 Industry를 함께 표시합니다.
-        function buildStockPanel(def, item, rs, other) {
+        // onClose는 패널 하단 접기 바용입니다. 바는 가운데 그대로,
+        // 종목이 있어 복사 버튼이 생기면 그 버튼과 같은 줄 높이에
+        // 두고, 없으면 바만 가운데에 둡니다.
+        function buildStockPanel(def, item, rs, other, onClose) {
           var panel = el('div', 'acc-panel');
           var panelName = other ? other.name : item.name;
           var sortText = def.side === 'long'
@@ -2758,6 +2849,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
               : '첫 번째 칸에 RS 랭킹 파일을 올리면 이 산업의 종목이 ' +
                 sortText + '으로 여기에 표시됩니다.'));
             panel.appendChild(emptyNoRs);
+            panel.appendChild(buildPanelActions(panelName, onClose, null));
             return panel;
           }
           if (!rs || rs.error) {
@@ -2766,6 +2858,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             emptyErr.appendChild(document.createTextNode(
               rs && rs.error ? rs.error : 'RS 랭킹 파일을 다시 확인해 주세요.'));
             panel.appendChild(emptyErr);
+            panel.appendChild(buildPanelActions(panelName, onClose, null));
             return panel;
           }
           var range = RS_RATING_RANGE[def.side];
@@ -2780,6 +2873,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 'RS 랭킹 파일에 RS_Rating이 정확히 ' + other.rating +
                 '인 종목이 없습니다.'));
               panel.appendChild(emptyOther);
+              panel.appendChild(buildPanelActions(panelName, onClose, null));
               return panel;
             }
           } else {
@@ -2792,6 +2886,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 'RS 랭킹 파일의 Industry 값과 산업 이름 표기가 다를 수 있습니다. ' +
                 '‘' + item.name + '’와 같은 산업인지 확인해 주세요.'));
               panel.appendChild(emptyNone);
+              panel.appendChild(buildPanelActions(panelName, onClose, null));
               return panel;
             }
             if (stocks.length === 0) {
@@ -2803,6 +2898,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 '개 있지만, RS_Rating이 ' + range.min + '~' + range.max +
                 '인 종목은 없습니다.'));
               panel.appendChild(emptyFiltered);
+              panel.appendChild(buildPanelActions(panelName, onClose, null));
               return panel;
             }
           }
@@ -2823,9 +2919,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           });
           wrap.appendChild(list);
           panel.appendChild(wrap);
-          var copyRow = el('div', 'stock-copy-row');
-          copyRow.appendChild(buildTickerCopyButton(stocks, panelName));
-          panel.appendChild(copyRow);
+          panel.appendChild(buildPanelActions(panelName, onClose,
+            buildTickerCopyButton(stocks, panelName)));
           return panel;
         }
 
@@ -2867,9 +2962,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             accHead.appendChild(el('span', 'other-desc', config.otherDesc));
           }
 
-          var collapseLabel = el('span', 'collapse-label', '접기');
-          collapseLabel.setAttribute('aria-hidden', 'true');
-          accHead.appendChild(collapseLabel);
           var chevron = el('span', 'chevron');
           chevron.innerHTML = ICONS.chevron;
           chevron.setAttribute('aria-hidden', 'true');
@@ -2881,7 +2973,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             if (open) {
               stored.open[config.key] = true;
               if (!panel) {
-                panel = buildStockPanel(def, config.panelItem, rs, config.other);
+                panel = buildStockPanel(def, config.panelItem, rs,
+                  config.other, closeFromPanel);
                 accItem.appendChild(panel);
               }
               panel.hidden = false;
@@ -2892,22 +2985,36 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             accItem.classList.toggle('open', open);
             accMain.setAttribute('aria-expanded', open ? 'true' : 'false');
           }
+          // 패널 하단 접기 버튼으로 접습니다. 긴 목록 중간에서 접으면
+          // 헤더가 화면 위로 사라져 버리므로, 접은 뒤 헤더가 화면
+          // 밖에 있으면 헤더가 맨 위에 오도록 스크롤을 보정합니다.
+          // 헤더가 이미 보이는 짧은 목록이면 위치는 그대로입니다.
+          function closeFromPanel() {
+            setOpen(false);
+            var headTopAfter = accHead.getBoundingClientRect().top;
+            if (headTopAfter < -0.5) {
+              window.scrollBy(0, headTopAfter);
+            }
+            accMain.focus({ preventScroll: true });
+          }
           accControllers.push({ setOpen: setOpen });
+
+          // 헤더 클릭으로 펼치고 접습니다. 펼칠 때는 스크롤을
+          // 움직이지 않습니다. 접을 때는, 긴 목록을 내려보다 상단에
+          // 붙어 있던(sticky) 헤더로 접은 경우에만 보정합니다:
+          // 접으면 헤더의 원래 자리가 화면 위로 사라져 버리므로,
+          // 헤더가 화면 맨 위에 오도록 스크롤을 되돌립니다.
+          // 헤더가 원래 자리에서 보이는 상태로 접으면 위치는 그대로입니다.
           accHead.addEventListener('click', function () {
             if (!stored.open[config.key]) {
               setOpen(true);
               return;
             }
-            // 헤더가 상단에 붙어 있는 상태에서 접으면 패널이 사라진 만큼
-            // 화면이 아래쪽 산업으로 튀어 버립니다. 접은 뒤 헤더의 실제
-            // 위치를 재서, 헤더가 상단 근처에 보이도록 스크롤을 맞춥니다.
-            // 헤더가 제자리에서 보이는 상태였다면 위치가 그대로라
-            // 스크롤을 건드리지 않습니다.
             var headTopBefore = accHead.getBoundingClientRect().top;
             setOpen(false);
-            if (headTopBefore <= 1) {
-              var headTopAfter = accHead.getBoundingClientRect().top;
-              if (headTopAfter !== 0) window.scrollBy(0, headTopAfter);
+            var headTopAfter = accHead.getBoundingClientRect().top;
+            if (headTopBefore <= 0.5 && headTopAfter < -0.5) {
+              window.scrollBy(0, headTopAfter);
             }
           });
           if (stored.open[config.key]) setOpen(true);
