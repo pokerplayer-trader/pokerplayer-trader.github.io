@@ -657,6 +657,7 @@
       }
       .rs-rating.long { color: var(--teal-bright); }
       .rs-rating.short { color: #ff6b78; }
+      .rs-rating.neutral { color: var(--muted); }
       .stock-ticker {
         font-size: 1.05rem; font-weight: 800; letter-spacing: 0.01em;
         color: var(--text); overflow-wrap: anywhere;
@@ -715,6 +716,151 @@
         .chevron, .small-btn { transition: none; }
       }
 
+      /* ---------- 종목 검색 ---------- */
+      .search-section {
+        margin-top: 20px;
+        background: linear-gradient(180deg, var(--card-2), var(--card));
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px;
+      }
+      .search-head {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .search-head h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+      .search-desc { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+      .search-form {
+        display: flex; gap: 10px; margin-top: 16px; align-items: stretch;
+      }
+      .search-box { position: relative; flex: 1 1 auto; min-width: 0; }
+      .search-icon {
+        position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+        display: inline-flex; color: var(--faint); pointer-events: none;
+      }
+      .search-input {
+        width: 100%; min-height: 3rem; padding: 10px 44px 10px 44px;
+        border-radius: 11px; border: 1px solid var(--line-strong);
+        background: #101820; color: var(--text); font-size: 1rem;
+      }
+      .search-input::placeholder { color: var(--faint); }
+      .search-input:focus-visible {
+        outline: 2px solid var(--teal-bright); outline-offset: 1px;
+        border-color: var(--teal);
+      }
+      .search-input:disabled { opacity: 0.6; cursor: not-allowed; }
+      .search-clear {
+        position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        width: 2.25rem; height: 2.25rem; min-height: 2.25rem;
+        display: grid; place-items: center; border-radius: 8px;
+        border: 0; background: none; color: var(--muted);
+      }
+      .search-clear:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+      .search-submit {
+        flex: none; min-height: 3rem; padding: 10px 22px; border-radius: 11px;
+        border: 1px solid rgba(0, 161, 130, 0.55); background: var(--teal-soft);
+        color: #c9f2e7; font-weight: 750; font-size: 0.98rem;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .search-submit:hover:not(:disabled) {
+        border-color: var(--teal-bright); background: rgba(0, 161, 130, 0.22);
+      }
+      @media (prefers-reduced-motion: reduce) { .search-submit { transition: none; } }
+      .search-dropdown {
+        position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40;
+        border: 1px solid var(--line-strong); border-radius: 12px;
+        background: #1b2833; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+        max-height: 348px; overflow-y: auto; padding: 6px;
+      }
+      .search-option {
+        display: flex; align-items: baseline; gap: 10px;
+        padding: 9px 12px; border-radius: 9px; cursor: pointer; min-width: 0;
+      }
+      .search-option.highlighted { background: var(--teal-soft); }
+      .search-option .opt-rating {
+        flex: none; min-width: 2ch; font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .search-option .opt-rating.long { color: var(--teal-bright); }
+      .search-option .opt-rating.short { color: #ff6b78; }
+      .search-option .opt-rating.neutral { color: var(--muted); }
+      .search-option .opt-ticker {
+        flex: none; font-weight: 800; color: var(--text);
+      }
+      .search-option .opt-name {
+        flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 0.9rem;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .search-option .opt-industry {
+        flex: none; max-width: 38%; color: var(--faint); font-size: 0.84rem;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .search-more {
+        padding: 12px; color: var(--muted); font-size: 0.92rem; text-align: center;
+      }
+      .search-more {
+        padding: 8px 12px 6px; color: var(--faint); font-size: 0.84rem;
+        border-top: 1px solid var(--line); margin-top: 4px;
+      }
+      .search-note { margin-top: 12px; color: var(--muted); font-size: 0.92rem; }
+      .search-result {
+        margin-top: 18px; display: flex; flex-direction: column; gap: 16px;
+      }
+      .search-block-label {
+        font-size: 0.85rem; font-weight: 750; color: var(--muted);
+        letter-spacing: 0.02em; margin-bottom: 8px;
+      }
+      .industry-card {
+        padding: 14px 16px;
+        border: 1px solid var(--line); border-radius: 12px;
+        background: rgba(255, 255, 255, 0.028);
+      }
+      .industry-head {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        min-width: 0;
+      }
+      .industry-name {
+        font-weight: 800; font-size: 1.05rem; min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .industry-head .acc-spacer { flex: 1 1 12px; }
+      .industry-badges {
+        display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+      }
+      .class-badge {
+        font-size: 0.82rem; font-weight: 750; padding: 4px 11px;
+        border-radius: 999px; white-space: nowrap;
+        border: 1px solid var(--line-strong); color: var(--muted);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .class-badge.long {
+        color: #8fe3cf; border-color: rgba(0, 161, 130, 0.55);
+        background: var(--teal-soft);
+      }
+      .class-badge.short {
+        color: #ffb3ba; border-color: rgba(242, 54, 69, 0.55);
+        background: var(--red-soft);
+      }
+      .industry-meta {
+        margin-top: 10px; color: var(--muted); font-size: 0.9rem;
+        line-height: 1.65; overflow-wrap: anywhere;
+      }
+      .industry-meta strong { color: #c9d6df; font-weight: 700; }
+      @media (max-width: 820px) {
+        .search-section { padding: 16px; }
+        .search-submit { padding: 10px 16px; }
+        .search-option .opt-industry { display: none; }
+        .industry-head .perf-group {
+          order: 3; width: 100%; padding-left: 0;
+          justify-content: space-between; gap: 10px;
+        }
+        .industry-head .perf { text-align: left; min-width: 0; }
+        /* Perf Year까지 네 열이면 좁은 화면에서 넘치지 않게
+           간격을 줄이고, 그래도 모자라면 다음 줄로 넘깁니다. */
+        .industry-head .perf-group.has-year {
+          flex-wrap: wrap; justify-content: flex-start; gap: 6px 14px;
+        }
+        .industry-head .perf-group.has-year .perf { flex: 1 1 64px; }
+      }
+
       [hidden] { display: none !important; }
       .visually-hidden {
         position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -753,6 +899,13 @@
           justify-content: space-between; gap: 10px;
         }
         .perf { text-align: left; min-width: 0; }
+        /* Perf Year까지 네 열이면 이름 아래 들여쓰기를 풀어
+           한 줄에 들어가게 하고, 그래도 모자라면 다음 줄로 넘깁니다. */
+        .perf-group.has-year {
+          padding-left: 0; flex-wrap: wrap;
+          justify-content: flex-start; gap: 6px 14px;
+        }
+        .perf-group.has-year .perf { flex: 1 1 64px; }
         .other-desc { order: 3; width: 100%; padding-left: 66px; }
         .acc-panel { padding: 0 14px 14px; }
         /* 상단에 붙어 따라오는 헤더가 화면을 너무 가리지 않게,
@@ -771,6 +924,9 @@
         .acc-item.open .perf .plabel { display: inline; margin-right: 5px; }
         .acc-item.open .perf .pvalue { display: inline; font-size: 0.92rem; }
         .acc-item.open .perf.half .pvalue { font-size: 0.98rem; }
+        /* 펼친 헤더에서 라벨+값이 한 줄로 눕는 네 열은
+           한 줄에 두 개씩 들어가게 너비를 잡습니다. */
+        .acc-item.open .perf-group.has-year .perf { flex: 1 1 132px; }
       }
     </style>
   </head>
@@ -827,6 +983,8 @@
         </div>
         <div class="notice-box" id="noticeBox" hidden aria-live="polite"></div>
       </section>
+
+      <section class="search-section" id="stockSearch" aria-label="종목 검색"></section>
 
       <div class="results" id="results"></div>
     </main>
@@ -915,6 +1073,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         var progressFillEl = document.getElementById('progressFill');
         var dupWarnEl = document.getElementById('dupWarn');
         var noticeBoxEl = document.getElementById('noticeBox');
+        var searchEl = document.getElementById('stockSearch');
         var resultsEl = document.getElementById('results');
         var authBoxEl = document.getElementById('authBox');
         var scriptDownloadEl = document.getElementById('scriptDownload');
@@ -932,7 +1091,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           alert: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
           chevron: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
           copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-          check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+          check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+          search: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+          clear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
         };
 
         function el(tag, className, text) {
@@ -1770,12 +1931,29 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // 추가하면 같은 형태의 섹션이 그대로 렌더링되도록 만들었습니다.
         // compute(data, def)는 null(파일 없음) | { error } | { items, ... }를 반환합니다.
 
-        // 표시 순서: Perf Month → Perf Quart → Perf Half
+        // 표시 순서: Perf Month → Perf Quart → Perf Half → Perf Year
+        // Perf Year(1년)는 표시 전용 선택 열입니다. 분류 조건·순위 계산은
+        // 기존처럼 Month/Quart/Half만 쓰고, 파일에 1년 열이 없으면
+        // 오류 없이 기존처럼 3개만 표시합니다.
         var PERF_COLUMNS = [
           { key: 'month', label: 'Perf Month', aliases: ['perfmonth', 'performancemonth'] },
           { key: 'quart', label: 'Perf Quart', aliases: ['perfquart', 'perfquarter', 'performancequart', 'performancequarter'] },
-          { key: 'half', label: 'Perf Half', aliases: ['perfhalf', 'performancehalf'] }
+          { key: 'half', label: 'Perf Half', aliases: ['perfhalf', 'performancehalf'] },
+          { key: 'year', label: 'Perf Year', optional: true,
+            aliases: ['perfyear', 'performanceyear', 'perf1y', 'performance1y',
+              'perf12m', 'perf12month', 'perf12months', 'perf1year',
+              '1y', '1year', '12m', 'year'] }
         ];
+        var PERF_REQUIRED_COUNT = PERF_COLUMNS.filter(function (p) {
+          return !p.optional;
+        }).length;
+        // 산업 항목에 실제로 보여 줄 Perf 열. 1년 열이 있던 파일에서만
+        // Perf Year를 네 번째로 붙입니다(값이 빈 산업은 —로 표시).
+        function visiblePerfColumns(item) {
+          return PERF_COLUMNS.filter(function (p) {
+            return !p.optional || !!(item && item.hasYear);
+          });
+        }
         var NAME_ALIASES = ['name', 'industry', 'industryname', '산업', '업종', '산업명', '업종명'];
         var HEADER_SCAN_ROWS = 25;
 
@@ -1804,8 +1982,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
               }
               if (nameCol < 0 && NAME_ALIASES.indexOf(h) >= 0) nameCol = c;
             }
-            var found = PERF_COLUMNS.filter(function (p) { return cols[p.key] != null; }).length;
-            if (found === PERF_COLUMNS.length) {
+            // 필수 열(Month/Quart/Half)만 셉니다. 선택 열인 Perf Year는
+            // 같은 머리글 행에 있으면 cols에 함께 잡히지만, 없어도
+            // 머리글 행으로 인정합니다.
+            var found = PERF_COLUMNS.filter(function (p) {
+              return !p.optional && cols[p.key] != null;
+            }).length;
+            if (found === PERF_REQUIRED_COUNT) {
               return { row: r, cols: cols, nameCol: nameCol, found: found };
             }
             if (!best || found > best.found) {
@@ -1886,7 +2069,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           for (var oi = 0; oi < order.length; oi++) {
             var candidate = data.sheets[order[oi]];
             var header = findHeaderRow(candidate);
-            if (header && header.found === PERF_COLUMNS.length) {
+            if (header && header.found === PERF_REQUIRED_COUNT) {
               chosen = { sheet: candidate, sheetIndex: order[oi], header: header };
               break;
             }
@@ -1896,7 +2079,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           }
           if (!chosen) {
             var missing = PERF_COLUMNS.filter(function (p) {
-              return !bestPartial || bestPartial.header.cols[p.key] == null;
+              return !p.optional &&
+                (!bestPartial || bestPartial.header.cols[p.key] == null);
             }).map(function (p) { return p.label; });
             return {
               error: '산업 랭킹 파일에서 필요한 열을 찾지 못했습니다. ' +
@@ -1913,9 +2097,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             var row = sheet.rows[r] || [];
             var name = row[nameCol] == null ? '' : String(row[nameCol]).trim();
             if (!name) continue;
-            var item = { name: name, order: industries.length };
+            var item = {
+              name: name, order: industries.length,
+              hasYear: head.cols.year != null
+            };
             PERF_COLUMNS.forEach(function (p) {
               var c = head.cols[p.key];
+              if (c == null) { item[p.key] = null; return; }
               var pct = !!(sheet.percentCells && sheet.percentCells[r] &&
                 sheet.percentCells[r][c]);
               item[p.key] = parsePerfCell(row[c], pct);
@@ -1951,8 +2139,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             // "0개 종목 산업 제외" 시 다음 후보로 채우기 위해
             // 조건을 만족하는 산업 전체를 순위 순서대로 함께 넘깁니다.
             qualifying: qualifying,
+            // 종목 검색에서 소속 산업의 순위·Perf를 찾기 위한 전체 순위 목록
+            ranked: ranked,
             totalRanked: ranked.length,
             qualifyingCount: qualifying.length,
+            hasYear: head.cols.year != null,
             sheetName: sheet.name,
             sheetIndex: chosen.sheetIndex,
             headerRow: head.row + 1
@@ -2259,6 +2450,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           return {
             byIndustry: byIndustry,
             other: other,
+            // 종목 검색 대상: RS_Rating 범위 필터 없는 전체 종목
+            all: allStocks,
             columns: columns,
             total: total,
             sheetName: sheet.name,
@@ -2483,6 +2676,69 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           return btn;
         }
 
+        // 종목 카드 하나: 첫 줄 RS_Rating 숫자(색만 다름) + 티커 + 종목명,
+        // 둘째 줄은 흐르는 메타 텍스트. 산업 패널과 종목 검색이 함께 씁니다.
+        // ratingClass는 'long'(틸) | 'short'(빨강) | 'neutral'(중립색),
+        // showIndustry면 둘째 줄 맨 앞에 Industry를 함께 표시합니다.
+        function buildStockItem(stock, rs, ratingClass, showIndustry) {
+          var li = el('li', 'stock-item');
+
+          var line1 = el('div', 'stock-line1');
+          var ratingText = stock.rating == null ? '—'
+            : stock.rating % 1 === 0
+              ? String(stock.rating) : stock.rating.toFixed(1);
+          var ratingEl = el('span', 'rs-rating ' + ratingClass, ratingText);
+          ratingEl.title = stock.rating == null
+            ? 'RS_Rating 없음' : 'RS_Rating ' + ratingText;
+          ratingEl.setAttribute('aria-label', ratingEl.title);
+          line1.appendChild(ratingEl);
+          line1.appendChild(el('span', 'stock-ticker', stock.ticker));
+          if (stock.name && stock.name !== stock.ticker) {
+            line1.appendChild(el('span', 'stock-name', stock.name));
+          }
+          li.appendChild(line1);
+
+          var line2 = el('div', 'stock-line2');
+          var firstMeta = true;
+          if (showIndustry) {
+            // OTHER는 산업이 섞여 있어 어느 산업 종목인지 맨 앞에 표시합니다.
+            line2.appendChild(el('span', 'meta-label', 'Industry '));
+            var industryEl = el('span', 'meta-value muted',
+              stock.industry || '—');
+            industryEl.title = 'Industry: ' + (stock.industry || '—');
+            line2.appendChild(industryEl);
+            firstMeta = false;
+          }
+          rs.columns.forEach(function (col) {
+            var value = stock.row[col.index];
+            var numericValue = parseNumericValue(value);
+            // 퍼센트 서식 셀은 원본이 0.1234 꼴이라 ×100 해서 읽습니다.
+            if (numericValue != null && typeof value === 'number' &&
+                stock.percentRow && stock.percentRow[col.index] &&
+                (/^(rsscore|ret|dist)/.test(normalizeHeader(col.label)) ||
+                 /^short(pct)?float$/.test(normalizeHeader(col.label)) ||
+                 String(col.label).indexOf('%') >= 0)) {
+              numericValue = numericValue * 100;
+            }
+            var text = formatMetaValue(col.label, value, numericValue);
+            if (!text) return;
+            if (!firstMeta) {
+              line2.appendChild(el('span', 'meta-sep', ' · '));
+            }
+            firstMeta = false;
+            var shortLabel = metaLabel(col.label);
+            if (shortLabel) {
+              line2.appendChild(el('span', 'meta-label', shortLabel + ' '));
+            }
+            var valueEl = el('span',
+              metaValueClass(col.label, numericValue), text);
+            valueEl.title = col.label + ': ' + text;
+            line2.appendChild(valueEl);
+          });
+          if (!firstMeta) li.appendChild(line2);
+          return li;
+        }
+
         // 펼친 산업(또는 OTHER) 안쪽 종목 목록. 아코디언을 처음 펼칠 때만
         // 호출됩니다(지연 렌더링). 종목마다 두 줄: RS 숫자(색만 다름) +
         // 티커 + 종목명 / 흐르는 메타 텍스트.
@@ -2563,60 +2819,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           var list = el('ul', 'stock-list');
           list.setAttribute('aria-label', panelName + ' 종목 리스트');
           stocks.forEach(function (stock) {
-            var li = el('li', 'stock-item');
-
-            var line1 = el('div', 'stock-line1');
-            var ratingText = stock.rating % 1 === 0
-              ? String(stock.rating) : stock.rating.toFixed(1);
-            var ratingEl = el('span', 'rs-rating ' + def.side, ratingText);
-            ratingEl.title = 'RS_Rating ' + ratingText;
-            ratingEl.setAttribute('aria-label', 'RS_Rating ' + ratingText);
-            line1.appendChild(ratingEl);
-            line1.appendChild(el('span', 'stock-ticker', stock.ticker));
-            if (stock.name && stock.name !== stock.ticker) {
-              line1.appendChild(el('span', 'stock-name', stock.name));
-            }
-            li.appendChild(line1);
-
-            var line2 = el('div', 'stock-line2');
-            var firstMeta = true;
-            if (other) {
-              // OTHER는 산업이 섞여 있어 어느 산업 종목인지 맨 앞에 표시합니다.
-              line2.appendChild(el('span', 'meta-label', 'Industry '));
-              var industryEl = el('span', 'meta-value muted',
-                stock.industry || '—');
-              industryEl.title = 'Industry: ' + (stock.industry || '—');
-              line2.appendChild(industryEl);
-              firstMeta = false;
-            }
-            rs.columns.forEach(function (col) {
-              var value = stock.row[col.index];
-              var numericValue = parseNumericValue(value);
-              // 퍼센트 서식 셀은 원본이 0.1234 꼴이라 ×100 해서 읽습니다.
-              if (numericValue != null && typeof value === 'number' &&
-                  stock.percentRow && stock.percentRow[col.index] &&
-                  (/^(rsscore|ret|dist)/.test(normalizeHeader(col.label)) ||
-                   /^short(pct)?float$/.test(normalizeHeader(col.label)) ||
-                   String(col.label).indexOf('%') >= 0)) {
-                numericValue = numericValue * 100;
-              }
-              var text = formatMetaValue(col.label, value, numericValue);
-              if (!text) return;
-              if (!firstMeta) {
-                line2.appendChild(el('span', 'meta-sep', ' · '));
-              }
-              firstMeta = false;
-              var shortLabel = metaLabel(col.label);
-              if (shortLabel) {
-                line2.appendChild(el('span', 'meta-label', shortLabel + ' '));
-              }
-              var valueEl = el('span',
-                metaValueClass(col.label, numericValue), text);
-              valueEl.title = col.label + ': ' + text;
-              line2.appendChild(valueEl);
-            });
-            if (!firstMeta) li.appendChild(line2);
-            list.appendChild(li);
+            list.appendChild(buildStockItem(stock, rs, def.side, !!other));
           });
           wrap.appendChild(list);
           panel.appendChild(wrap);
@@ -2649,8 +2852,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
               config.stockCount.toLocaleString('ko-KR') + '종목'));
           }
           if (config.perfItem) {
-            var perfGroup = el('span', 'perf-group');
-            PERF_COLUMNS.forEach(function (p) {
+            var perfGroup = el('span',
+              'perf-group' + (config.perfItem.hasYear ? ' has-year' : ''));
+            visiblePerfColumns(config.perfItem).forEach(function (p) {
               var perf = el('span', 'perf' + (p.key === 'half' ? ' half' : ''));
               perf.appendChild(el('span', 'plabel', p.label));
               perf.appendChild(el('span',
@@ -2800,6 +3004,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             // 목록 구성이 바뀌므로 이 분류의 아코디언은 닫힌 상태로 시작합니다.
             delete expandedByList[def.id];
             renderResults();
+            // 검색 결과의 소속 분류 표시도 현재 리스트 기준으로 갱신합니다.
+            renderSearch();
             var restored = resultsEl.querySelector(
               '[data-exclude-empty="' + def.id + '"]');
             if (restored) restored.focus();
@@ -2938,6 +3144,583 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                   '개뿐이라 ' + displayItems.length + '개만 표시합니다.'));
           }
           return section;
+        }
+
+        // ---------- 종목 검색 ----------
+        // 현재 로드된 RS 랭킹 파일 전체 종목(RS_Rating 범위 필터 없음)에서
+        // 티커·종목명으로 찾고, 종목 데이터와 소속 산업 데이터를 함께 보여 줍니다.
+        // 파일을 교체·삭제하면(빈 슬롯에 새로 넣는 경우는 제외) 검색을 초기화합니다.
+        var searchState = {
+          query: '', selected: null, open: false, highlight: -1,
+          // highlightExplicit: 화살표 키로 직접 고른 후보인지 여부.
+          // 마우스 호버나 타이핑만으로는 Enter/검색이 후보를 임의로 고르지 않습니다.
+          highlightExplicit: false,
+          notFound: null, slotSig: [null, null]
+        };
+        var searchInputEl = null;
+        var searchDropdownEl = null;
+        var searchResultEl = null;
+        var searchClearEl = null;
+        var SEARCH_CANDIDATE_LIMIT = 12;
+
+        function slotSignature(data) {
+          return data
+            ? data.file.name + '|' + data.file.size + '|' +
+              data.file.lastModified + '|' + data.selectedSheet
+            : null;
+        }
+        function resetSearch() {
+          searchState.query = '';
+          searchState.selected = null;
+          searchState.open = false;
+          searchState.highlight = -1;
+          searchState.highlightExplicit = false;
+          searchState.notFound = null;
+        }
+        // RS_Rating 색: 90~99 틸, 1~10 빨강, 그 외 중립색
+        function ratingClassFor(rating) {
+          if (ratingInRange('long', rating)) return 'long';
+          if (ratingInRange('short', rating)) return 'short';
+          return 'neutral';
+        }
+        function exactTickerStock(rs, query) {
+          var q = query.trim().toLowerCase();
+          if (!q || !rs || rs.error || !rs.all) return null;
+          for (var i = 0; i < rs.all.length; i++) {
+            if (rs.all[i].ticker.toLowerCase() === q) return rs.all[i];
+          }
+          return null;
+        }
+        // 부분 일치 후보: 티커 정확 일치 → 티커 앞부분 → 종목명 앞부분 →
+        // 티커 포함 → 종목명 포함 순, 같은 순위 안에서는 티커 알파벳순.
+        function searchCandidates(rs, query) {
+          var q = query.trim().toLowerCase();
+          if (!q || !rs || rs.error || !rs.all) return [];
+          var scored = [];
+          rs.all.forEach(function (stock) {
+            var ticker = stock.ticker.toLowerCase();
+            var name = (stock.name || '').toLowerCase();
+            var score = -1;
+            if (ticker === q) score = 0;
+            else if (ticker.indexOf(q) === 0) score = 1;
+            else if (name && name.indexOf(q) === 0) score = 2;
+            else if (ticker.indexOf(q) >= 0) score = 3;
+            else if (name && name.indexOf(q) >= 0) score = 4;
+            if (score >= 0) scored.push({ stock: stock, score: score });
+          });
+          scored.sort(function (a, b) {
+            return (a.score - b.score) ||
+              a.stock.ticker.localeCompare(b.stock.ticker);
+          });
+          return scored.map(function (s) { return s.stock; });
+        }
+
+        // 분류 섹션에 실제로 표시되는 산업 목록("0개 종목 산업 제외" 반영).
+        // 검색 결과의 소속 분류 판정이 화면의 리스트와 어긋나지 않게 합니다.
+        function displayItemsFor(def, result, rs) {
+          var rsAvailable = !!(state.slots[0] && rs && !rs.error);
+          if (!(excludeEmptyByList[def.id] && rsAvailable) ||
+              !result || !result.qualifying) {
+            return (result && result.items) || [];
+          }
+          var display = [];
+          for (var i = 0; i < result.qualifying.length &&
+              display.length < def.limit; i++) {
+            var candidate = result.qualifying[i];
+            var stocks = stocksForIndustry(rs, def.side, candidate.name);
+            if (stocks && stocks.length > 0) display.push(candidate);
+          }
+          return display;
+        }
+
+        // 종목의 Industry와 매칭되는 산업 정보.
+        // status: no-file(산업 파일 없음) | error | not-found(매칭 실패) | found
+        function industryInfoForStock(stock, rs) {
+          var data = state.slots[1];
+          if (!data) return { status: 'no-file' };
+          var key = normalizeIndustryName(stock.industry);
+          var results = {};
+          var matched = null;
+          var longRank = null, shortRank = null, total = null;
+          CLASSIFICATIONS.forEach(function (def) {
+            var result = def.compute(data, def);
+            results[def.id] = result;
+            if (result && result.ranked) {
+              total = result.totalRanked;
+              for (var i = 0; i < result.ranked.length; i++) {
+                var item = result.ranked[i];
+                if (key && normalizeIndustryName(item.name) === key) {
+                  if (!matched) matched = item;
+                  if (def.side === 'long') longRank = item.rank;
+                  else shortRank = item.rank;
+                  break;
+                }
+              }
+            }
+          });
+          var first = results[CLASSIFICATIONS[0].id];
+          if (first && first.error) return { status: 'error', error: first.error };
+          if (!key || !matched) return { status: 'not-found', total: total };
+          var memberships = [];
+          var qualifyingOnly = [];
+          CLASSIFICATIONS.forEach(function (def) {
+            var result = results[def.id];
+            if (!result || !result.qualifying) return;
+            var inQualifying = result.qualifying.some(function (item) {
+              return normalizeIndustryName(item.name) === key;
+            });
+            if (!inQualifying) return;
+            var inDisplay = displayItemsFor(def, result, rs).some(function (item) {
+              return normalizeIndustryName(item.name) === key;
+            });
+            if (inDisplay) memberships.push(def);
+            else qualifyingOnly.push(def);
+          });
+          return {
+            status: 'found', item: matched,
+            longRank: longRank, shortRank: shortRank, total: total,
+            memberships: memberships, qualifyingOnly: qualifyingOnly
+          };
+        }
+
+        function buildSearchResult(stock, rs) {
+          var wrap = el('div', 'search-result');
+
+          var stockBlock = el('div');
+          stockBlock.appendChild(el('div', 'search-block-label', '종목 데이터'));
+          var list = el('ul', 'stock-list');
+          list.setAttribute('aria-label', stock.ticker + ' 종목 데이터');
+          list.appendChild(buildStockItem(
+            stock, rs, ratingClassFor(stock.rating), true));
+          stockBlock.appendChild(list);
+          wrap.appendChild(stockBlock);
+
+          var indBlock = el('div');
+          indBlock.appendChild(el('div', 'search-block-label', '소속 산업 데이터'));
+          var card = el('div', 'industry-card');
+          var info = industryInfoForStock(stock, rs);
+          var industryName = info.status === 'found'
+            ? info.item.name : (stock.industry || '');
+
+          var head = el('div', 'industry-head');
+          var nameEl = el('span', 'industry-name', industryName || '—');
+          if (industryName) nameEl.title = industryName;
+          head.appendChild(nameEl);
+          if (industryName) head.appendChild(buildCopyButton(industryName));
+          head.appendChild(el('span', 'acc-spacer'));
+          if (info.status === 'found') {
+            var perfGroup = el('span',
+              'perf-group' + (info.item.hasYear ? ' has-year' : ''));
+            visiblePerfColumns(info.item).forEach(function (p) {
+              var perf = el('span', 'perf' + (p.key === 'half' ? ' half' : ''));
+              perf.appendChild(el('span', 'plabel', p.label));
+              perf.appendChild(el('span',
+                perfClass(info.item[p.key]), formatPerf(info.item[p.key])));
+              perfGroup.appendChild(perf);
+            });
+            head.appendChild(perfGroup);
+          }
+          card.appendChild(head);
+
+          var badges = el('div', 'industry-badges');
+          if (info.status === 'found') {
+            if (info.memberships.length > 0) {
+              info.memberships.forEach(function (def) {
+                badges.appendChild(el('span',
+                  'class-badge ' + def.side, def.title));
+              });
+            } else {
+              badges.appendChild(el('span', 'class-badge', '분류 해당 없음'));
+            }
+          } else if (info.status === 'not-found') {
+            badges.appendChild(el('span', 'class-badge', '분류 해당 없음'));
+          }
+          if (stock.rating === 99) {
+            badges.appendChild(el('span', 'class-badge long', 'OTHER 99 포함'));
+          } else if (stock.rating === 1) {
+            badges.appendChild(el('span', 'class-badge short', 'OTHER 1 포함'));
+          } else {
+            badges.appendChild(el('span', 'class-badge', 'OTHER 99/1 해당 없음'));
+          }
+          card.appendChild(badges);
+
+          var meta = el('div', 'industry-meta');
+          if (info.status === 'found') {
+            meta.appendChild(document.createTextNode('Perf Half 순위 · 롱 기준 '));
+            meta.appendChild(el('strong', null, info.longRank + '위'));
+            meta.appendChild(document.createTextNode(
+              ' / 전체 ' + info.total.toLocaleString('ko-KR') + '개 산업 · 숏 기준 '));
+            meta.appendChild(el('strong', null, info.shortRank + '위'));
+            info.qualifyingOnly.forEach(function (def) {
+              meta.appendChild(document.createTextNode(
+                ' · ' + def.title + ' 조건은 만족하지만 현재 표시되는 ' +
+                '리스트에는 없습니다.'));
+            });
+          } else if (info.status === 'no-file') {
+            meta.textContent = '산업 랭킹 파일을 올리면 산업 수익률과 ' +
+              '순위, 롱·숏 메이저/마이너 분류를 함께 보여드립니다.';
+          } else if (info.status === 'error') {
+            meta.textContent = info.error;
+          } else if (!stock.industry) {
+            meta.textContent = 'RS 랭킹 파일에 이 종목의 Industry 값이 비어 있어 ' +
+              '소속 산업을 찾을 수 없습니다.';
+          } else {
+            meta.textContent = '산업 랭킹 파일에서 ‘' + stock.industry +
+              '’와 일치하는 산업을 찾지 못했습니다. ' +
+              '산업 이름 표기가 다른지 확인해 주세요.';
+          }
+          card.appendChild(meta);
+          indBlock.appendChild(card);
+          wrap.appendChild(indBlock);
+          return wrap;
+        }
+
+        function updateSearchResult() {
+          if (!searchResultEl) return;
+          searchResultEl.innerHTML = '';
+          var rs = computeRSStocks(state.slots[0]);
+          if (searchState.selected && rs && !rs.error) {
+            searchResultEl.appendChild(
+              buildSearchResult(searchState.selected, rs));
+          } else if (searchState.notFound) {
+            var empty = el('div', 'stock-empty');
+            empty.style.marginTop = '18px';
+            empty.appendChild(el('strong', null,
+              '‘' + searchState.notFound + '’ 종목을 찾지 못했습니다'));
+            empty.appendChild(document.createTextNode(
+              'RS 랭킹 파일에 해당 티커·종목명이 없습니다. ' +
+              '철자를 확인하거나 일부만 입력해 후보에서 골라 주세요.'));
+            searchResultEl.appendChild(empty);
+          }
+        }
+
+        function syncSearchClear() {
+          if (searchClearEl) searchClearEl.hidden = !searchState.query;
+        }
+
+        function selectStock(stock, keepQuery) {
+          searchState.selected = stock;
+          searchState.notFound = null;
+          searchState.open = false;
+          searchState.highlight = -1;
+          searchState.highlightExplicit = false;
+          if (!keepQuery) {
+            searchState.query = stock.ticker;
+            if (searchInputEl) searchInputEl.value = stock.ticker;
+          }
+          syncSearchClear();
+          updateSearchResult();
+          updateSearchDropdown();
+        }
+
+        function updateSearchDropdown() {
+          if (!searchDropdownEl || !searchInputEl) return;
+          var rs = computeRSStocks(state.slots[0]);
+          var query = searchState.query.trim();
+          if (!searchState.open || !query || !rs || rs.error) {
+            searchDropdownEl.hidden = true;
+            searchDropdownEl.innerHTML = '';
+            searchInputEl.setAttribute('aria-expanded', 'false');
+            searchInputEl.removeAttribute('aria-activedescendant');
+            return;
+          }
+          var candidates = searchCandidates(rs, query);
+          var shown = candidates.slice(0, SEARCH_CANDIDATE_LIMIT);
+          if (shown.length === 0) {
+            // 타이핑 중에는 "없음" 안내도 띄우지 않습니다.
+            // 찾는 종목이 없다는 메시지는 검색을 실행한 뒤에만 나옵니다.
+            searchDropdownEl.hidden = true;
+            searchDropdownEl.innerHTML = '';
+            searchInputEl.setAttribute('aria-expanded', 'false');
+            searchInputEl.removeAttribute('aria-activedescendant');
+            return;
+          }
+          if (searchState.highlight >= shown.length) {
+            searchState.highlight = shown.length - 1;
+          }
+          searchDropdownEl.innerHTML = '';
+          shown.forEach(function (stock, idx) {
+            var opt = el('div', 'search-option' +
+              (idx === searchState.highlight ? ' highlighted' : ''));
+            opt.id = 'stockSearchOption-' + idx;
+            opt.setAttribute('role', 'option');
+            opt.setAttribute('aria-selected',
+              idx === searchState.highlight ? 'true' : 'false');
+            var ratingText = stock.rating == null ? '—'
+              : stock.rating % 1 === 0
+                ? String(stock.rating) : stock.rating.toFixed(1);
+            opt.appendChild(el('span',
+              'opt-rating ' + ratingClassFor(stock.rating), ratingText));
+            opt.appendChild(el('span', 'opt-ticker', stock.ticker));
+            if (stock.name && stock.name !== stock.ticker) {
+              var nameEl = el('span', 'opt-name', stock.name);
+              nameEl.title = stock.name;
+              opt.appendChild(nameEl);
+            }
+            if (stock.industry) {
+              var indEl = el('span', 'opt-industry', stock.industry);
+              indEl.title = stock.industry;
+              opt.appendChild(indEl);
+            }
+            // mousedown에서 막아야 입력칸 포커스가 풀리기 전에 선택됩니다.
+            opt.addEventListener('mousedown', function (e) {
+              e.preventDefault();
+              selectStock(stock, false);
+            });
+            opt.addEventListener('mouseenter', function () {
+              // 호버는 표시만 바꿉니다. Enter/검색으로 확정되는 선택은
+              // 화살표 키로 고른 경우뿐입니다(클릭 선택은 그대로 동작).
+              // 화살표로 고른 뒤 검색 버튼으로 마우스를 옮기다 후보 위를
+              // 지나가도 그 선택이 바뀌지 않게 호버를 무시합니다.
+              if (searchState.highlightExplicit) return;
+              searchState.highlight = idx;
+              var siblings = searchDropdownEl.children;
+              for (var s = 0; s < siblings.length; s++) {
+                if (siblings[s].classList.contains('search-option')) {
+                  siblings[s].classList.toggle('highlighted', s === idx);
+                  siblings[s].setAttribute('aria-selected',
+                    s === idx ? 'true' : 'false');
+                }
+              }
+              searchInputEl.setAttribute(
+                'aria-activedescendant', 'stockSearchOption-' + idx);
+            });
+            searchDropdownEl.appendChild(opt);
+          });
+          if (candidates.length > shown.length) {
+            searchDropdownEl.appendChild(el('div', 'search-more',
+              '후보 ' + candidates.length.toLocaleString('ko-KR') + '개 중 ' +
+              shown.length + '개만 표시합니다. 더 입력하면 좁혀집니다.'));
+          }
+          searchDropdownEl.hidden = false;
+          searchInputEl.setAttribute('aria-expanded', 'true');
+          if (searchState.highlight >= 0 && shown.length > 0) {
+            searchInputEl.setAttribute('aria-activedescendant',
+              'stockSearchOption-' + searchState.highlight);
+          } else {
+            searchInputEl.removeAttribute('aria-activedescendant');
+          }
+        }
+
+        // 결과 카드는 검색 버튼 클릭이나 Enter를 눌렀을 때만 표시합니다.
+        // 우선순위: 화살표 키로 고른 후보 → 정확히 일치하는 티커 →
+        // 후보가 1개뿐이면 그 종목. 후보가 여러 개면 임의로 첫 번째를
+        // 띄우지 않고 후보 목록을 열어 둔 채 고르게 합니다.
+        function submitSearch() {
+          var rs = computeRSStocks(state.slots[0]);
+          var query = searchState.query.trim();
+          if (!query || !rs || rs.error) return;
+          var candidates = searchCandidates(rs, query);
+          if (searchState.highlightExplicit &&
+              searchState.highlight >= 0 &&
+              searchState.highlight < candidates.length) {
+            selectStock(candidates[searchState.highlight], false);
+            return;
+          }
+          var exact = exactTickerStock(rs, query);
+          if (exact) { selectStock(exact, false); return; }
+          if (candidates.length === 1) {
+            selectStock(candidates[0], false);
+            return;
+          }
+          if (candidates.length > 1) {
+            searchState.selected = null;
+            searchState.notFound = null;
+            searchState.open = true;
+            searchState.highlight = -1;
+            searchState.highlightExplicit = false;
+            updateSearchResult();
+            updateSearchDropdown();
+            // 검색 버튼으로 눌렀어도 화살표 키로 바로 고를 수 있게
+            // 포커스를 입력칸으로 돌려놓습니다.
+            if (searchInputEl) searchInputEl.focus();
+            return;
+          }
+          searchState.selected = null;
+          searchState.notFound = query;
+          searchState.open = false;
+          searchState.highlight = -1;
+          searchState.highlightExplicit = false;
+          updateSearchResult();
+          updateSearchDropdown();
+        }
+
+        function renderSearch() {
+          // 있던 파일이 다른 파일로 바뀌거나 사라지면 검색 결과를 초기화합니다.
+          // 빈 슬롯에 파일을 새로 넣은 경우는 결과를 유지하고 소속 데이터만 갱신합니다.
+          var sigs = [slotSignature(state.slots[0]),
+            slotSignature(state.slots[1])];
+          for (var i = 0; i < 2; i++) {
+            if (searchState.slotSig[i] != null &&
+                searchState.slotSig[i] !== sigs[i]) {
+              resetSearch();
+            }
+          }
+          searchState.slotSig = sigs;
+
+          var active = document.activeElement;
+          var hadFocus = !!(active && active.id === 'stockSearchInput');
+          var selStart = hadFocus ? active.selectionStart : null;
+
+          var rs = computeRSStocks(state.slots[0]);
+          var available = !!(state.slots[0] && rs && !rs.error);
+          searchEl.innerHTML = '';
+
+          var head = el('div', 'search-head');
+          head.appendChild(el('h2', null, '종목 검색'));
+          if (available) {
+            head.appendChild(el('span', 'count-badge',
+              rs.total.toLocaleString('ko-KR') + '종목'));
+          }
+          searchEl.appendChild(head);
+          searchEl.appendChild(el('p', 'search-desc',
+            '티커 또는 종목명을 입력한 뒤 검색 버튼이나 Enter를 누르면 ' +
+            'RS 랭킹 파일에서 해당 종목의 데이터와 소속 산업의 ' +
+            'Perf·순위·분류를 함께 보여드립니다.'));
+
+          var form = el('form', 'search-form');
+          form.setAttribute('role', 'search');
+          var box = el('div', 'search-box');
+          var icon = el('span', 'search-icon');
+          icon.innerHTML = ICONS.search;
+          icon.setAttribute('aria-hidden', 'true');
+          box.appendChild(icon);
+          var input = document.createElement('input');
+          input.type = 'text';
+          input.id = 'stockSearchInput';
+          input.className = 'search-input';
+          input.value = searchState.query;
+          input.autocomplete = 'off';
+          input.spellcheck = false;
+          input.setAttribute('inputmode', 'search');
+          input.setAttribute('role', 'combobox');
+          input.setAttribute('aria-expanded', 'false');
+          input.setAttribute('aria-controls', 'stockSearchDropdown');
+          input.setAttribute('aria-autocomplete', 'list');
+          input.setAttribute('aria-label', '종목 검색 (티커 또는 종목명)');
+          input.placeholder = available
+            ? '티커 또는 종목명 입력 (예: NVDA)'
+            : 'RS 랭킹 파일을 먼저 올려주세요';
+          input.disabled = !available;
+          box.appendChild(input);
+
+          var clearBtn = el('button', 'search-clear');
+          clearBtn.type = 'button';
+          clearBtn.innerHTML = ICONS.clear;
+          clearBtn.setAttribute('aria-label', '검색어 지우기');
+          clearBtn.hidden = !searchState.query;
+          clearBtn.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+          });
+          clearBtn.addEventListener('click', function () {
+            resetSearch();
+            input.value = '';
+            syncSearchClear();
+            updateSearchResult();
+            updateSearchDropdown();
+            input.focus();
+          });
+          box.appendChild(clearBtn);
+
+          var dropdown = el('div', 'search-dropdown');
+          dropdown.id = 'stockSearchDropdown';
+          dropdown.setAttribute('role', 'listbox');
+          dropdown.setAttribute('aria-label', '검색 후보');
+          dropdown.hidden = true;
+          box.appendChild(dropdown);
+          form.appendChild(box);
+
+          var submitBtn = el('button', 'search-submit', '검색');
+          submitBtn.type = 'submit';
+          submitBtn.disabled = !available;
+          form.appendChild(submitBtn);
+          searchEl.appendChild(form);
+
+          if (!available) {
+            var note = el('div', 'search-note');
+            if (state.loading[0]) {
+              note.textContent = 'RS 랭킹 파일을 읽는 중입니다…';
+            } else if (!state.slots[0]) {
+              note.textContent = 'RS 랭킹 파일을 먼저 올려주세요. 첫 번째 칸에 ' +
+                '올리거나, 로그인하면 공용 슬롯에 저장된 파일로 검색할 수 있습니다.';
+            } else {
+              note.textContent = 'RS 랭킹 파일에서 필요한 열을 찾지 못해 ' +
+                '검색할 수 없습니다. 아래 안내를 확인해 주세요.';
+            }
+            searchEl.appendChild(note);
+          }
+
+          var resultBox = el('div');
+          resultBox.setAttribute('aria-live', 'polite');
+          searchEl.appendChild(resultBox);
+
+          searchInputEl = input;
+          searchDropdownEl = dropdown;
+          searchResultEl = resultBox;
+          searchClearEl = clearBtn;
+
+          input.addEventListener('input', function () {
+            searchState.query = input.value;
+            searchState.notFound = null;
+            // 타이핑 중에는 후보 목록만 보여 줍니다. 티커가 정확히
+            // 일치해도 결과 카드를 자동으로 띄우지 않고, 이전 검색
+            // 결과도 지워 검색 버튼이나 Enter를 눌렀을 때만 표시합니다.
+            searchState.selected = null;
+            searchState.highlight = -1;
+            searchState.highlightExplicit = false;
+            syncSearchClear();
+            var query = input.value.trim();
+            searchState.open = !!query;
+            updateSearchResult();
+            updateSearchDropdown();
+          });
+          input.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              var candidates = searchCandidates(rs, searchState.query);
+              var shownCount = Math.min(
+                candidates.length, SEARCH_CANDIDATE_LIMIT);
+              if (shownCount === 0) return;
+              e.preventDefault();
+              searchState.open = true;
+              if (searchState.highlight < 0) {
+                searchState.highlight = e.key === 'ArrowDown'
+                  ? 0 : shownCount - 1;
+              } else if (e.key === 'ArrowDown') {
+                searchState.highlight = Math.min(
+                  searchState.highlight + 1, shownCount - 1);
+              } else {
+                searchState.highlight = Math.max(
+                  searchState.highlight - 1, 0);
+              }
+              searchState.highlightExplicit = true;
+              updateSearchDropdown();
+            } else if (e.key === 'Escape' && searchState.open) {
+              searchState.open = false;
+              searchState.highlight = -1;
+              searchState.highlightExplicit = false;
+              updateSearchDropdown();
+            }
+          });
+          input.addEventListener('blur', function () {
+            if (searchState.open) {
+              searchState.open = false;
+              updateSearchDropdown();
+            }
+          });
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            submitSearch();
+          });
+
+          updateSearchResult();
+          updateSearchDropdown();
+
+          if (hadFocus && available) {
+            input.focus();
+            if (selStart != null) {
+              try { input.setSelectionRange(selStart, selStart); } catch (err) {}
+            }
+          }
         }
 
         function buildSideToggle() {
@@ -3241,6 +4024,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           slotsEl.appendChild(buildSlot(0));
           slotsEl.appendChild(buildSlot(1));
           renderStatus();
+          renderSearch();
           renderResults();
         }
 
