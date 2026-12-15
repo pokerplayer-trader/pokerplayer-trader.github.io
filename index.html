@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ATR 포지션 계산기 (KRW / USD)</title>
+    <title>Risk Position Sizing (KRW / USD)</title>
     <!-- Chart.js 및 DataLabels 플러그인 추가 -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
@@ -1142,9 +1142,8 @@
         /* 외부 바로가기(핀비즈·세이브티커)와 빈 자리 버튼: RS 버튼과 같은 모양, 아래로 이어서 배치. 로고는 파일 안에 넣어 오프라인에서도 보임 */
         .ext-open-btn.finviz-btn { top: calc(40% + 13.6px); }   /* RS 버튼 아래 14px 간격 */
         .ext-open-btn.saveticker-btn { top: calc(60% + 16.4px); }   /* 핀비즈 버튼 아래 14px 간격 */
-        .ext-open-btn.placeholder-btn { top: calc(80% + 19.2px); border-style: dashed; background: transparent; padding: 12px 8px 10px; box-shadow: none; cursor: default; }   /* 빈 자리: 세이브 버튼 아래 14px 간격, 아래쪽=차트 맨 아래. 나중에 뭐든 넣을 수 있게 점선 테두리 */
-        .ext-open-btn.placeholder-btn:hover { border-color: var(--border-color); }
-        .ext-open-btn.placeholder-btn .placeholder-plus { font-size: 22px; font-weight: 300; line-height: 1; opacity: .35; }
+        .ext-open-btn.yahoo-btn { top: calc(80% + 19.2px); }
+        .ext-open-btn.yahoo-btn b, .ext-open-btn.yahoo-btn small { text-align: center; }   /* 야후 버튼: 세이브 버튼 아래 14px 간격, 아래쪽=차트 맨 아래 */
         .ext-open-btn .ext-logo { width: 34px; height: 34px; box-sizing: border-box; object-fit: cover; border-radius: 8px; display: block; }   /* 히트맵·RS 일러스트(34x34)와 같은 크기·자리 */
         .hm-overlay {
             position: fixed; top: 20px; bottom: 20px; left: 20px; right: calc(50% - 240px);   /* 오른쪽 끝 = 포지션 사이징 카드 끝 → 계산기·시계·공포탐욕지수는 그대로 보임 */
@@ -1280,7 +1279,7 @@
             .rs-open-btn small { display: none; }
             .rs-open-btn .rs-ext { right: 8px; width: 18px; height: 18px; }
             .rs-open-btn.ext-open-btn { top: auto; }
-            .ext-open-btn.placeholder-btn { margin-right: auto; min-width: 72px; justify-content: center; }
+            .ext-open-btn.yahoo-btn { margin-right: auto; }
             .ext-open-btn .ext-logo { width: 22px; height: 22px; border-radius: 5px; }   /* 좁은 화면 일러스트(22x22)와 동일 */
             /* 히트맵 버튼(왼쪽)과 지수/선물 토글(오른쪽)을 같은 가로 줄에 배치 */
             .market-panel { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
@@ -1591,7 +1590,7 @@
     .page-layout .rs-open-btn svg { width: 22px !important; height: 22px !important; }
     .page-layout .rs-open-btn small { display: none !important; }
     .page-layout .rs-open-btn .rs-ext { right: 8px !important; width: 18px !important; height: 18px !important; }
-    .page-layout .ext-open-btn.placeholder-btn { margin-right: auto !important; min-width: 72px !important; justify-content: center !important; }
+    .page-layout .ext-open-btn.yahoo-btn { margin-right: auto !important; }
     .page-layout .ext-open-btn .ext-logo { width: 22px !important; height: 22px !important; border-radius: 5px !important; }
     .page-layout #usDateCard { flex: none !important; }
 }
@@ -1790,7 +1789,11 @@
         <b>세이브</b><small>SaveTicker</small>
         <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
     </a>
-    <div class="rs-open-btn ext-open-btn placeholder-btn" aria-hidden="true"><span class="placeholder-plus">+</span></div>
+    <a class="rs-open-btn ext-open-btn yahoo-btn" href="https://finance.yahoo.com" target="_blank" rel="noopener" title="야후 파이낸스 새 창으로 열기">
+        <img class="ext-logo" src="data:image/webp;base64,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" alt="야후 파이낸스 로고">
+        <b>야후</b><small>Yahoo Finance</small>
+        <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
+    </a>
     <div class="market-tabs" id="marketTabs" role="tablist"></div>
     <div class="market-cards" id="marketCards"></div>
     <div class="market-pager" id="marketPager" style="display:none"></div>
