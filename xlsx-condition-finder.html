@@ -657,10 +657,36 @@
         color: var(--text); overflow-wrap: anywhere;
       }
       .stock-name { font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+      /* 묶음: RS랭크·티커·종목명 / 거래소·Price·MktCap */
+      .stock-id-group {
+        display: inline-flex; align-items: baseline; flex-wrap: wrap;
+        column-gap: 10px; row-gap: 1px; min-width: 0;
+      }
+      .stock-head-meta {
+        position: relative;
+        display: inline-flex; align-items: baseline; flex-wrap: wrap;
+        column-gap: 7px; margin-left: 10px; padding-left: 16px;
+        font-size: 0.92rem; color: var(--muted);
+      }
+      .stock-head-meta::before {
+        content: ''; position: absolute; left: 0; top: 50%;
+        transform: translateY(-50%);
+        width: 2px; height: 14px; background: var(--line-strong);
+      }
+      .stock-head-meta .meta-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; }
+      .stock-head-meta .meta-value { font-weight: 750; }
+      .stock-head-meta .head-price { color: var(--text); font-size: 1.05rem; font-weight: 850; }
+      /* 묶음 사이만 살짝 벌리고 옅은 구분선을 둠 (섹션으로 나누지는 않음) */
+      .meta-group-sep {
+        color: var(--line-strong); font-weight: 400;
+        margin: 0 13px;
+      }
       .stock-line2 {
-        margin-top: 3px; font-size: 0.9rem; line-height: 1.65;
+        margin-top: 5px; font-size: 0.95rem; line-height: 1.7;
         color: var(--muted); overflow-wrap: anywhere;
       }
+      .stock-line2 .meta-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.03em; }
+      .stock-line2 .meta-value { font-weight: 800; }
       .meta-label { color: var(--faint); }
       .meta-value {
         color: #c9d6df; font-weight: 600;
@@ -2953,12 +2979,75 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           return row;
         }
 
-        // 종목 카드 하나: 첫 줄 RS_Rating 숫자(색만 다름) + 티커 + 종목명,
-        // 둘째 줄은 흐르는 메타 텍스트. 산업 패널과 종목 검색이 함께 씁니다.
+        // 종목 카드 하나: 첫 줄은 RS_Rating·티커·종목명 묶음과
+        // 거래소·Price·MktCap 묶음, 둘째 줄은 0-1M·1-3M·3-6M /
+        // Turnover·Short / MA50·MA200·Trend 묶음을 흐르는 텍스트로.
+        // 묶음 사이는 옅은 구분선으로만 살짝 나눕니다.
+        // 그 외 열(Score, Dist50/200 등)은 카드에 표시하지 않습니다.
+        // 산업 패널과 종목 검색이 함께 씁니다.
         // ratingClass는 'long'(틸) | 'short'(빨강) | 'neutral'(중립색),
         // showIndustry면 둘째 줄 맨 앞에 Industry를 함께 표시합니다.
         function buildStockItem(stock, rs, ratingClass, showIndustry) {
           var li = el('li', 'stock-item');
+
+          var HEAD_KEYS = ['exchange', 'price', 'marketcap', 'mktcap'];
+          var LINE2_KEYS = ['ret01m', 'ret13m', 'ret36m',
+            'avgturnover20d', 'avgturnover', 'turnover',
+            'shortpctfloat', 'shortfloat', 'ma50', 'ma200', 'trend'];
+          var headEntries = [], line2Entries = [];
+          rs.columns.forEach(function (col) {
+            var h = normalizeHeader(col.label);
+            var bucket = HEAD_KEYS.indexOf(h) >= 0 ? headEntries
+              : LINE2_KEYS.indexOf(h) >= 0 ? line2Entries : null;
+            if (!bucket) return;
+            var value = stock.row[col.index];
+            var numericValue = parseNumericValue(value);
+            if (numericValue != null && typeof value === 'number' &&
+                stock.percentRow && stock.percentRow[col.index] &&
+                (/^(rsscore|ret|dist)/.test(h) ||
+                 /^short(pct)?float$/.test(h) ||
+                 String(col.label).indexOf('%') >= 0)) {
+              numericValue = numericValue * 100;
+            }
+            var text = formatMetaValue(col.label, value, numericValue);
+            if (!text) return;
+            bucket.push({ col: col, h: h, text: text, numericValue: numericValue });
+          });
+          var byKeyOrder = function (keys) {
+            return function (a, b) { return keys.indexOf(a.h) - keys.indexOf(b.h); };
+          };
+          headEntries.sort(byKeyOrder(HEAD_KEYS));
+          line2Entries.sort(byKeyOrder(LINE2_KEYS));
+
+          function appendMeta(parent, entries, first) {
+            entries.forEach(function (entry) {
+              if (!first) parent.appendChild(el('span', 'meta-sep', ' · '));
+              first = false;
+              var shortLabel = metaLabel(entry.col.label);
+              if (shortLabel) {
+                parent.appendChild(el('span', 'meta-label', shortLabel + ' '));
+              }
+              var valueClass = metaValueClass(entry.col.label, entry.numericValue);
+              if (entry.h === 'price') valueClass += ' head-price';
+              var valueEl = el('span', valueClass, entry.text);
+              valueEl.title = entry.col.label + ': ' + entry.text;
+              parent.appendChild(valueEl);
+            });
+            return first;
+          }
+          function appendMetaGroups(parent, groups, first) {
+            groups.forEach(function (entries) {
+              if (!entries.length) return;
+              if (!first) {
+                parent.appendChild(el('span', 'meta-group-sep', '|'));
+              }
+              first = appendMeta(parent, entries, true);
+            });
+            return first;
+          }
+          function pickEntries(entries, keys) {
+            return entries.filter(function (e) { return keys.indexOf(e.h) >= 0; });
+          }
 
           var line1 = el('div', 'stock-line1');
           var ratingText = stock.rating == null ? '—'
@@ -2968,17 +3057,23 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           ratingEl.title = stock.rating == null
             ? 'RS_Rating 없음' : 'RS_Rating ' + ratingText;
           ratingEl.setAttribute('aria-label', ratingEl.title);
-          line1.appendChild(ratingEl);
-          line1.appendChild(el('span', 'stock-ticker', stock.ticker));
+          var idGroup = el('span', 'stock-id-group');
+          idGroup.appendChild(ratingEl);
+          idGroup.appendChild(el('span', 'stock-ticker', stock.ticker));
           if (stock.name && stock.name !== stock.ticker) {
-            line1.appendChild(el('span', 'stock-name', stock.name));
+            idGroup.appendChild(el('span', 'stock-name', stock.name));
+          }
+          line1.appendChild(idGroup);
+          if (headEntries.length) {
+            var headMeta = el('span', 'stock-head-meta');
+            appendMeta(headMeta, headEntries, true);
+            line1.appendChild(headMeta);
           }
           li.appendChild(line1);
 
           var line2 = el('div', 'stock-line2');
           var firstMeta = true;
           if (showIndustry) {
-            // OTHER는 산업이 섞여 있어 어느 산업 종목인지 맨 앞에 표시합니다.
             line2.appendChild(el('span', 'meta-label', 'Industry '));
             var industryEl = el('span', 'meta-value muted',
               stock.industry || '—');
@@ -2986,32 +3081,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             line2.appendChild(industryEl);
             firstMeta = false;
           }
-          rs.columns.forEach(function (col) {
-            var value = stock.row[col.index];
-            var numericValue = parseNumericValue(value);
-            // 퍼센트 서식 셀은 원본이 0.1234 꼴이라 ×100 해서 읽습니다.
-            if (numericValue != null && typeof value === 'number' &&
-                stock.percentRow && stock.percentRow[col.index] &&
-                (/^(rsscore|ret|dist)/.test(normalizeHeader(col.label)) ||
-                 /^short(pct)?float$/.test(normalizeHeader(col.label)) ||
-                 String(col.label).indexOf('%') >= 0)) {
-              numericValue = numericValue * 100;
-            }
-            var text = formatMetaValue(col.label, value, numericValue);
-            if (!text) return;
-            if (!firstMeta) {
-              line2.appendChild(el('span', 'meta-sep', ' · '));
-            }
-            firstMeta = false;
-            var shortLabel = metaLabel(col.label);
-            if (shortLabel) {
-              line2.appendChild(el('span', 'meta-label', shortLabel + ' '));
-            }
-            var valueEl = el('span',
-              metaValueClass(col.label, numericValue), text);
-            valueEl.title = col.label + ': ' + text;
-            line2.appendChild(valueEl);
-          });
+          firstMeta = appendMetaGroups(line2, [
+            pickEntries(line2Entries, ['ret01m', 'ret13m', 'ret36m']),
+            pickEntries(line2Entries,
+              ['avgturnover20d', 'avgturnover', 'turnover',
+               'shortpctfloat', 'shortfloat']),
+            pickEntries(line2Entries, ['ma50', 'ma200', 'trend'])
+          ], firstMeta);
           if (!firstMeta) li.appendChild(line2);
           return li;
         }
