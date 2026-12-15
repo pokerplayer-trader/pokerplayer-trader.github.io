@@ -161,7 +161,7 @@ NASDAQ_SCREENER_URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true
 
 # 워런트, 권리, 우선주, 채권, 펀드 등 일반 보통주가 아닌 것들을 이름으로 걸러냄
 EXCLUDE_NAME = re.compile(
-    r"\bWarrants?\b|\bRights?\b|\bUnits?\b|Preferred (?:Stock|Shares|Securities)|"
+    r"\bWarrants?\b|\bRights?\b|\bUnits?\b|\bPreferred\b|"
     r"\bNotes?\b|\bDebentures?\b|\bFund\b|\bETN\b|Subordinated|"
     # 채권형 증권: 회사채·구조화 증권·우선주 예탁증권 등 (보통주가 아님)
     # 주의: 'Bond Trust'(폐쇄형 펀드)나 'Participation Certificates'(멕시코 주식)는 제외하지 않음
@@ -200,7 +200,7 @@ _NAME_SUFFIX = re.compile(
     r"Depositary Shares?|ADS|ADR|"
     r"(?:Subordinate|Limited|Variable|Multiple) Voting Shares?|"
     r"Capital Stock|Registry Shares?|Registered Shares?|"
-    r"Preference Shares?|Beneficial Interest|Shares?|Stock|Common|Voting"
+    r"Preference Shares?|Beneficial Interest|Shares?|Stock|Common|Voting|Unsponsored|Sponsored|New|Class [A-Z](?:-\d+)?(?: Sub\. Vot\.)?"
     r")\.?\s*$",
     re.IGNORECASE,
 )
@@ -214,7 +214,7 @@ _NAME_CLASS = re.compile(r"^(Class [A-Z])\b", re.IGNORECASE)
 def clean_name(name) -> str:
     """종목명 뒤의 주식 종류 표기·안내 문구·중복을 떼어내 회사 이름만 남깁니다.
     예: 'Apple Inc. Common Stock' -> 'Apple Inc.'
-        'Alphabet Inc. - Class C Capital Stock' -> 'Alphabet Inc. Class C'
+        'Alphabet Inc. - Class C Capital Stock' -> 'Alphabet Inc.'
         'Sunstone Hotel Investors, Inc. Sunstone Hotel Investors, Inc.'
             -> 'Sunstone Hotel Investors, Inc.'
     """
@@ -225,10 +225,7 @@ def clean_name(name) -> str:
     # 대시 뒤 주식 설명 제거 (Class 구분은 남김)
     m = _NAME_DASH_TAIL.search(s)
     if m and _NAME_SHARE_WORD.search(m.group(1)):
-        cls = _NAME_CLASS.match(m.group(1).strip())
         s = s[:m.start()].strip()
-        if cls and cls.group(1).lower() not in s.lower():
-            s = s + " " + cls.group(1).title().replace("class", "Class")
     elif m and m.group(1).strip().lower() in (
             "real estate investment trust", "business development company"):
         s = s[:m.start()].strip()
@@ -236,22 +233,22 @@ def clean_name(name) -> str:
     s = re.sub(r"\s+(?:Common )?Shares? of Beneficial (?:Interest|Ownership)\b.*$",
                "", s, flags=re.IGNORECASE).strip()
     # 'American Depositary Shares each representing ...' 설명 제거
-    s = re.sub(r"\s+(?:American )?(?:Depositary|Depository) "
-               r"(?:Shares?|Receipts?)\b.*$",
+    s = re.sub(r"\s+(?:Unsponsored |Sponsored )?(?:American )?"
+               r"(?:Depositary|Depository) (?:Shares?|Receipts?)\b.*$",
                "", s, flags=re.IGNORECASE).strip()
     # '(Sponsored) ADR (representing ...)' / 'Sponsored ADR (국가)' 제거
     s = re.sub(r"\s+(?:Sponosred |Sponsored )?ADR\b.*$",
                "", s, flags=re.IGNORECASE).strip()
     s = re.sub(r"\s+ADS\b.*$", "", s, flags=re.IGNORECASE).strip()
     # 'Class A shares representing ...' / 'Class A Representing ...' -> Class A만
-    s = re.sub(r"\b(Class [A-Z])(?: shares?)? representing\b.*$",
-               r"\1", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"\s+\bClass [A-Z](?: shares?)? representing\b.*$",
+               "", s, flags=re.IGNORECASE).strip()
     # '(each representing ...)' 괄호 설명 제거
     s = re.sub(r"\s*\(each representing.*$", "", s,
                flags=re.IGNORECASE).strip()
     # 'Common Stock Class A' / 'Ordinary Shares Class A' -> Class A만 남김
-    s = re.sub(r"\b(?:Common Stock|Ordinary Shares?) (Class [A-Z])\b",
-               r"\1", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"\s+\b(?:Common Stock|Ordinary Shares?) Class [A-Z]\b.*$",
+               "", s, flags=re.IGNORECASE).strip()
     # 액면가 설명 제거: ', $0.001 par value' / 'no par value' / '($0.10 Par Value)'
     s = re.sub(r",?\s*\(?\$?[\d.]*\s*(?:no )?par value\)?.*$", "",
                s, flags=re.IGNORECASE).strip()
@@ -268,7 +265,7 @@ def clean_name(name) -> str:
                    flags=re.IGNORECASE).strip()
         s = _NAME_SUFFIX.sub("", s).strip().rstrip(",").strip()
     # 대시 뒤 'Class A common'처럼 남은 클래스 표기 정리
-    s = re.sub(r"\s+-\s+(Class [A-Z])\b.*$", r" \1", s,
+    s = re.sub(r"\s+-\s+Class [A-Z]\b.*$", "", s,
                flags=re.IGNORECASE).strip()
     # 같은 이름이 두 번 이어진 경우 한 번만 남김
     words = s.split()
@@ -276,13 +273,7 @@ def clean_name(name) -> str:
     if len(words) >= 6:
         for i in range(3, len(words) - 2):
             if norm_words[i:i + 3] == norm_words[0:3]:
-                tail = " ".join(words[i:])
-                cls = re.search(r"\b(Class [A-Z])\s*$", tail,
-                                re.IGNORECASE)
                 s = " ".join(words[:i]).rstrip(",").strip()
-                if cls and cls.group(1).lower() not in s.lower():
-                    s = s + " " + cls.group(1).title().replace(
-                        "class", "Class")
                 break
     return s or str(name or "").strip()
 
@@ -445,7 +436,8 @@ def _run_pass(tickers: list[str], batch_size: int, start: str):
         if done // 100 > last_shown // 100 or done == len(tickers):  # 100개 단위로만 표시
             print(f"      주가 다운로드 {done:,}/{len(tickers):,}  (실패 {len(failed):,}, {time.time() - t0:.0f}초 경과)")
             last_shown = done
-        time.sleep(1)  # Yahoo 차단 방지용 휴식
+        if done < len(tickers):
+            time.sleep(1)  # Yahoo 차단 방지용 휴식 (마지막 묶음 뒤에는 쉬지 않음)
     return rows, failed
 
 
@@ -573,7 +565,8 @@ def get_market_cap(ticker: str):
             except Exception:
                 return fi["marketCap"]
         except Exception:
-            time.sleep(2 * (attempt + 1))
+            if attempt < 2:  # 마지막 시도 뒤에는 쉬지 않음
+                time.sleep(2 * (attempt + 1))
     return None
 
 
@@ -596,7 +589,8 @@ def get_info_fields(ticker: str, tries: int = 4) -> tuple[str, float | None, boo
             short_pct = round(float(short_pct) * 100, 2) if short_pct is not None else None
             return industry, short_pct, True
         except Exception:
-            time.sleep(2 ** attempt + random.random())  # 2초, 3초, 5초... 점점 길게 쉬고 재시도
+            if attempt < tries - 1:  # 마지막 시도 뒤에는 쉬지 않음
+                time.sleep(2 ** attempt + random.random())  # 1초, 2초, 4초... 점점 길게 쉬고 재시도
     return "", None, False
 
 
