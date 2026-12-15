@@ -30,9 +30,13 @@
           '상승 (50·200 위)' / '조정 (200 위, 50 아래)' / '반등시도 (50 위, 200 아래)' / '하락 (50·200 아래)'
   * 200일선은 최소 200거래일치 데이터가 있어야 계산됩니다. 부족하면 빈칸입니다.
 
-[결과 파일]  (이 파일이 있는 폴더에 저장됩니다)
-  RS_Rating_날짜.csv   : 최종 결과
-  RS_excluded_날짜.csv : 제외된 종목과 '제외 사유' 목록
+[결과 파일]  (생성되는 파일 전부, 이 파일이 있는 폴더 아래 오늘 날짜 폴더에 저장됩니다)
+  예: 2026.12.12/RS_Rating_2026-12-12.csv   : 최종 결과
+      2026.12.12/RS_excluded_2026-12-12.csv : 제외된 종목과 '제외 사유' 목록
+      2026.12.12/industry_cache.json        : 업종 캐시
+      2026.12.12/short_cache.json           : 공매도 비율 캐시
+  * 날짜 폴더가 없으면 자동으로 만들고, 같은 날 다시 실행하면 같은 폴더를 재사용합니다.
+  * 날짜가 바뀌면 새 폴더에서 시작하므로, 업종/공매도 캐시도 그날 새로 조회합니다.
 
 [실행 방법]
   python rs_rating.py
@@ -158,12 +162,24 @@ NASDAQ_SCREENER_URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true
 # 워런트, 권리, 우선주, 채권, 펀드 등 일반 보통주가 아닌 것들을 이름으로 걸러냄
 EXCLUDE_NAME = re.compile(
     r"\bWarrants?\b|\bRights?\b|\bUnits?\b|Preferred (?:Stock|Shares|Securities)|"
-    r"\bNotes?\b|\bDebentures?\b|\bFund\b|\bETN\b|Subordinated",
+    r"\bNotes?\b|\bDebentures?\b|\bFund\b|\bETN\b|Subordinated|"
+    # 채권형 증권: 회사채·구조화 증권·우선주 예탁증권 등 (보통주가 아님)
+    # 주의: 'Bond Trust'(폐쇄형 펀드)나 'Participation Certificates'(멕시코 주식)는 제외하지 않음
+    r"\bBonds\b|\bSTRATS\b|\bCorTS\b|Trust Securities|"
+    r"(?<!Participation )Certificates|%",
     re.IGNORECASE,
 )
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 TODAY = datetime.today().strftime("%Y-%m-%d")
+# 생성 파일(CSV, 캐시 json) 전부는 스크립트 폴더 아래 오늘 날짜 폴더(예: 2026.12.12)에 저장
+OUTPUT_DIR = SCRIPT_DIR / TODAY.replace("-", ".")
+
+
+def ensure_output_dir() -> Path:
+    """오늘 날짜 폴더를 만들고(있으면 그대로 사용) 그 경로를 반환"""
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    return OUTPUT_DIR
 
 # 제외 사유 기록용 (종목 -> 사유), 종목 이름표
 EXCLUDED: dict[str, str] = {}
@@ -173,6 +189,102 @@ NAMES: dict[str, str] = {}
 def norm(sym) -> str:
     """티커를 yfinance 형식으로 통일 (BRK.B -> BRK-B)"""
     return str(sym).strip().upper().replace(".", "-")
+
+
+# 종목명 뒤에 붙는 주식 종류 표기 (Nasdaq Trader Security Name 원본에 포함됨)
+_NAME_SUFFIX = re.compile(
+    r"[\s,\-]*\b(?:"
+    r"(?:New )?Common Stock|Common Shares?|Ordinary Shares?|Ord Shares?|"
+    r"American Depositary (?:Shares?|Stock|Receipts?)|"
+    r"American Depository (?:Shares?|Stock|Receipts?)|"
+    r"Depositary Shares?|ADS|ADR|"
+    r"(?:Subordinate|Limited|Variable|Multiple) Voting Shares?|"
+    r"Capital Stock|Registry Shares?|Registered Shares?|"
+    r"Preference Shares?|Beneficial Interest|Shares?|Stock|Common|Voting"
+    r")\.?\s*$",
+    re.IGNORECASE,
+)
+# "회사명 - Class A Subordinate Voting Shares"처럼 대시 뒤에 붙는 주식 설명
+_NAME_DASH_TAIL = re.compile(r"\s+-\s+(.*)$")
+_NAME_SHARE_WORD = re.compile(
+    r"Shares?|Stock|ADS|ADR|Depositary|Depository", re.IGNORECASE)
+_NAME_CLASS = re.compile(r"^(Class [A-Z])\b", re.IGNORECASE)
+
+
+def clean_name(name) -> str:
+    """종목명 뒤의 주식 종류 표기·안내 문구·중복을 떼어내 회사 이름만 남깁니다.
+    예: 'Apple Inc. Common Stock' -> 'Apple Inc.'
+        'Alphabet Inc. - Class C Capital Stock' -> 'Alphabet Inc. Class C'
+        'Sunstone Hotel Investors, Inc. Sunstone Hotel Investors, Inc.'
+            -> 'Sunstone Hotel Investors, Inc.'
+    """
+    s = str(name or "").strip()
+    # 'Trading under the Legal Name to begin...' 같은 거래 안내 문구 제거
+    s = re.sub(r"\s+Trading under\b.*$", "", s,
+               flags=re.IGNORECASE).strip()
+    # 대시 뒤 주식 설명 제거 (Class 구분은 남김)
+    m = _NAME_DASH_TAIL.search(s)
+    if m and _NAME_SHARE_WORD.search(m.group(1)):
+        cls = _NAME_CLASS.match(m.group(1).strip())
+        s = s[:m.start()].strip()
+        if cls and cls.group(1).lower() not in s.lower():
+            s = s + " " + cls.group(1).title().replace("class", "Class")
+    elif m and m.group(1).strip().lower() in (
+            "real estate investment trust", "business development company"):
+        s = s[:m.start()].strip()
+    # '... Shares of Beneficial Interest' 통째로 제거
+    s = re.sub(r"\s+(?:Common )?Shares? of Beneficial (?:Interest|Ownership)\b.*$",
+               "", s, flags=re.IGNORECASE).strip()
+    # 'American Depositary Shares each representing ...' 설명 제거
+    s = re.sub(r"\s+(?:American )?(?:Depositary|Depository) "
+               r"(?:Shares?|Receipts?)\b.*$",
+               "", s, flags=re.IGNORECASE).strip()
+    # '(Sponsored) ADR (representing ...)' / 'Sponsored ADR (국가)' 제거
+    s = re.sub(r"\s+(?:Sponosred |Sponsored )?ADR\b.*$",
+               "", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"\s+ADS\b.*$", "", s, flags=re.IGNORECASE).strip()
+    # 'Class A shares representing ...' / 'Class A Representing ...' -> Class A만
+    s = re.sub(r"\b(Class [A-Z])(?: shares?)? representing\b.*$",
+               r"\1", s, flags=re.IGNORECASE).strip()
+    # '(each representing ...)' 괄호 설명 제거
+    s = re.sub(r"\s*\(each representing.*$", "", s,
+               flags=re.IGNORECASE).strip()
+    # 'Common Stock Class A' / 'Ordinary Shares Class A' -> Class A만 남김
+    s = re.sub(r"\b(?:Common Stock|Ordinary Shares?) (Class [A-Z])\b",
+               r"\1", s, flags=re.IGNORECASE).strip()
+    # 액면가 설명 제거: ', $0.001 par value' / 'no par value' / '($0.10 Par Value)'
+    s = re.sub(r",?\s*\(?\$?[\d.]*\s*(?:no )?par value\)?.*$", "",
+               s, flags=re.IGNORECASE).strip()
+    s = re.sub(r",?\s*Par value.*$", "", s, flags=re.IGNORECASE).strip()
+    # 괄호 꼬리 (The)/(DE)/(REIT)/(Name to be changed from ...)와
+    # 주식 표기 뒤 New·REIT 꼬리를 제거하며 접미사 제거를 반복
+    prev = None
+    while prev != s:
+        prev = s
+        s = re.sub(r"\s*\([^)]*\)\s*$", "", s).strip()
+        s = re.sub(r"\s+New\s*$", "", s, flags=re.IGNORECASE).strip() \
+            if _NAME_SHARE_WORD.search(s) else s
+        s = re.sub(r"\bCommon Stock REIT\s*$", "", s,
+                   flags=re.IGNORECASE).strip()
+        s = _NAME_SUFFIX.sub("", s).strip().rstrip(",").strip()
+    # 대시 뒤 'Class A common'처럼 남은 클래스 표기 정리
+    s = re.sub(r"\s+-\s+(Class [A-Z])\b.*$", r" \1", s,
+               flags=re.IGNORECASE).strip()
+    # 같은 이름이 두 번 이어진 경우 한 번만 남김
+    words = s.split()
+    norm_words = [re.sub(r"[^a-z0-9]", "", w.lower()) for w in words]
+    if len(words) >= 6:
+        for i in range(3, len(words) - 2):
+            if norm_words[i:i + 3] == norm_words[0:3]:
+                tail = " ".join(words[i:])
+                cls = re.search(r"\b(Class [A-Z])\s*$", tail,
+                                re.IGNORECASE)
+                s = " ".join(words[:i]).rstrip(",").strip()
+                if cls and cls.group(1).lower() not in s.lower():
+                    s = s + " " + cls.group(1).title().replace(
+                        "class", "Class")
+                break
+    return s or str(name or "").strip()
 
 
 def drop(ticker: str, reason: str):
@@ -196,7 +308,7 @@ def get_all_tickers() -> pd.DataFrame:
     # --- NASDAQ ---
     nas_raw = _download_table(NASDAQ_URL)
     for _, r in nas_raw.iterrows():
-        NAMES[norm(r["Symbol"])] = r["Security Name"]
+        NAMES[norm(r["Symbol"])] = clean_name(r["Security Name"])
     ok = (nas_raw["Test Issue"] == "N") & (nas_raw["ETF"] == "N") & (nas_raw["Financial Status"] == "N")
     for _, r in nas_raw[~ok].iterrows():
         drop(norm(r["Symbol"]),
@@ -207,7 +319,7 @@ def get_all_tickers() -> pd.DataFrame:
     # --- NYSE (otherlisted 파일) ---
     oth_raw = _download_table(OTHER_URL)
     for _, r in oth_raw.iterrows():
-        NAMES[norm(r["ACT Symbol"])] = r["Security Name"]
+        NAMES[norm(r["ACT Symbol"])] = clean_name(r["Security Name"])
     ok = (oth_raw["Test Issue"] == "N") & (oth_raw["ETF"] == "N") & (oth_raw["Exchange"].isin(EXCHANGES_FROM_OTHER))
     for _, r in oth_raw[~ok].iterrows():
         drop(norm(r["ACT Symbol"]),
@@ -229,6 +341,7 @@ def get_all_tickers() -> pd.DataFrame:
         drop(norm(r["Ticker"]), f"티커 형식 필터에 걸림 (특수문자 포함, 우선주 등으로 판단): {r['Name']}")
     df = df[~bad_sym]
 
+    df["Name"] = df["Name"].map(clean_name)
     df["Ticker"] = df["Ticker"].map(norm)
     df = df.drop_duplicates("Ticker").reset_index(drop=True)
 
@@ -266,7 +379,8 @@ def process_batch(tickers: list[str], start: str):
                 break
         except Exception as e:
             print(f"      (재시도 {attempt + 1}/3) 다운로드 오류: {str(e)[:80]}")
-        time.sleep(10)
+        if attempt < 2:  # 마지막 시도 뒤에는 쉬지 않음 (쉬는 시간 합계 10초)
+            time.sleep(5)
     if data is None or data.empty:
         return rows, list(tickers)
 
@@ -345,8 +459,8 @@ def calculate_returns(tickers: list[str]) -> pd.DataFrame:
     for rnd in (1, 2):
         if not failed:
             break
-        print(f"      다운로드 실패 {len(failed):,}개 -> 30초 쉬고 재시도 ({rnd}/2)")
-        time.sleep(30)
+        print(f"      다운로드 실패 {len(failed):,}개 -> 10초 쉬고 재시도 ({rnd}/2)")
+        time.sleep(10)
         r, failed = _run_pass(failed, 50, start)
         rows += r
 
@@ -495,12 +609,12 @@ def _load_json(path: Path) -> dict:
 
 def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
     """최종 통과한 종목의 Industry와 공매도 비율을 yfinance에서 조회해 채움.
-    - Industry: industry_cache.json 에 저장해두고 다음 실행부터 재사용
-    - 공매도 비율: short_cache.json 에 '오늘 날짜'로 저장 (같은 날 다시 실행하면 이어서 진행)
+    - Industry: 오늘 날짜 폴더의 industry_cache.json 에 저장 (같은 날 다시 실행하면 재사용)
+    - 공매도 비율: 오늘 날짜 폴더의 short_cache.json 에 '오늘 날짜'로 저장 (같은 날 다시 실행하면 이어서 진행)
     - Yahoo가 차단해서 실패한 종목은 쉬었다가 최대 3번 다시 조회
     - 그래도 업종을 못 받은 종목은 다른 분류가 섞이지 않도록 빈칸으로 둠"""
-    cache_path = SCRIPT_DIR / "industry_cache.json"
-    short_path = SCRIPT_DIR / "short_cache.json"
+    cache_path = ensure_output_dir() / "industry_cache.json"
+    short_path = ensure_output_dir() / "short_cache.json"
     cache = _load_json(cache_path)
     short_cache = _load_json(short_path)   # {티커: [날짜, 값]}
 
@@ -539,8 +653,8 @@ def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
         for rnd in (1, 2, 3):
             if not failed:
                 break
-            print(f"      Yahoo 응답 실패 {len(failed):,}개 -> 60초 쉬고 재시도 ({rnd}/3)")
-            time.sleep(60)
+            print(f"      Yahoo 응답 실패 {len(failed):,}개 -> 10초 쉬고 재시도 ({rnd}/3)")
+            time.sleep(10)
             failed = run(failed, max(1, INDUSTRY_WORKERS // 2))
     finally:
         save_caches()
@@ -651,7 +765,7 @@ def save_csv(df: pd.DataFrame) -> str:
     out["MarketCap"] = out["MarketCap"].map(to_kmb)
     out["AvgTurnover_20d"] = out["AvgTurnover_20d"].map(to_kmb)
 
-    path = SCRIPT_DIR / f"RS_Rating_{TODAY}.csv"
+    path = ensure_output_dir() / f"RS_Rating_{TODAY}.csv"
     out.to_csv(path, index=False, encoding="utf-8-sig")  # 엑셀에서 안 깨지게
     print(f"[5/5] 저장 완료 -> {path}  (총 {len(out):,}종목)")
     return str(path)
@@ -659,7 +773,7 @@ def save_csv(df: pd.DataFrame) -> str:
 
 def save_excluded():
     rows = [{"Ticker": t, "Name": NAMES.get(t, ""), "Reason": r} for t, r in sorted(EXCLUDED.items())]
-    path = SCRIPT_DIR / f"RS_excluded_{TODAY}.csv"
+    path = ensure_output_dir() / f"RS_excluded_{TODAY}.csv"
     pd.DataFrame(rows).to_csv(path, index=False, encoding="utf-8-sig")
     print(f"      제외 종목과 사유 저장 -> {path}  ({len(rows):,}개)")
 
