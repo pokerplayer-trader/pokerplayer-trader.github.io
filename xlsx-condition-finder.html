@@ -2929,8 +2929,20 @@
         }
 
         // 부호 있는 값(Score·구간 수익률·Dist)은 양수 틸, 음수 빨강으로 값만 색칠합니다.
-        function metaValueClass(label, numericValue) {
+        function metaValueClass(label, numericValue, text) {
           var h = normalizeHeader(label);
+          var s = String(text == null ? '' : text).trim().toLowerCase();
+          // MA50·MA200: Above면 플러스색, Below면 마이너스색
+          if (h === 'ma50' || h === 'ma200') {
+            if (s.indexOf('above') >= 0) return 'meta-value pos';
+            if (s.indexOf('below') >= 0) return 'meta-value neg';
+          }
+          // Trend: 상승이면 플러스색, 하락이면 마이너스색, 조정은 그대로
+          if (h === 'trend') {
+            if (s.indexOf('상승') >= 0) return 'meta-value pos';
+            if (s.indexOf('하락') >= 0) return 'meta-value neg';
+            return 'meta-value muted';
+          }
           if (numericValue != null && /^(rsscore|ret|dist|perf|change)/.test(h)) {
             if (numericValue > 0) return 'meta-value pos';
             if (numericValue < 0) return 'meta-value neg';
@@ -2940,7 +2952,7 @@
           if (numericValue != null && /^short(pct)?float$/.test(h)) {
             return numericValue >= 10 ? 'meta-value neg' : 'meta-value pos';
           }
-          if (h === 'trend' || h === 'exchange') return 'meta-value muted';
+          if (h === 'exchange') return 'meta-value muted';
           return 'meta-value';
         }
 
@@ -3321,7 +3333,7 @@
               if (shortLabel) {
                 parent.appendChild(el('span', 'meta-label', shortLabel + ' '));
               }
-              var valueClass = metaValueClass(entry.col.label, entry.numericValue);
+              var valueClass = metaValueClass(entry.col.label, entry.numericValue, entry.text);
               if (entry.h === 'price') valueClass += ' head-price';
               var valueEl = el('span', valueClass, entry.text);
               valueEl.title = entry.col.label + ': ' + entry.text;
