@@ -2950,10 +2950,10 @@ const hiddenIndustries = new Set();
     // 심볼이 안 뜨면 해당 symbol만 교체하세요. (예: 원유 TVC:USOIL → OANDA:WTICOUSD)
     const MARKET_GROUPS = {
         index: { label: '지수', charts: [
-            { title: 'S&P 500',      symbol: 'FOREXCOM:SPXUSD', note: 'SPX',    color: '#3b82f6', session: 'cmeIndex' },
-            { title: 'Nasdaq 100',   symbol: 'FOREXCOM:NSXUSD', note: 'NDX',    color: '#10b981', session: 'cmeIndex' },
-            { title: 'Dow 30',       symbol: 'FOREXCOM:DJI',    note: 'DJI',    color: '#f59e0b', session: 'cmeIndex' },
-            { title: 'Russell 2000', symbol: 'FOREXCOM:US2000', note: 'US2000', color: '#8b5cf6', session: 'cmeIndex' },
+            { title: 'S&P 500',      symbol: 'FX:SPX500', note: 'SPX',    color: '#3b82f6', session: 'cmeIndex' },
+            { title: 'Nasdaq 100',   symbol: 'FX:NAS100', note: 'NDX',    color: '#10b981', session: 'cmeIndex' },
+            { title: 'Dow 30',       symbol: 'FX:US30',    note: 'DJI',    color: '#f59e0b', session: 'cmeIndex' },
+            { title: 'Russell 2000', symbol: 'FX:US2000', note: 'US2000', color: '#8b5cf6', session: 'cmeIndex' },
             // ---- 2페이지 (지수 탭에서 > 버튼) ----
             { title: '유로스톡 50', symbol: 'FOREXCOM:EU50',  note: 'EU50',  color: '#06b6d4', session: 'cme24x5' },
             { title: '니케이 225',  symbol: 'FOREXCOM:JP225', note: 'JP225', color: '#ec4899', session: 'cme24x5' },
@@ -3384,10 +3384,10 @@ const hiddenIndustries = new Set();
     // ===== 전광판 (TradingView Ticker Tape, 위/아래 2줄) =====
     const TICKER_ROWS = [
         [
-            { proName: 'FOREXCOM:SPXUSD',  title: 'S&P 500' },
-            { proName: 'FOREXCOM:NSXUSD',  title: 'Nasdaq 100' },
-            { proName: 'FOREXCOM:DJI',     title: 'Dow 30' },
-            { proName: 'FOREXCOM:US2000',  title: 'Russell 2000' },
+            { proName: 'FX:SPX500',  title: 'S&P 500' },
+            { proName: 'FX:NAS100',  title: 'Nasdaq 100' },
+            { proName: 'FX:US30',     title: 'Dow 30' },
+            { proName: 'FX:US2000',  title: 'Russell 2000' },
             { proName: 'FX:EURUSD',        title: 'EUR/USD' },
             { proName: 'FX:USDJPY',        title: 'USD/JPY' },
             { proName: 'FX_IDC:USDKRW',    title: 'USD/KRW' },
