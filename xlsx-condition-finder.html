@@ -675,7 +675,6 @@
       }
       .stock-head-meta .meta-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; }
       .stock-head-meta .meta-value { font-weight: 750; }
-      .stock-head-meta .head-price { color: var(--text); font-size: 1.05rem; font-weight: 850; }
       /* 묶음 사이만 살짝 벌리고 옅은 구분선을 둠 (섹션으로 나누지는 않음) */
       .meta-group-sep {
         color: var(--line-strong); font-weight: 400;
@@ -686,7 +685,8 @@
         color: var(--muted); overflow-wrap: anywhere;
       }
       .stock-line2 .meta-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.03em; }
-      .stock-line2 .meta-value { font-weight: 800; }
+      .stock-line2 .meta-value { font-weight: 750; }
+      .stock-line2 .meta-value.muted { color: #c9d6df; font-weight: 750; }
       .meta-label { color: var(--faint); }
       .meta-value {
         color: #c9d6df; font-weight: 600;
@@ -2645,6 +2645,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             if (numericValue > 0) return 'meta-value pos';
             if (numericValue < 0) return 'meta-value neg';
             return 'meta-value zero';
+          }
+          // Short는 10% 기준으로만 구분: 미만 초록(틸), 이상 빨강
+          if (numericValue != null && /^short(pct)?float$/.test(h)) {
+            return numericValue >= 10 ? 'meta-value neg' : 'meta-value pos';
           }
           if (h === 'trend' || h === 'exchange') return 'meta-value muted';
           return 'meta-value';
