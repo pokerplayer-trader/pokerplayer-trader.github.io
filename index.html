@@ -1619,6 +1619,93 @@
     .page-layout #usDateCard { flex: none !important; }
 }
 </style>
+<style id="mobile-tidy">
+/* ===== 모바일 정돈 (640px 이하 전용, PC 레이아웃 무변경) ===== */
+@media (max-width: 640px) {
+    html, body { overflow-x: hidden; }
+    body { padding-left: 10px; padding-right: 10px; padding-bottom: 14px; }
+    .page-layout { width: 100%; gap: 12px; }
+
+    /* 카드 여백 통일 */
+    .container, .share-calculator { padding: 18px 16px; }
+    .currency-toggle-box { top: 18px; right: 16px; }
+    h2 { font-size: 18px; margin-bottom: 20px; }
+    .share-calculator h3 { margin-bottom: 16px; }
+    .ny-clock, .fg-card, .us-card { padding-left: 12px; padding-right: 12px; }
+
+    /* 차트 왼쪽 버튼 5개: 한 줄에 같은 너비로 */
+    .market-panel { gap: 8px; }
+    .market-panel .hm-open-btn, .market-panel .rs-open-btn {
+        flex: 1 1 0; min-width: 0; margin: 0 0 4px; padding: 8px 2px;
+        flex-direction: column; gap: 4px; align-self: stretch; justify-content: center;
+    }
+    .market-panel .hm-open-btn b, .market-panel .rs-open-btn b {
+        font-size: 11px; white-space: nowrap;
+    }
+    .market-panel .hm-chev, .market-panel .rs-ext { display: none; }
+    .market-tabs { flex: 1 1 100%; margin-bottom: 4px; box-sizing: border-box; }
+    .market-tab { flex: 1; padding: 7px 4px; white-space: nowrap; }
+    .market-cards, .market-group { gap: 12px; }
+    .market-card { height: 260px; }
+    .market-pager { margin-top: 10px; }
+    .market-page-btn { width: 44px; height: 32px; }
+
+    /* 전광판: 줄 높이·간격 축소 */
+    .ticker-card, .ticker-set { gap: 12px; }
+    .ticker-row { height: 64px; }
+
+    /* 뉴욕시계 */
+    .ny-date { font-size: 11px; }
+    .ny-ampm-btn { width: 80px; }
+    .ny-sess-row { gap: 5px; }
+    .ny-sess-time { margin-left: 3px; }
+
+    /* CNN */
+    .fg-gauge { width: 112px; }
+    .fg-score b { font-size: 24px; }
+    .fg-grid { font-size: 10.5px; }
+
+    /* 달력·장 시간 바 */
+    .us-date { font-size: 17px; }
+    .us-date-badges { justify-content: flex-start; margin-left: 0; }
+    .us-bar, .us-ticks { margin-left: 14px; margin-right: 14px; }
+    .us-legend { gap: 6px 10px; }
+
+    /* 히트맵 오버레이 */
+    .hm-overlay { left: 8px; right: 8px; top: 8px; bottom: 8px; }
+    .hm-head { padding: 10px; gap: 8px; }
+    .hm-title { font-size: 14px; }
+    .hm-icon-btn { width: 34px; height: 34px; }
+    .hm-tab { padding: 7px 4px; }
+    .hm-indexbar { display: none; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
+    .hm-indexbar[style*="flex"] { display: flex; }
+    .hm-index-btn { flex: 1 1 0; min-width: 0; padding: 7px 2px; font-size: 11px; white-space: nowrap; }
+    .hm-subbar { flex-direction: column; align-items: stretch; gap: 5px; padding: 7px 10px; }
+    .hm-subbar .hm-status { flex: none; }
+    .hm-legend { justify-content: space-between; }
+    .hm-legend-cell { flex: 1; min-width: 0; }
+    .hm-settings { padding: 10px; }
+    .hm-settings button { flex: 1; padding: 9px 8px; }
+    .hm-settings button.fh-eye-btn { flex: none; }
+    .hm-breadth { gap: 10px 12px; padding: 9px 10px 2px; }
+    .hm-breadth-nums { font-size: 11.5px; gap: 4px; white-space: nowrap; }
+    .hm-tooltip { padding: 10px 11px; }
+    .hm-tt-top-row { font-size: 13px; }
+    .hm-tt-top-sub, .hm-tt-top-chg { font-size: 11.5px; }
+    .hm-zoom button { min-width: 34px; height: 34px; }
+
+    /* 로그인 바 */
+    #cloudTop { left: 10px; right: 10px; gap: 6px; }
+    #cloudBar, #cloudAdminBtn, #cloudTime { padding: 6px 10px; font-size: 11.5px; white-space: nowrap; }
+    #cloudTime { margin-left: auto; }
+}
+@media (max-width: 400px) {
+    .market-panel .hm-open-btn b, .market-panel .rs-open-btn b { font-size: 10.5px; }
+    .hm-index-btn { font-size: 10.5px; }
+    .fg-gauge { width: 100px; }
+    .ny-ampm-btn { width: 74px; font-size: 10.5px; }
+}
+</style>
 </head>
 <body>
 
@@ -4586,18 +4673,26 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const j = await scan('america', {
                 symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
                 markets: ['america'],
-                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype'],
+                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'premarket_close', 'premarket_change', 'postmarket_close', 'postmarket_change'],
                 sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 6000],
             });
+            // 프리장(04:00~09:30 ET)·애프터장(16:00~20:00 ET)에는 그 시간대 값으로 계산합니다.
+            const nyParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
+            const nyMin = (+nyParts.find(x => x.type === 'hour').value % 24) * 60 + (+nyParts.find(x => x.type === 'minute').value);
+            const extIdx = (nyMin >= 240 && nyMin < 570) ? [13, 14] : (nyMin >= 960 && nyMin < 1200) ? [15, 16] : null;
             let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0;
             const rows = j.data || [];
             for (const r of rows) {
                 const d = r.d;
-                if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
+                const extClose = extIdx ? d[extIdx[0]] : null;
+                const extChg = extIdx ? d[extIdx[1]] : null;
+                const chg = (extChg != null) ? extChg : d[0];
+                const px = (extClose != null) ? extClose : d[5];
+                if (chg > 0) adv++; else if (chg < 0) dec++;
                 if (d[1] != null && d[1] === d[3]) nh++;
                 if (d[2] != null && d[2] === d[4]) nl++;
-                if (d[5] != null && d[6] != null) { if (d[5] > d[6]) a50++; else if (d[5] < d[6]) b50++; }
-                if (d[5] != null && d[7] != null) { if (d[5] > d[7]) a200++; else if (d[5] < d[7]) b200++; }
+                if (px != null && d[6] != null) { if (px > d[6]) a50++; else if (px < d[6]) b50++; }
+                if (px != null && d[7] != null) { if (px > d[7]) a200++; else if (px < d[7]) b200++; }
             }
             fillIndustryTops(rows);
             setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
