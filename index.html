@@ -4534,15 +4534,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
 // ---- 시장 강도 (Market Breadth): 히트맵 아래 4칸, 60초마다 갱신 ----
     let breadthBusy = false, breadthLastAt = 0;
-    async function scanCount(filter) {
-        const payload = {
-            symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
-            markets: ['america'], columns: ['close'], range: [0, 1],
-        };
-        if (filter) payload.filter = filter;
-        const j = await scan('america', payload);
-        return j.totalCount || 0;
-    }
     function setBreadth(upId, downId, upBarId, downBarId, up, down, flat, flatBarId) {
         const total = up + down + (flat || 0);
         const fmt = v => v.toLocaleString('en-US') + ' (' + (total ? (v / total * 100).toFixed(1) : '0.0') + '%)';
@@ -4556,18 +4547,25 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (breadthBusy || document.hidden || !isOpen()) return;
         if (Date.now() - breadthLastAt < 60000) return;
         breadthBusy = true; breadthLastAt = Date.now();
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
         try {
-            const total = await scanCount(null); await sleep(120);
-            const adv = await scanCount([{ left: 'change', operation: 'greater', right: 0 }]); await sleep(120);
-            const dec = await scanCount([{ left: 'change', operation: 'less', right: 0 }]); await sleep(120);
-            const nh = await scanCount([{ left: 'high', operation: 'equal', right: 'price_52_week_high' }]); await sleep(120);
-            const nl = await scanCount([{ left: 'low', operation: 'equal', right: 'price_52_week_low' }]); await sleep(120);
-            const a50 = await scanCount([{ left: 'close', operation: 'greater', right: 'SMA50' }]); await sleep(120);
-            const b50 = await scanCount([{ left: 'close', operation: 'less', right: 'SMA50' }]); await sleep(120);
-            const a200 = await scanCount([{ left: 'close', operation: 'greater', right: 'SMA200' }]); await sleep(120);
-            const b200 = await scanCount([{ left: 'close', operation: 'less', right: 'SMA200' }]);
-            setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, total - adv - dec), 'mbAdvBarFlat');
+            // 전 종목을 한 번에 받아 여기서 셉니다 (조건별 9번 조회보다 빠름).
+            const j = await scan('america', {
+                symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
+                markets: ['america'],
+                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200'],
+                range: [0, 6000],
+            });
+            let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0;
+            const rows = j.data || [];
+            for (const r of rows) {
+                const d = r.d;
+                if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
+                if (d[1] != null && d[1] === d[3]) nh++;
+                if (d[2] != null && d[2] === d[4]) nl++;
+                if (d[5] != null && d[6] != null) { if (d[5] > d[6]) a50++; else if (d[5] < d[6]) b50++; }
+                if (d[5] != null && d[7] != null) { if (d[5] > d[7]) a200++; else if (d[5] < d[7]) b200++; }
+            }
+            setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
             setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
