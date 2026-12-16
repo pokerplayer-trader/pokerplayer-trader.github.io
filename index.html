@@ -1168,7 +1168,7 @@
         .hm-icon-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 /* 시장 강도 (Market Breadth) — 히트맵 아래 가로 4칸 */
         .hm-breadth-wrap { flex: none; border-top: 1px solid var(--border-color); }
-        .hm-breadth { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 10px 10px; }
+        .hm-breadth { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 10px 2px; }
         .hm-breadth-card { min-width: 0; }
         .hm-breadth-title { font-size: 11px; font-weight: 700; opacity: .65; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hm-breadth-nums { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1179,6 +1179,7 @@
         .hm-breadth-bar .b-up { background: #00a182; }
         .hm-breadth-bar .b-flat { background: #6b7280; }
         .hm-breadth-bar .b-down { background: #f23645; }
+        .hm-breadth-time { text-align: right; font-size: 10px; opacity: .5; padding: 0 10px 6px; }
         @media (max-width: 640px) { .hm-breadth { grid-template-columns: repeat(2, 1fr); } }
         .hm-body { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
         .hm-body::before { content: '히트맵 불러오는 중…'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; opacity: .5; }
@@ -1867,7 +1868,7 @@
         <div class="hm-breadth-card"><div class="hm-breadth-title">200일선 위 / 아래</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS200Up">–</span><span class="hm-breadth-down" id="mbS200Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS200BarUp"></i><i class="b-down" id="mbS200BarDown"></i></div></div>
-    </div></div>
+    </div><div class="hm-breadth-time" id="mbTime"></div></div>
 </section>
 
 <div class="fh-modal-backdrop" id="fhModalBackdrop" aria-hidden="true">
@@ -4325,6 +4326,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     tip.className = 'hm-tooltip'; tip.id = 'hmTooltip'; tip.style.display = 'none';
     ov.appendChild(tip);
     let tipSym = null;
+    let tipHideTimer = null;
     const industryTopCache = new Map();
     function fillIndustryTops(rows) {
         const common = rows.map(r => {
@@ -4380,6 +4382,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             + '</div>' + topHTML;
     }
     function showTip(it, clientX, clientY) {
+        if (tipHideTimer) { clearTimeout(tipHideTimer); tipHideTimer = null; }
         // 같은 종목 위에서 마우스만 움직일 때는 내용을 다시 만들지 않고 위치만 옮깁니다 (깜빡임 방지).
         const sameSym = tipSym === it.symbol && tip.style.display === 'block';
         const sameIndustry = !sameSym && tip.style.display === 'block'
@@ -4428,12 +4431,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         tip.style.top = y + 'px';
     }
     function hideTip() {
+        if (tipHideTimer) { clearTimeout(tipHideTimer); tipHideTimer = null; }
         tip.style.display = 'none'; tipSym = null;
+    }
+    // 타일 사이 2px 틈(paddingInner)을 지날 때 카드가 껐다 켜지며 깜빡이지 않게,
+    // 타일 밖으로 나간 직후에는 잠깐 기다렸다가 숨깁니다. 다음 타일에 닿으면 취소됩니다.
+    function scheduleHideTip() {
+        if (tip.style.display !== 'block' || tipHideTimer) return;
+        tipHideTimer = setTimeout(() => { tipHideTimer = null; hideTip(); }, 220);
     }
     body.addEventListener('mousemove', e => {
         if (hmDragging) { hideTip(); return; }
         const tile = e.target && e.target.closest ? e.target.closest('.hm-tile') : null;
-        if (!tile) { hideTip(); return; }
+        if (!tile) { scheduleHideTip(); return; }
         const it = bySymbol.get(tile.dataset.sym);
         if (!it) return;
         showTip(it, e.clientX, e.clientY);
@@ -4567,7 +4577,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     async function refreshBreadth() {
         if (breadthBusy || document.hidden || !isOpen()) return;
-        if (Date.now() - breadthLastAt < 60000) return;
         breadthBusy = true; breadthLastAt = Date.now();
         try {
             // 전 종목을 한 번에 받아 여기서 셉니다 (조건별 9번 조회보다 빠름).
@@ -4592,6 +4601,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
+            const mbTime = document.getElementById('mbTime');
+            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신'; }
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
     }
