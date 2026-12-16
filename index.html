@@ -6421,7 +6421,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             style: '1',
             locale: 'kr',
             backgroundColor: dark ? '#2a2a32' : '#ffffff',
-            gridColor: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+            gridColor: dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)',
             allow_symbol_change: false,
             hide_top_toolbar: false,
             hide_side_toolbar: true,
@@ -6640,6 +6640,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         }
     });
     input.addEventListener('blur', function () { setTimeout(hideSuggest, 150); });
+    input.addEventListener('focus', function () {
+        var q = input.value.trim();
+        if (q) fetchSuggest(q);
+    });
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         var symbol = input.value.trim().toUpperCase().replace(/\s+/g, '');
