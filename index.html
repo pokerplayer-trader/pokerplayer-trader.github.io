@@ -1259,6 +1259,15 @@
         .hm-error-btns button { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
         .hm-error-btns button:first-child { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         /* 타일 호버 툴팁 */
+        .hm-tt-top-title { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.14); font-weight: 700; font-size: 14px; }
+        .hm-tt-top-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0 2px; font-size: 14px; }
+        .hm-tt-top-row.cur { background: rgba(255,255,255,.07); border-radius: 6px; padding-left: 5px; padding-right: 5px; margin-left: -5px; margin-right: -5px; }
+        .hm-tt-top-rank { color: #8ab4ff; font-weight: 700; min-width: 12px; }
+        .hm-tt-top-main { flex: 1; min-width: 0; }
+        .hm-tt-top-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hm-tt-top-sub { color: rgba(255,255,255,.55); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hm-tt-top-price { text-align: right; font-weight: 700; }
+        .hm-tt-top-chg { font-size: 12.5px; font-weight: 600; }
         .hm-tooltip { position: absolute; z-index: 50; display: none; min-width: min(230px, calc(100% - 8px)); max-width: min(300px, calc(100% - 8px)); box-sizing: border-box; padding: 12px 13px; border-radius: 10px; background: rgba(20,20,24,.97); color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.35); font-size: 12px; line-height: 1.5; pointer-events: none; }
         .hm-tt-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
         .hm-tt-head b { font-weight: 800; }
@@ -4280,10 +4289,28 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (it.rank != null) rows.push(['시총 순위', '#' + it.rank]);
         if (it.sector) rows.push(['섹터', esc(it.sector)]);
         if (it.industry && it.industry !== it.sector) rows.push(['업종', esc(it.industry)]);
+        // 같은 산업(없으면 섹터) 시가총액 상위 5개
+        const groupKey = it.industry || it.sector;
+        let topHTML = '';
+        if (groupKey && items.length > 1) {
+            const peers = items.filter(x => (x.industry || x.sector) === groupKey)
+                .slice().sort((a, b) => b.size - a.size).slice(0, 5);
+            if (peers.length > 1) {
+                topHTML = '<div class="hm-tt-top-title">시가총액 상위 ' + peers.length + '</div>'
+                    + peers.map((x, i) => '<div class="hm-tt-top-row' + (x.symbol === it.symbol ? ' cur' : '') + '">'
+                        + '<span class="hm-tt-top-rank">' + (i + 1) + '</span>'
+                        + '<span class="hm-tt-top-main"><div class="hm-tt-top-name">' + esc(x.name || x.symbol) + '</div>'
+                        + '<div class="hm-tt-top-sub">' + esc(x.symbol) + ' · 시총 ' + fmtCap(x.size) + '</div></span>'
+                        + '<span class="hm-tt-top-price">$' + fmtPrice(x.price)
+                        + '<div class="hm-tt-top-chg" style="color:' + (x.change >= 0 ? colorFor(3) : colorFor(-3)) + '">' + fmtPct(x.change) + '</div></span>'
+                        + '</div>').join('');
+            }
+        }
         return '<div class="hm-tt-head"><b>' + esc(it.symbol) + '</b>' + (it.live ? '<span class="hm-tt-live">● 실시간</span>' : '') + '</div>'
             + '<div class="hm-tt-name">' + esc(it.name) + '</div>'
             + '<div class="hm-tt-price">$' + fmtPrice(it.price) + ' <span style="color:' + chgColor + '">' + fmtPct(it.change) + '</span></div>'
-            + rows.map(r => '<div class="hm-tt-row"><span>' + r[0] + '</span><strong>' + r[1] + '</strong></div>').join('');
+            + rows.map(r => '<div class="hm-tt-row"><span>' + r[0] + '</span><strong>' + r[1] + '</strong></div>').join('')
+            + topHTML;
     }
     function showTip(it, clientX, clientY) {
         tipSym = it.symbol;
