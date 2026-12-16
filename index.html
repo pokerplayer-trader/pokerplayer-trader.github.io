@@ -1706,6 +1706,133 @@
     .ny-ampm-btn { width: 74px; font-size: 10.5px; }
 }
 </style>
+
+<style id="stock-search">
+/* ===== 종목 검색 (지수/선물 토글 왼쪽) + 일봉 차트 모달 ===== */
+.market-topbar {
+    position: absolute; top: -40px; right: 0; z-index: 5;
+    display: flex; align-items: stretch; gap: 8px;
+}
+.market-topbar .market-tabs { position: static; }
+.stock-search {
+    display: flex; align-items: center; gap: 2px;
+    padding: 3px 3px 3px 10px; box-sizing: border-box;
+    background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;
+    transition: border-color .15s;
+}
+.stock-search:focus-within { border-color: var(--primary-color); }
+.stock-search input {
+    width: 132px; padding: 5px 2px; border: none; border-radius: 0;
+    background: transparent; color: var(--text-color);
+    font-family: inherit; font-size: 12px; font-weight: 700; text-align: left;
+    text-transform: uppercase; outline: none; box-sizing: border-box;
+}
+.stock-search input::placeholder { text-transform: none; font-weight: 600; opacity: .45; }
+.stock-search button {
+    flex: none; width: 26px; height: 24px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 7px; background: none;
+    color: var(--text-color); opacity: .6; cursor: pointer;
+}
+.stock-search button:hover { opacity: 1; color: var(--primary-color); }
+.stock-search button svg { width: 15px; height: 15px; display: block; }
+.stock-search .stock-clear { display: flex; visibility: hidden; width: 22px; font-size: 15px; line-height: 1; }
+.stock-search.has-text .stock-clear { visibility: visible; }
+
+/* 패널이 고정 배치가 아닌 구간(그리드/좁은 화면): 검색+토글을 패널 안 오른쪽 한 줄로 */
+@media (max-width: 1749px), (max-height: 899px) {
+    .market-topbar { position: static; margin-left: auto; }
+}
+@media (max-width: 640px) {
+    .market-topbar { flex: 1 1 100%; margin: 0 0 4px; min-width: 0; }
+    .stock-search { flex: 1 1 0; min-width: 0; }
+    .stock-search input { flex: 1 1 0; width: auto; min-width: 0; font-size: 16px; padding: 4px 2px; }
+    .market-topbar .market-tabs { flex: 0 0 auto; margin-bottom: 0; }
+    .market-topbar .market-tab { padding: 7px 18px; font-size: 13px; }
+    /* 히트맵 헤더: 설정·새로고침·닫기 버튼을 오른쪽 끝으로 */
+    .hm-head #hmSettingsBtn { margin-left: auto; }
+}
+
+/* 종목 검색 자동완성 드롭다운 */
+.stock-search { position: relative; }
+.stock-suggest {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 9000;
+    width: 340px; max-width: calc(100vw - 24px); box-sizing: border-box;
+    display: none; padding: 6px;
+    background: var(--card-bg); color: var(--text-color);
+    border: 1px solid var(--border-color); border-radius: 12px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .32);
+}
+.stock-suggest.open { display: block; }
+.stock-suggest-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+}
+.stock-suggest-item.active, .stock-suggest-item:hover { background: var(--bg-color); }
+.stock-suggest-main { flex: 1 1 auto; min-width: 0; }
+.stock-suggest-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stock-suggest-ticker { font-size: 11px; font-weight: 700; opacity: .55; }
+.stock-suggest-price { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stock-suggest-chg { flex: none; width: 62px; text-align: right; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stock-suggest-chg.up { color: #00a182; }
+.stock-suggest-chg.down { color: #f23645; }
+@media (max-width: 640px) { .stock-suggest { left: 0; right: auto; width: 100%; } }
+
+/* 일봉 차트 모달 */
+.stock-chart-backdrop {
+    position: fixed; inset: 0; z-index: 10000;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px; box-sizing: border-box;
+    background: transparent; pointer-events: none;   /* 차트 창을 띄워놓고 뒤쪽도 조작 가능 */
+}
+.stock-chart-backdrop.open { display: flex; }
+.stock-chart-modal {
+    position: relative; pointer-events: auto;
+    width: min(1500px, 100%); height: min(820px, 100%);
+    display: flex; flex-direction: column; box-sizing: border-box;
+    background: var(--card-bg); color: var(--text-color);
+    border: 1px solid var(--border-color); border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .35); overflow: hidden;
+}
+.stock-chart-head {
+    flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px; border-bottom: 1px solid var(--border-color);
+    cursor: move; user-select: none; -webkit-user-select: none; touch-action: none;
+}
+/* 창 가장자리/모서리 크기 조절 손잡이 (8방향) */
+.sc-resize { position: absolute; z-index: 6; touch-action: none; }
+.sc-resize[data-dir="n"]  { top: 0; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.sc-resize[data-dir="s"]  { bottom: 0; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.sc-resize[data-dir="e"]  { right: 0; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.sc-resize[data-dir="w"]  { left: 0; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.sc-resize[data-dir="ne"] { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.sc-resize[data-dir="sw"] { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.sc-resize[data-dir="nw"] { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+.sc-resize[data-dir="se"] { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+/* 드래그 중에는 차트 iframe이 마우스 이동을 가로채지 않게 함 */
+.stock-chart-backdrop.dragging { user-select: none; -webkit-user-select: none; }
+.stock-chart-backdrop.dragging .stock-chart-body,
+.stock-chart-backdrop.dragging iframe { pointer-events: none; }
+.stock-chart-title { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
+.stock-chart-sub { font-size: 11px; font-weight: 700; opacity: .55; }
+.stock-chart-close {
+    margin-left: auto; width: 30px; height: 30px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-color); color: var(--text-color);
+    font-family: inherit; font-size: 17px; line-height: 1; cursor: pointer;
+}
+.stock-chart-close:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.stock-chart-body { flex: 1 1 0; min-height: 0; position: relative; }
+.stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
+@media (max-width: 640px) {
+    .stock-chart-backdrop { padding: 8px; }
+    .stock-chart-modal { height: 100%; }
+    /* 모바일은 화면 가득 고정: 드래그/크기 조절 비활성화 */
+    .stock-chart-head { cursor: default; }
+    .sc-resize { display: none; }
+}
+</style>
 </head>
 <body>
 
@@ -1905,7 +2032,14 @@
         <b>야후</b><small>Yahoo Finance</small>
         <span class="rs-ext" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
     </a>
-    <div class="market-tabs" id="marketTabs" role="tablist"></div>
+    <div class="market-topbar">
+        <form class="stock-search" id="stockSearchForm" role="search">
+            <input type="text" id="stockSearchInput" placeholder="종목 검색 (예: AAPL)" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="종목 검색">
+            <button type="button" class="stock-clear" id="stockSearchClear" aria-label="지우기" title="지우기">×</button>
+            <button type="submit" aria-label="검색" title="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
+        </form>
+        <div class="market-tabs" id="marketTabs" role="tablist"></div>
+    </div>
     <div class="market-cards" id="marketCards"></div>
     <div class="market-pager" id="marketPager" style="display:none"></div>
 </div>
@@ -4128,6 +4262,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         scannerQueue = p.then(gap, gap);
         return p;
     }
+    window.__tvScan = scan;   // 종목 검색 자동완성도 같은 큐로 순서대로 조회
     async function fetchStock() {
         if (curIndex === 'RUT') return fetchRussell();
         const ix = INDEXES.find(x => x.id === curIndex) || INDEXES[0];
@@ -6232,5 +6367,295 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 }
 </script>
 
+
+<div class="stock-chart-backdrop" id="stockChartBackdrop" aria-hidden="true">
+  <section class="stock-chart-modal" role="dialog" aria-modal="true" aria-labelledby="stockChartTitle">
+    <div class="stock-chart-head">
+        <span class="stock-chart-title" id="stockChartTitle"></span>
+        <span class="stock-chart-sub">일봉</span>
+        <button type="button" class="stock-chart-close" id="stockChartClose" aria-label="차트 닫기" title="닫기 (Esc)">×</button>
+    </div>
+    <div class="stock-chart-body" id="stockChartBody"></div>
+  </section>
+</div>
+<script>
+(function () {
+    // ===== 종목 검색 → 화면 중앙 일봉 차트 (기존 차트와 같은 TradingView advanced-chart 위젯) =====
+    var form = document.getElementById('stockSearchForm');
+    var input = document.getElementById('stockSearchInput');
+    var clearBtn = document.getElementById('stockSearchClear');
+    function syncClear() { form.classList.toggle('has-text', !!input.value); }
+    input.addEventListener('input', syncClear);
+    clearBtn.addEventListener('click', function () { input.value = ''; syncClear(); input.focus(); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    var backdrop = document.getElementById('stockChartBackdrop');
+    var title = document.getElementById('stockChartTitle');
+    var body = document.getElementById('stockChartBody');
+    var closeBtn = document.getElementById('stockChartClose');
+    var modal = backdrop.querySelector('.stock-chart-modal');
+    var head = backdrop.querySelector('.stock-chart-head');
+    if (!form || !input || !backdrop || !body || !modal || !head) return;
+
+    function openChart(symbol) {
+        // 새로 열 때마다 기본 위치(중앙)·기본 크기로 되돌림
+        modal.removeAttribute('style');
+        backdrop.classList.remove('dragging');
+        title.textContent = symbol;
+        body.innerHTML = '';
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var wrap = document.createElement('div');
+        wrap.className = 'tradingview-widget-container';
+        var inner = document.createElement('div');
+        inner.className = 'tradingview-widget-container__widget';
+        inner.style.cssText = 'width:100%;height:100%;';
+        wrap.appendChild(inner);
+        body.appendChild(wrap);
+        var s = document.createElement('script');
+        s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+        s.async = true;
+        s.innerHTML = JSON.stringify({
+            autosize: true,
+            symbol: symbol,
+            interval: 'D',
+            timezone: 'America/New_York',
+            theme: dark ? 'dark' : 'light',
+            style: '1',
+            locale: 'kr',
+            backgroundColor: dark ? '#2a2a32' : '#ffffff',
+            gridColor: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+            allow_symbol_change: false,
+            hide_top_toolbar: false,
+            hide_side_toolbar: true,
+            hide_legend: false,
+            hide_volume: false,
+            withdateranges: true,
+            save_image: false,
+            calendar: false,
+            support_host: 'https://www.tradingview.com'
+        });
+        wrap.appendChild(s);
+        backdrop.classList.add('open');
+        backdrop.setAttribute('aria-hidden', 'false');
+        closeBtn.focus();
+    }
+    function closeChart() {
+        if (!backdrop.classList.contains('open')) return;
+        backdrop.classList.remove('open');
+        backdrop.classList.remove('dragging');
+        backdrop.setAttribute('aria-hidden', 'true');
+        body.innerHTML = '';   // 위젯(iframe)을 없애 메모리를 돌려줌
+        input.focus();
+        input.select();
+    }
+
+    // ===== 창 이동(헤더 드래그) + 크기 조절(가장자리/모서리 8방향) =====
+    var SC_MIN_W = 480, SC_MIN_H = 320;
+    var suppressBackdropClick = false;
+    function scIsMobile() {
+        return window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    }
+    // 창이 화면 밖으로 완전히 나가지 않게 가둠 (가로 120px, 헤더는 항상 보이게)
+    function scClampPos(left, top, w, h) {
+        var vw = window.innerWidth, vh = window.innerHeight;
+        left = Math.min(Math.max(left, -(w - 120)), vw - 120);
+        top = Math.min(Math.max(top, 0), Math.max(0, vh - 48));
+        return [left, top];
+    }
+    function scApply(left, top, w, h) {
+        modal.style.left = left + 'px';
+        modal.style.top = top + 'px';
+        modal.style.width = w + 'px';
+        modal.style.height = h + 'px';
+    }
+    var SC_CURSORS = { move: 'move', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize',
+                       ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
+    function scStartDrag(e, dir) {
+        if (scIsMobile()) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        var r = modal.getBoundingClientRect();
+        // flex 중앙 정렬에서 고정 위치로 전환 (현재 보이는 자리 그대로)
+        modal.style.position = 'fixed';
+        modal.style.margin = '0';
+        scApply(r.left, r.top, r.width, r.height);
+        var startX = e.clientX, startY = e.clientY;
+        var start = { left: r.left, top: r.top, w: r.width, h: r.height };
+        var moved = false;
+        backdrop.classList.add('dragging');
+        document.body.style.cursor = SC_CURSORS[dir] || '';
+        function onMove(ev) {
+            var dx = ev.clientX - startX, dy = ev.clientY - startY;
+            if (dx || dy) moved = true;
+            var left = start.left, top = start.top, w = start.w, h = start.h;
+            if (dir === 'move') {
+                left += dx; top += dy;
+            } else {
+                if (dir.indexOf('e') >= 0) w = start.w + dx;
+                if (dir.indexOf('s') >= 0) h = start.h + dy;
+                if (dir.indexOf('w') >= 0) { w = start.w - dx; left = start.left + dx; }
+                if (dir.indexOf('n') >= 0) { h = start.h - dy; top = start.top + dy; }
+                // 최소 크기 (왼쪽/위쪽을 잡았으면 반대쪽 가장자리는 고정)
+                if (w < SC_MIN_W) { if (dir.indexOf('w') >= 0) left -= (SC_MIN_W - w); w = SC_MIN_W; }
+                if (h < SC_MIN_H) { if (dir.indexOf('n') >= 0) top -= (SC_MIN_H - h); h = SC_MIN_H; }
+                // 화면보다 커지지 않게
+                var vw = window.innerWidth, vh = window.innerHeight;
+                if (w > vw) { if (dir.indexOf('w') >= 0) left += (w - vw); w = vw; }
+                if (h > vh) { if (dir.indexOf('n') >= 0) top += (h - vh); h = vh; }
+            }
+            var pos = scClampPos(left, top, w, h);
+            scApply(pos[0], pos[1], w, h);
+        }
+        function onUp() {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            backdrop.classList.remove('dragging');
+            document.body.style.cursor = '';
+            // 드래그를 배경 위에서 놓아도 클릭으로 오인해 닫히지 않게
+            if (moved) {
+                suppressBackdropClick = true;
+                setTimeout(function () { suppressBackdropClick = false; }, 0);
+            }
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+    }
+    head.addEventListener('pointerdown', function (e) {
+        if (e.target.closest && e.target.closest('#stockChartClose')) return;
+        scStartDrag(e, 'move');
+    });
+    ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (dir) {
+        var handle = document.createElement('div');
+        handle.className = 'sc-resize';
+        handle.setAttribute('data-dir', dir);
+        handle.addEventListener('pointerdown', function (e) {
+            e.stopPropagation();
+            scStartDrag(e, dir);
+        });
+        modal.appendChild(handle);
+    });
+    // 화면 크기가 바뀌면: 모바일이면 기본 배치로, 아니면 화면 안에 가둠
+    window.addEventListener('resize', function () {
+        if (!backdrop.classList.contains('open')) return;
+        if (scIsMobile()) { modal.removeAttribute('style'); return; }
+        if (modal.style.position !== 'fixed') return;
+        var r = modal.getBoundingClientRect();
+        var w = Math.min(r.width, window.innerWidth);
+        var h = Math.min(r.height, window.innerHeight);
+        var pos = scClampPos(r.left, r.top, w, h);
+        scApply(pos[0], pos[1], w, h);
+    });
+// ===== 자동완성: 타이핑하면 후보 목록 (스캐너 큐 재사용) =====
+    var suggest = document.createElement('div');
+    suggest.className = 'stock-suggest';
+    suggest.setAttribute('role', 'listbox');
+    form.appendChild(suggest);
+    var suggestItems = [], suggestActive = -1, suggestTimer = null, suggestSeq = 0;
+
+    function hideSuggest() {
+        suggest.classList.remove('open');
+        suggest.innerHTML = '';
+        suggestItems = []; suggestActive = -1;
+    }
+    function renderSuggest() {
+        if (!suggestItems.length) { hideSuggest(); return; }
+        suggest.innerHTML = '';
+        suggestItems.forEach(function (it, i) {
+            var row = document.createElement('div');
+            row.className = 'stock-suggest-item' + (i === suggestActive ? ' active' : '');
+            row.setAttribute('role', 'option');
+            var chg = it.change;
+            row.innerHTML = '<div class="stock-suggest-main"><div class="stock-suggest-name"></div>'
+                + '<div class="stock-suggest-ticker"></div></div>'
+                + '<div class="stock-suggest-price"></div>'
+                + '<div class="stock-suggest-chg ' + (chg > 0 ? 'up' : chg < 0 ? 'down' : '') + '"></div>';
+            row.querySelector('.stock-suggest-name').textContent = it.name || it.ticker;
+            row.querySelector('.stock-suggest-ticker').textContent = it.ticker;
+            row.querySelector('.stock-suggest-price').textContent = it.price != null ? '$' + Number(it.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+            row.querySelector('.stock-suggest-chg').textContent = chg != null ? (chg > 0 ? '+' : '') + chg.toFixed(2) + '%' : '';
+            row.addEventListener('mousedown', function (e) { e.preventDefault(); chooseSuggest(i); });
+            row.addEventListener('mouseenter', function () { if (suggestActive !== i) { suggestActive = i; renderSuggest(); } });
+            suggest.appendChild(row);
+        });
+        suggest.classList.add('open');
+    }
+    function chooseSuggest(i) {
+        var it = suggestItems[i];
+        if (!it) return;
+        input.value = it.ticker;
+        hideSuggest();
+        openChart(it.symbol);
+    }
+    function scanQuery(field, q) {
+        var payload = {
+            filter: [{ left: field, operation: 'match', right: q }],
+            columns: ['name', 'description', 'close', 'change', 'exchange'],
+            sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 8]
+        };
+        if (window.__tvScan) return window.__tvScan('america', payload);
+        return fetch('https://scanner.tradingview.com/america/scan', {
+            method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload)
+        }).then(function (r) { return r.json(); });
+    }
+    async function fetchSuggest(q) {
+        var seq = ++suggestSeq;
+        try {
+            var byTicker = await scanQuery('name', q.toUpperCase());
+            var byName = await scanQuery('description', q);
+            if (seq !== suggestSeq) return;   // 더 최근 입력이 있으면 버림
+            var seen = {}, merged = [];
+            [byTicker, byName].forEach(function (j) {
+                ((j && j.data) || []).forEach(function (r) {
+                    var d = r.d;
+                    if (seen[r.s]) return;
+                    if (['NYSE', 'NASDAQ', 'AMEX'].indexOf(d[4]) < 0) return;
+                    seen[r.s] = 1;
+                    merged.push({ symbol: r.s, ticker: d[0], name: d[1], price: d[2], change: d[3] });
+                });
+            });
+            suggestItems = merged.slice(0, 8);
+            suggestActive = suggestItems.length ? 0 : -1;
+            renderSuggest();
+        } catch (e) { if (seq === suggestSeq) hideSuggest(); }
+    }
+    input.addEventListener('input', function () {
+        clearTimeout(suggestTimer);
+        var q = input.value.trim();
+        if (!q) { suggestSeq++; hideSuggest(); return; }
+        suggestTimer = setTimeout(function () { fetchSuggest(q); }, 250);
+    });
+    input.addEventListener('keydown', function (e) {
+        if (!suggest.classList.contains('open')) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            var n = suggestItems.length;
+            suggestActive = (suggestActive + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+            renderSuggest();
+        } else if (e.key === 'Enter' && suggestActive >= 0) {
+            e.preventDefault();
+            chooseSuggest(suggestActive);
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            hideSuggest();
+        }
+    });
+    input.addEventListener('blur', function () { setTimeout(hideSuggest, 150); });
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var symbol = input.value.trim().toUpperCase().replace(/\s+/g, '');
+        if (!symbol) return;
+        hideSuggest();
+        openChart(symbol);
+    });
+    closeBtn.addEventListener('click', closeChart);
+    backdrop.addEventListener('click', function (e) {
+        if (suppressBackdropClick) { suppressBackdropClick = false; return; }
+        if (e.target === backdrop) closeChart();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && backdrop.classList.contains('open')) closeChart();
+    });
+})();
+</script>
 </body>
 </html>
