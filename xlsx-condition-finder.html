@@ -1275,6 +1275,71 @@
           return /\.xlsx$/i.test(name || '');
         }
 
+        function isCsvName(name) {
+          return /\.csv$/i.test(name || '');
+        }
+
+        // CSV(industry_perf.py 출력 등)를 xlsx와 같은 시트 구조로 읽습니다.
+        // 따옴표 안 쉼표·줄바꿈, "" 이스케이프, BOM, CRLF를 처리하고
+        // 값은 문자열 그대로 둡니다(Perf의 "5.00%"도 분류 쪽에서 해석).
+        function parseCsv(buffer) {
+          var text = new TextDecoder('utf-8').decode(buffer);
+          if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+          var rows = [];
+          var row = [];
+          var field = '';
+          var inQuotes = false;
+          function endField() {
+            row.push(field === '' ? null : field);
+            field = '';
+          }
+          function endRow() {
+            endField();
+            rows.push(row);
+            row = [];
+          }
+          for (var i = 0; i < text.length; i++) {
+            var ch = text[i];
+            if (inQuotes) {
+              if (ch === '"') {
+                if (text[i + 1] === '"') { field += '"'; i++; }
+                else inQuotes = false;
+              } else {
+                field += ch;
+              }
+            } else if (ch === '"' && field === '') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              endField();
+            } else if (ch === '\n') {
+              endRow();
+            } else if (ch !== '\r') {
+              field += ch;
+            }
+          }
+          if (field !== '' || row.length > 0) endRow();
+          // 파일 끝 빈 줄 제거
+          while (rows.length > 0) {
+            var last = rows[rows.length - 1];
+            if (last.length === 1 && last[0] == null) rows.pop();
+            else break;
+          }
+          var colCount = 0;
+          rows.forEach(function (r) {
+            if (r.length > colCount) colCount = r.length;
+          });
+          rows.forEach(function (r) {
+            while (r.length < colCount) r.push(null);
+          });
+          return {
+            workbook: null,
+            sheets: [{
+              name: 'CSV', rowCount: rows.length, colCount: colCount,
+              rows: rows, percentCells: []
+            }]
+          };
+        }
+
         // ---------- 자체 XLSX 파서 (라이브러리 없음) ----------
         // .xlsx는 ZIP 안에 XML이 든 형식이라, 브라우저 기본 기능
         // (DecompressionStream으로 압축 해제)만으로 읽습니다.
@@ -2276,9 +2341,9 @@
         function loadFile(slotIndex, file, opts) {
           opts = opts || {};
           state.errors[slotIndex] = null;
-          if (!isXlsxName(file.name)) {
+          if (!isXlsxName(file.name) && !isCsvName(file.name)) {
             state.errors[slotIndex] =
-              '‘' + file.name + '’은(는) .xlsx 파일이 아닙니다. 엑셀 .xlsx 파일만 올릴 수 있습니다.';
+              '‘' + file.name + '’은(는) .xlsx나 .csv 파일이 아닙니다. .xlsx 또는 .csv 파일만 올릴 수 있습니다.';
             render();
             return Promise.resolve(false);
           }
@@ -2292,7 +2357,10 @@
           state.loading[slotIndex] = true;
           render();
           return file.arrayBuffer().then(function (buffer) {
-            return parseWorkbook(buffer).then(function (parsed) {
+            var parsing = isCsvName(file.name)
+              ? Promise.resolve(parseCsv(buffer))
+              : parseWorkbook(buffer);
+            return parsing.then(function (parsed) {
             state.slots[slotIndex] = {
               file: { name: file.name, size: file.size, lastModified: file.lastModified },
               workbook: parsed.workbook,
@@ -4472,7 +4540,7 @@
 
           var input = document.createElement('input');
           input.type = 'file';
-          input.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+          input.accept = '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
           input.multiple = true;
           input.className = 'visually-hidden';
           input.setAttribute('aria-label', SLOT_DEFS[slotIndex].name + ' 선택');
@@ -4499,7 +4567,7 @@
             drop.appendChild(el('span', 'main',
               '클릭해서 ' + SLOT_DEFS[slotIndex].name + ' 선택'));
             drop.appendChild(el('span', 'sub', '또는 이 칸으로 파일을 끌어다 놓으세요'));
-            drop.appendChild(el('span', 'ext', '.XLSX'));
+            drop.appendChild(el('span', 'ext', '.XLSX / .CSV'));
             drop.addEventListener('click', function () { input.click(); });
             card.appendChild(drop);
             card.appendChild(el('p', 'hint',
