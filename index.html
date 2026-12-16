@@ -1166,6 +1166,20 @@
         .hm-tab.active { background: var(--primary-color); color: #fff; opacity: 1; }
         .hm-icon-btn { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); font-family: inherit; font-size: 16px; line-height: 1; padding: 0; cursor: pointer; transition: border-color .15s, color .15s; }
         .hm-icon-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+/* 시장 강도 (Market Breadth) — 히트맵 아래 가로 4칸 */
+        .hm-breadth-wrap { flex: none; border-top: 1px solid var(--border-color); }
+        .hm-breadth { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 10px 10px; }
+        .hm-breadth-card { min-width: 0; }
+        .hm-breadth-title { font-size: 11px; font-weight: 700; opacity: .65; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hm-breadth-nums { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .hm-breadth-up { color: #00a182; }
+        .hm-breadth-down { color: #f23645; }
+        .hm-breadth-bar { display: flex; height: 5px; border-radius: 3px; overflow: hidden; background: rgba(128,128,128,.25); margin-top: 3px; }
+        .hm-breadth-bar i { display: block; height: 100%; }
+        .hm-breadth-bar .b-up { background: #00a182; }
+        .hm-breadth-bar .b-flat { background: #6b7280; }
+        .hm-breadth-bar .b-down { background: #f23645; }
+        @media (max-width: 640px) { .hm-breadth { grid-template-columns: repeat(2, 1fr); } }
         .hm-body { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
         .hm-body::before { content: '히트맵 불러오는 중…'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; opacity: .5; }
         .hm-body .tradingview-widget-container { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--card-bg); }
@@ -1840,6 +1854,20 @@
         <div class="hm-note">키가 없으면 TradingView 스캐너만으로 표시해요 (무료 데이터라 약 15분 지연). 키가 있으면 시총 상위 50개는 Finnhub 웹소켓 틱으로 실시간 갱신하고, 나머지는 스캐너로 갱신해요. 키는 로그인한 계정에만 저장돼요. 각자 finnhub.io에서 무료로 발급받은 자기 키를 입력하면, 그 계정으로 로그인했을 때만 기억되고 다른 계정에는 공유되지 않아요. 휴장 정보도 같은 키를 써요. 무료 키 발급: finnhub.io → 무료 가입 → 대시보드에서 API Key 복사.</div>
     </div>
     <div class="hm-body" id="hmBody"></div>
+    <div class="hm-breadth-wrap"><div class="hm-breadth" id="hmBreadth" aria-label="시장 강도">
+        <div class="hm-breadth-card"><div class="hm-breadth-title">상승 / 하락</div>
+            <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbAdvUp">–</span><span class="hm-breadth-down" id="mbAdvDown">–</span></div>
+            <div class="hm-breadth-bar"><i class="b-up" id="mbAdvBarUp"></i><i class="b-flat" id="mbAdvBarFlat"></i><i class="b-down" id="mbAdvBarDown"></i></div></div>
+        <div class="hm-breadth-card"><div class="hm-breadth-title">신고가 / 신저가</div>
+            <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbNhUp">–</span><span class="hm-breadth-down" id="mbNhDown">–</span></div>
+            <div class="hm-breadth-bar"><i class="b-up" id="mbNhBarUp"></i><i class="b-down" id="mbNhBarDown"></i></div></div>
+        <div class="hm-breadth-card"><div class="hm-breadth-title">50일선 위 / 아래</div>
+            <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS50Up">–</span><span class="hm-breadth-down" id="mbS50Down">–</span></div>
+            <div class="hm-breadth-bar"><i class="b-up" id="mbS50BarUp"></i><i class="b-down" id="mbS50BarDown"></i></div></div>
+        <div class="hm-breadth-card"><div class="hm-breadth-title">200일선 위 / 아래</div>
+            <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS200Up">–</span><span class="hm-breadth-down" id="mbS200Down">–</span></div>
+            <div class="hm-breadth-bar"><i class="b-up" id="mbS200BarUp"></i><i class="b-down" id="mbS200BarDown"></i></div></div>
+    </div></div>
 </section>
 
 <div class="fh-modal-backdrop" id="fhModalBackdrop" aria-hidden="true">
@@ -4313,10 +4341,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             .filter(ind => ind && ind !== '코인' && ind !== '기타' && !industryTopCache.has(ind));
         if (!industries.length) return;
         industryTopPrefetching = true;
-        // 6개씩 동시에 받아 호버 전에 전부 준비합니다.
-        for (let i = 0; i < industries.length; i += 6) {
+        // 병렬로 보내면 스캐너가 막으므로 순서대로 받습니다.
+        for (const ind of industries) {
             if (!isOpen() || cur !== 'stock') break;
-            await Promise.all(industries.slice(i, i + 6).map(ind => fetchIndustryTop(ind, null)));
+            await fetchIndustryTop(ind, null);
+            await new Promise(r => setTimeout(r, 120));
         }
         industryTopPrefetching = false;
     }
@@ -4503,6 +4532,50 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             else if (!items.length) showError(e.message);
         }
     }
+// ---- 시장 강도 (Market Breadth): 히트맵 아래 4칸, 60초마다 갱신 ----
+    let breadthBusy = false, breadthLastAt = 0;
+    async function scanCount(filter) {
+        const payload = {
+            symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
+            markets: ['america'], columns: ['close'], range: [0, 1],
+        };
+        if (filter) payload.filter = filter;
+        const j = await scan('america', payload);
+        return j.totalCount || 0;
+    }
+    function setBreadth(upId, downId, upBarId, downBarId, up, down, flat, flatBarId) {
+        const total = up + down + (flat || 0);
+        const fmt = v => v.toLocaleString('en-US') + ' (' + (total ? (v / total * 100).toFixed(1) : '0.0') + '%)';
+        const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        const bar = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = (total ? v / total * 100 : 0) + '%'; };
+        set(upId, fmt(up)); set(downId, fmt(down));
+        bar(upBarId, up); bar(downBarId, down);
+        if (flatBarId) bar(flatBarId, flat || 0);
+    }
+    async function refreshBreadth() {
+        if (breadthBusy || document.hidden || !isOpen()) return;
+        if (Date.now() - breadthLastAt < 60000) return;
+        breadthBusy = true; breadthLastAt = Date.now();
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        try {
+            const total = await scanCount(null); await sleep(120);
+            const adv = await scanCount([{ left: 'change', operation: 'greater', right: 0 }]); await sleep(120);
+            const dec = await scanCount([{ left: 'change', operation: 'less', right: 0 }]); await sleep(120);
+            const nh = await scanCount([{ left: 'high', operation: 'equal', right: 'price_52_week_high' }]); await sleep(120);
+            const nl = await scanCount([{ left: 'low', operation: 'equal', right: 'price_52_week_low' }]); await sleep(120);
+            const a50 = await scanCount([{ left: 'close', operation: 'greater', right: 'SMA50' }]); await sleep(120);
+            const b50 = await scanCount([{ left: 'close', operation: 'less', right: 'SMA50' }]); await sleep(120);
+            const a200 = await scanCount([{ left: 'close', operation: 'greater', right: 'SMA200' }]); await sleep(120);
+            const b200 = await scanCount([{ left: 'close', operation: 'less', right: 'SMA200' }]);
+            setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, total - adv - dec), 'mbAdvBarFlat');
+            setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
+            setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
+            setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
+        } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
+        breadthBusy = false;
+    }
+    // 히트맵 갱신과 분리된 별도 타이머 (60초마다, 히트맵 열려 있을 때만 조회)
+    setInterval(refreshBreadth, 60000);
     function startPoll() {
         stopPoll();
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
@@ -4552,7 +4625,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         document.body.classList.add('hm-open');
         btn.setAttribute('aria-expanded', 'true');
         setStatus('불러오는 중…');
-        requestAnimationFrame(() => { refresh(true); startPoll(); });
+        requestAnimationFrame(() => { refresh(true); startPoll(); setTimeout(refreshBreadth, 3000); });
         if (ro) ro.disconnect();
         ro = new ResizeObserver(() => { clearTimeout(roTimer); roTimer = setTimeout(() => { if (isOpen() && !tvMode) render(); }, 150); });
         ro.observe(body);
