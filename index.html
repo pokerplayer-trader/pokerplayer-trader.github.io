@@ -4565,7 +4565,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }
     }
 // ---- 시장 강도 (Market Breadth): 히트맵 아래 4칸, 60초마다 갱신 ----
-    let breadthBusy = false, breadthLastAt = 0;
+    let breadthBusy = false, breadthLastAt = 0, breadthTimer = null;
     function setBreadth(upId, downId, upBarId, downBarId, up, down, flat, flatBarId) {
         const total = up + down + (flat || 0);
         const fmt = v => v.toLocaleString('en-US') + ' (' + (total ? (v / total * 100).toFixed(1) : '0.0') + '%)';
@@ -4575,8 +4575,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         bar(upBarId, up); bar(downBarId, down);
         if (flatBarId) bar(flatBarId, flat || 0);
     }
-    async function refreshBreadth() {
+    async function refreshBreadth(minGapMs) {
         if (breadthBusy || document.hidden || !isOpen()) return;
+        // 창을 껐다 켤 때의 조회는 마지막 조회 후 30초가 지났을 때만 한다.
+        // 30초 안이면 기존 숫자를 그대로 두고, 예약된 60초 타이머가 갱신한다.
+        if (minGapMs && Date.now() - breadthLastAt < minGapMs) return;
         breadthBusy = true; breadthLastAt = Date.now();
         try {
             // 전 종목을 한 번에 받아 여기서 셉니다 (조건별 9번 조회보다 빠름).
@@ -4605,9 +4608,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신'; }
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
+        scheduleBreadth();
     }
-    // 히트맵 갱신과 분리된 별도 타이머 (60초마다, 히트맵 열려 있을 때만 조회)
-    setInterval(refreshBreadth, 60000);
+    // 히트맵 갱신과 분리된 별도 타이머. 페이지 연 시각 기준이 아니라
+    // 마지막 조회 시작 후 정확히 60초 뒤에 다음 조회를 예약한다.
+    // 닫혀 있거나 탭이 숨겨진 채 예약 시각이 지나면 조회하지 않고,
+    // 다시 열거나 탭으로 돌아올 때 30초 제한을 거쳐 조회한다.
+    function scheduleBreadth() {
+        if (breadthTimer) clearTimeout(breadthTimer);
+        const wait = Math.max(10000, breadthLastAt + 60000 - Date.now());
+        breadthTimer = setTimeout(() => { breadthTimer = null; refreshBreadth(); }, wait);
+    }
     function startPoll() {
         stopPoll();
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
@@ -4657,7 +4668,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         document.body.classList.add('hm-open');
         btn.setAttribute('aria-expanded', 'true');
         setStatus('불러오는 중…');
-        requestAnimationFrame(() => { refresh(true); startPoll(); refreshBreadth(); });
+        requestAnimationFrame(() => { refresh(true); startPoll(); refreshBreadth(30000); });
         if (ro) ro.disconnect();
         ro = new ResizeObserver(() => { clearTimeout(roTimer); roTimer = setTimeout(() => { if (isOpen() && !tvMode) render(); }, 150); });
         ro.observe(body);
@@ -4677,7 +4688,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     $('hmClose').addEventListener('click', close);
     $('hmRefresh').addEventListener('click', () => { if (isOpen()) refresh(true); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen() && !tvMode) refresh(false); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen()) { if (!tvMode) refresh(false); refreshBreadth(30000); } });
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (isOpen() && !tvMode) render(); });
 
     // ---- 설정 패널 (Finnhub 키 / 종목 수 / 갱신 간격) ----
