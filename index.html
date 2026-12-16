@@ -4673,26 +4673,18 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const j = await scan('america', {
                 symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
                 markets: ['america'],
-                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'premarket_close', 'premarket_change', 'postmarket_close', 'postmarket_change'],
+                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype'],
                 sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 6000],
             });
-            // 프리장(04:00~09:30 ET)·애프터장(16:00~20:00 ET)에는 그 시간대 값으로 계산합니다.
-            const nyParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
-            const nyMin = (+nyParts.find(x => x.type === 'hour').value % 24) * 60 + (+nyParts.find(x => x.type === 'minute').value);
-            const extIdx = (nyMin >= 240 && nyMin < 570) ? [13, 14] : (nyMin >= 960 && nyMin < 1200) ? [15, 16] : null;
             let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0;
             const rows = j.data || [];
             for (const r of rows) {
                 const d = r.d;
-                const extClose = extIdx ? d[extIdx[0]] : null;
-                const extChg = extIdx ? d[extIdx[1]] : null;
-                const chg = (extChg != null) ? extChg : d[0];
-                const px = (extClose != null) ? extClose : d[5];
-                if (chg > 0) adv++; else if (chg < 0) dec++;
+                if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
                 if (d[1] != null && d[1] === d[3]) nh++;
                 if (d[2] != null && d[2] === d[4]) nl++;
-                if (px != null && d[6] != null) { if (px > d[6]) a50++; else if (px < d[6]) b50++; }
-                if (px != null && d[7] != null) { if (px > d[7]) a200++; else if (px < d[7]) b200++; }
+                if (d[5] != null && d[6] != null) { if (d[5] > d[6]) a50++; else if (d[5] < d[6]) b50++; }
+                if (d[5] != null && d[7] != null) { if (d[5] > d[7]) a200++; else if (d[5] < d[7]) b200++; }
             }
             fillIndustryTops(rows);
             setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
