@@ -1267,7 +1267,7 @@
         .hm-tt-top-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hm-tt-top-sub { color: rgba(255,255,255,.55); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hm-tt-top-price { text-align: right; font-weight: 700; }
-        .hm-tt-top-chg { font-size: 12.5px; font-weight: 600; }
+        .hm-tt-top-chg { font-size: 12.5px; font-weight: 700; }
         .hm-tooltip { position: absolute; z-index: 50; display: none; min-width: min(230px, calc(100% - 8px)); max-width: min(300px, calc(100% - 8px)); box-sizing: border-box; padding: 12px 13px; border-radius: 10px; background: rgba(20,20,24,.97); color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.35); font-size: 12px; line-height: 1.5; pointer-events: none; }
         .hm-tt-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
         .hm-tt-head b { font-weight: 800; }
@@ -4277,6 +4277,49 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     tip.className = 'hm-tooltip'; tip.id = 'hmTooltip'; tip.style.display = 'none';
     ov.appendChild(tip);
     let tipSym = null;
+    const industryTopCache = new Map();
+    const industryTopPending = new Set();
+    async function fetchIndustryTop(industry, forSym) {
+        if (industryTopCache.has(industry) || industryTopPending.has(industry)) return;
+        industryTopPending.add(industry);
+        try {
+            const j = await scan('america', {
+                filter: [{ left: 'industry', operation: 'equal', right: industry },
+                         { left: 'subtype', operation: 'equal', right: 'common' },
+                         { left: 'exchange', operation: 'in_range', right: ['NYSE', 'NASDAQ', 'AMEX'] },
+                         { left: 'market_cap_basic', operation: 'greater', right: 0 }],
+                columns: ['description', 'close', 'change', 'market_cap_basic', 'sector', 'industry', 'volume'],
+                sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 12],
+            });
+            const rows = dedupeShareClasses((j.data || []).map(r => {
+                const d = r.d, sym = String(r.s).split(':').pop();
+                return { symbol: sym, name: d[0] || sym, price: d[1], change: d[2],
+                         size: d[3] || 1, industry: d[5], volume: d[6] || null };
+            }).filter(x => x.price != null && x.change != null)).slice(0, 5);
+            if (rows.length) industryTopCache.set(industry, rows);
+            // 아직 같은 종목을 보고 있으면 산업 전체 기준 목록으로 교체
+            if (tipSym === forSym && tip.style.display === 'block') {
+                const cur2 = bySymbol.get(forSym);
+                if (cur2) tip.innerHTML = tooltipHTML(cur2);
+            }
+        } catch (e) { /* 실패하면 현재 목록 기준 표시 유지 */ }
+        industryTopPending.delete(industry);
+    }
+    let industryTopPrefetching = false;
+    async function prefetchIndustryTops() {
+        // 히트맵에 뜬 산업들의 상위 5개를 미리 받아둡니다 (호버 전에 준비 완료).
+        if (industryTopPrefetching || cur !== 'stock') return;
+        const industries = [...new Set(items.map(x => x.industry))]
+            .filter(ind => ind && ind !== '코인' && ind !== '기타' && !industryTopCache.has(ind));
+        if (!industries.length) return;
+        industryTopPrefetching = true;
+        // 6개씩 동시에 받아 호버 전에 전부 준비합니다.
+        for (let i = 0; i < industries.length; i += 6) {
+            if (!isOpen() || cur !== 'stock') break;
+            await Promise.all(industries.slice(i, i + 6).map(ind => fetchIndustryTop(ind, null)));
+        }
+        industryTopPrefetching = false;
+    }
     function tooltipHTML(it) {
         const chgColor = it.change >= 0 ? colorFor(3) : colorFor(-3);
         const rows = [];
@@ -4289,13 +4332,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (it.rank != null) rows.push(['시총 순위', '#' + it.rank]);
         if (it.sector) rows.push(['섹터', esc(it.sector)]);
         if (it.industry && it.industry !== it.sector) rows.push(['업종', esc(it.industry)]);
-        // 같은 산업(없으면 섹터) 시가총액 상위 5개
-        const groupKey = it.industry || it.sector;
+        // 해당 산업 전체(지수 구성과 무관) 시가총액 상위 5개.
+        // 스캐너에서 산업 전체를 조회해 캐시합니다. 미리 받아둔 것만 표시합니다.
         let topHTML = '';
-        if (groupKey && items.length > 1) {
-            const peers = items.filter(x => (x.industry || x.sector) === groupKey)
-                .slice().sort((a, b) => b.size - a.size).slice(0, 5);
-            if (peers.length > 1) {
+        if (it.industry && it.industry !== '코인' && it.industry !== '기타') {
+            const cached = industryTopCache.get(it.industry);
+            const peers = cached || [];
+            if (!cached) fetchIndustryTop(it.industry, it.symbol);
+            if (peers.length) {
                 topHTML = '<div class="hm-tt-top-title">시가총액 상위 ' + peers.length + '</div>'
                     + peers.map((x, i) => '<div class="hm-tt-top-row' + (x.symbol === it.symbol ? ' cur' : '') + '">'
                         + '<span class="hm-tt-top-rank">' + (i + 1) + '</span>'
@@ -4451,7 +4495,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 render();
             }
             refreshStatus(source);
-            if (cur === 'stock') connectFh(); else disconnectFh();
+            if (cur === 'stock') { connectFh(); prefetchIndustryTops(); } else disconnectFh();
         } catch (e) {
             failCount++;
             setStatus('갱신 실패 (' + failCount + '회): ' + e.message);
