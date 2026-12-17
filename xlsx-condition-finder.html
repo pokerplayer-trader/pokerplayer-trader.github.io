@@ -5112,8 +5112,18 @@
         if (btn.disabled) return;
         btn.disabled = true;
         var stream = null;
+        // 캡처 이미지에 마우스 커서가 들어가지 않게 페이지 전체 커서를 숨긴다.
+        // 투명 오버레이를 덮어야 차트 iframe 위에 있을 때도 커서가 숨겨진다(투명이라 캡처에는 안 보임).
+        var cursorStyle = document.createElement('style');
+        cursorStyle.textContent = '* { cursor: none !important; }';
+        document.head.appendChild(cursorStyle);
+        var cursorOverlay = document.createElement('div');
+        cursorOverlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent;cursor:none;';
+        document.body.appendChild(cursorOverlay);
         function done() {
             if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+            if (cursorStyle.parentNode) cursorStyle.remove();
+            if (cursorOverlay.parentNode) cursorOverlay.remove();
             btn.disabled = false;
         }
         // 현재 탭을 기본 선택으로 띄운다 (브라우저에 따라 탭 선택 창이 뜰 수 있음)
@@ -5147,11 +5157,11 @@
                     if (video.requestVideoFrameCallback) {
                         var settled = false;
                         video.requestVideoFrameCallback(function () {
-                            if (!settled) { settled = true; resolve(); }
+                            if (!settled) { settled = true; setTimeout(resolve, 350); }
                         });
-                        setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 300);
+                        setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 800);
                     } else {
-                        setTimeout(resolve, 100);
+                        setTimeout(resolve, 600);
                     }
                 });
             }).then(function () { return video; });
