@@ -1822,6 +1822,8 @@
     background: var(--bg-color); color: var(--text-color);
     font-family: inherit; font-size: 17px; line-height: 1; cursor: pointer;
 }
+.stock-chart-close:focus { outline: none; }
+.stock-chart-close:focus-visible { border-color: var(--primary-color); }
 .stock-chart-close:hover { border-color: var(--primary-color); color: var(--primary-color); }
 .stock-chart-capture {
     margin-left: auto; height: 30px; padding: 0 10px;
@@ -6386,7 +6388,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         <span class="stock-chart-title" id="stockChartTitle"></span>
         <span class="stock-chart-sub">일봉</span>
         <button type="button" class="stock-chart-capture" id="stockChartCapture" aria-label="차트 이미지 저장" title="차트 이미지 저장 (현재 탭 선택 창이 뜰 수 있어요)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>이미지 저장</span></button>
-        <button type="button" class="stock-chart-close" id="stockChartClose" aria-label="차트 닫기" title="닫기 (Esc)">×</button>
+        <button type="button" class="stock-chart-close" id="stockChartClose" aria-label="차트 닫기" title="닫기 (Esc)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="stock-chart-body" id="stockChartBody"></div>
   </section>
@@ -6448,7 +6450,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         wrap.appendChild(s);
         backdrop.classList.add('open');
         backdrop.setAttribute('aria-hidden', 'false');
-        closeBtn.focus();
+        
     }
     function closeChart() {
         if (!backdrop.classList.contains('open')) return;
