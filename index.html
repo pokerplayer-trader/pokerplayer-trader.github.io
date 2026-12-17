@@ -4144,8 +4144,24 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let d3Promise = null, ro = null, tvMode = false;
     let fhSocket = null, fhLive = new Set(), fhReconnectTimer = null, fhTried = false, fhSubs = new Set(), fhKeyUsed = '';
     let pcCache = new Map(), pcFailed = new Set(), pcDate = '', pcFetching = false, pendingPrice = new Map();
+    let openZeroActive = null;   // 개장 직후 15분(09:30~09:45 ET) 0% 표시 구간 여부
 
     const $ = id => document.getElementById(id);
+    // 개장 직후 15분 구간: 스캐너는 아직 전일 값이라 등락률을 0%로 두고
+    // Finnhub 실시간 틱 종목만 반영한다. 09:45 ET부터 스캐너 값을 적용한다.
+    const nyOpenFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    function isOpenZeroWindow(date) {
+        try {
+            const p = {};
+            nyOpenFmt.formatToParts(date || new Date()).forEach(x => { p[x.type] = x.value; });
+            const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+            const min = (+p.hour % 24) * 60 + (+p.minute);
+            if (wd < 1 || wd > 5 || min < 570 || min >= 585) return false;
+            // 휴장일이면 0%로 돌리지 않는다 (달력 코드가 공개한 판정 재사용)
+            if (window.usDayInfo && !window.usDayInfo(+p.year, +p.month, +p.day).trading) return false;
+            return true;
+        } catch (e) { return false; }
+    }
     const fmtPct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
     const fmtPrice = p => {
         if (p == null || !isFinite(p)) return '-';
@@ -4227,7 +4243,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     function refreshStatus(source) {
         const t = lastFetchAt ? lastFetchAt.toLocaleTimeString('ko-KR', { hour12: false }) : '-';
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
-        setStatus((source || lastSource || '대기 중') + ' · ' + items.length + '개 · 마지막 갱신 ' + t + (effSec ? ' · ' + effSec + '초마다 갱신' : ''));
+        setStatus((source || lastSource || '대기 중') + ' · ' + items.length + '개 · 마지막 갱신 ' + t + (effSec ? ' · ' + effSec + '초마다 갱신' : '') + ((cur === 'stock' && isOpenZeroWindow()) ? ' · 개장 직후라 실시간 종목만 반영 중' : ''));
         setLiveBadge();
     }
 
@@ -4570,7 +4586,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 틱이 있는 종목(상위 50)은 실시간 가격/등락률로 바꿔 표시한다.
     function topPeerVals(x) {
         const li = bySymbol.get(x.symbol);
-        return (li && li.live) ? { price: li.price, change: li.change } : { price: x.price, change: x.change };
+        if (li && li.live) return { price: li.price, change: li.change };
+        if (cur === 'stock' && isOpenZeroWindow()) return { price: x.price, change: 0 };
+        return { price: x.price, change: x.change };
     }
     // 툴팁이 떠 있는 동안 실시간 틱이 오면 상위 5 목록의 해당 행만 제자리에서 고친다.
     function patchTopRow(it) {
@@ -4840,6 +4858,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // (스캐너 지연 값으로 되돌렸다가 다음 틱에 다시 바뀌면 타일·상위 5가 깜빡인다)
             prevLive.forEach((old, sym) => { const it = bySymbol.get(sym); if (it) { it.live = true; it.price = old.price; it.change = old.change; } });
             pcCache.forEach((pc, sym) => { const it = bySymbol.get(sym); if (it) it.prevClose = pc; });
+            // 개장 직후 15분: 지연 스캐너 등락률(전일 값)은 버리고 0%로 둔다.
+            // 실시간 틱이 이미 있는 종목만 실시간 등락률을 유지한다.
+            openZeroActive = (cur === 'stock' && isOpenZeroWindow());
+            if (openZeroActive) rows.forEach(it => { if (!it.live) it.change = 0; });
             const sig = layoutSig(rows);
             if (!force && sig === lastLayoutSig && lastLayoutSig) {
                 // 종목 구성/크기/섹터가 그대로면 전체를 다시 그리지 않고 바뀐 타일만 패치
@@ -4868,7 +4890,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         bar(upBarId, up); bar(downBarId, down);
         if (flatBarId) bar(flatBarId, flat || 0);
     }
+    // 개장 직후 15분: 상승/하락·신고가/신저가는 전일 값을 버리고 0으로 둔다.
+    // 50일선/200일선 위아래는 하루 단위로 리셋되는 값이 아니라 그대로 둔다.
+    function applyBreadthZero() {
+        setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, 1, 'mbAdvBarFlat');
+        setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
+    }
     async function refreshBreadth(minGapMs) {
+        if (isOpenZeroWindow()) applyBreadthZero();
         if (breadthBusy || document.hidden || !isOpen()) return;
         // 창을 껐다 켤 때의 조회는 마지막 조회 후 30초가 지났을 때만 한다.
         // 30초 안이면 기존 숫자를 그대로 두고, 예약된 60초 타이머가 갱신한다.
@@ -4893,12 +4922,18 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (d[5] != null && d[7] != null) { if (d[5] > d[7]) a200++; else if (d[5] < d[7]) b200++; }
             }
             fillIndustryTops(rows);
-            setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
-            setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
+            if (isOpenZeroWindow()) {
+                // 지연 데이터가 아직 전일 값이라 상승/하락·신고가/신저가는 0으로 둔다
+                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, rows.length || 1, 'mbAdvBarFlat');
+                setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
+            } else {
+                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
+                setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
+            }
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
             const mbTime = document.getElementById('mbTime');
-            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신'; }
+            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (isOpenZeroWindow() ? ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영' : ''); }
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
@@ -4915,7 +4950,24 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     function startPoll() {
         stopPoll();
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
-        pollTimer = setInterval(() => { if (!document.hidden && isOpen()) refresh(false); }, effSec * 1000);
+        pollTimer = setInterval(() => {
+            if (document.hidden || !isOpen()) return;
+            const z = (cur === 'stock' && isOpenZeroWindow());
+            if (openZeroActive !== null && z !== openZeroActive) {
+                openZeroActive = z;
+                if (z) {
+                    // 09:30 진입: 스캐너 응답을 기다리지 않고 화면부터 0%로 돌린다
+                    items.forEach(it => { if (!it.live && it.change !== 0) { const p = it.change; it.change = 0; patchTile(it, p); } });
+                    updateSectorLabels();
+                    if (tipSym && tip.style.display === 'block') { const c = bySymbol.get(tipSym); if (c) tip.innerHTML = tooltipHTML(c); }
+                }
+                if (z) applyBreadthZero();
+                refreshBreadth();   // 09:45 해제 시 시장 강도도 바로 적용
+                refresh(false);   // 09:45 해제 시 스캐너 값 적용, 진입 시에도 최신 구성 유지
+                return;
+            }
+            refresh(false);
+        }, effSec * 1000);
     }
     function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 
