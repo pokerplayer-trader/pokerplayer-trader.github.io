@@ -428,6 +428,9 @@
         border-color: rgba(242, 54, 69, 0.55);
       }
       .side-btn.selected-short .side-sub { color: #ff8a94; }
+      .count-badge.blue {
+        color: #93c5fd; border-color: rgba(96, 165, 250, 0.55); background: var(--blue-soft);
+      }
       .count-badge.short {
         color: #ffb3ba; border-color: rgba(242, 54, 69, 0.55); background: var(--red-soft);
       }
@@ -807,10 +810,16 @@
         font-size: 0.9rem; font-weight: 750;
         transition: border-color 0.15s ease, background 0.15s ease;
       }
-      .panel-close-btn:hover {
-        border-color: var(--blue-bright);
-        background: #1d4ed8;
+      .panel-close-btn.long {
+        border-color: rgba(0, 161, 130, 0.55);
+        background: var(--teal-soft); color: #c9f2e7;
       }
+      .panel-close-btn.long:hover { border-color: var(--teal); background: rgba(0, 161, 130, 0.25); }
+      .panel-close-btn.short {
+        border-color: rgba(242, 54, 69, 0.55);
+        background: var(--red-soft); color: #ffd7db;
+      }
+      .panel-close-btn.short:hover { border-color: var(--red); background: rgba(242, 54, 69, 0.25); }
       .panel-close-btn svg { flex: none; }
       /* 종목 복사하기 버튼은 플랫(단색·그림자 없음) 그대로, 오른쪽
          원래 자리에서 접기 바와 같은 줄 높이에 맞춰 둡니다. */
@@ -3395,12 +3404,12 @@
 
         // 펼친 패널 하단의 접기 바: 둥근 바 안에 산업명과 접기 버튼.
         // 그라데이션 없는 단색 플랫 스타일(.panel-close-bar)을 씁니다.
-        function buildPanelCloseBar(panelName, onClose) {
+        function buildPanelCloseBar(panelName, onClose, side) {
           var bar = el('div', 'panel-close-bar');
           var name = el('span', 'panel-close-name', panelName);
           name.title = panelName;
           bar.appendChild(name);
-          var btn = el('button', 'panel-close-btn');
+          var btn = el('button', 'panel-close-btn ' + (side === 'short' ? 'short' : 'long'));
           btn.type = 'button';
           btn.setAttribute('aria-label', panelName + ' 접기');
           btn.appendChild(iconSpan(ICONS.chevronUp));
@@ -3414,10 +3423,10 @@
         // 세로 위치만 종목 복사하기 버튼(오른쪽 원래 자리)과 같은
         // 줄로 옮겼습니다. 복사 버튼이 없으면 바만 가운데에 둡니다.
         // 줄 자체가 하단 sticky라 함께 따라옵니다.
-        function buildPanelActions(panelName, onClose, copyBtn) {
+        function buildPanelActions(panelName, onClose, copyBtn, side) {
           var row = el('div', 'acc-panel-actions ' +
             (copyBtn ? 'with-copy' : 'close-only'));
-          row.appendChild(buildPanelCloseBar(panelName, onClose));
+          row.appendChild(buildPanelCloseBar(panelName, onClose, side));
           if (copyBtn) row.appendChild(copyBtn);
           return row;
         }
@@ -3574,7 +3583,7 @@
               : '첫 번째 칸에 RS 랭킹 파일을 올리면 이 산업의 종목이 ' +
                 sortText + '으로 여기에 표시됩니다.'));
             panel.appendChild(emptyNoRs);
-            panel.appendChild(buildPanelActions(panelName, onClose, null));
+            panel.appendChild(buildPanelActions(panelName, onClose, null, def.side));
             return panel;
           }
           if (!rs || rs.error) {
@@ -3583,7 +3592,7 @@
             emptyErr.appendChild(document.createTextNode(
               rs && rs.error ? rs.error : 'RS 랭킹 파일을 다시 확인해 주세요.'));
             panel.appendChild(emptyErr);
-            panel.appendChild(buildPanelActions(panelName, onClose, null));
+            panel.appendChild(buildPanelActions(panelName, onClose, null, def.side));
             return panel;
           }
           var range = RS_RATING_RANGE[def.side];
@@ -3598,7 +3607,7 @@
                 'RS 랭킹 파일에 RS_Rating이 정확히 ' + other.rating +
                 '인 종목이 없습니다.'));
               panel.appendChild(emptyOther);
-              panel.appendChild(buildPanelActions(panelName, onClose, null));
+              panel.appendChild(buildPanelActions(panelName, onClose, null, def.side));
               return panel;
             }
           } else {
@@ -3611,7 +3620,7 @@
                 'RS 랭킹 파일의 Industry 값과 산업 이름 표기가 다를 수 있습니다. ' +
                 '‘' + item.name + '’와 같은 산업인지 확인해 주세요.'));
               panel.appendChild(emptyNone);
-              panel.appendChild(buildPanelActions(panelName, onClose, null));
+              panel.appendChild(buildPanelActions(panelName, onClose, null, def.side));
               return panel;
             }
             if (stocks.length === 0) {
@@ -3623,7 +3632,7 @@
                 '개 있지만, RS_Rating이 ' + range.min + '~' + range.max +
                 '인 종목은 없습니다.'));
               panel.appendChild(emptyFiltered);
-              panel.appendChild(buildPanelActions(panelName, onClose, null));
+              panel.appendChild(buildPanelActions(panelName, onClose, null, def.side));
               return panel;
             }
           }
@@ -3645,7 +3654,7 @@
           wrap.appendChild(list);
           panel.appendChild(wrap);
           panel.appendChild(buildPanelActions(panelName, onClose,
-            buildTickerCopyButton(stocks, panelName)));
+            buildTickerCopyButton(stocks, panelName), def.side));
           return panel;
         }
 
@@ -4401,7 +4410,7 @@
           var head = el('div', 'search-head');
           head.appendChild(el('h2', null, '종목 검색'));
           if (available) {
-            head.appendChild(el('span', 'count-badge',
+            head.appendChild(el('span', 'count-badge blue',
               rs.total.toLocaleString('ko-KR') + '종목'));
           }
           searchEl.appendChild(head);
