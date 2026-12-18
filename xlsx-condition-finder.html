@@ -4626,8 +4626,9 @@
         // 화면 표시와 같은 기준입니다: '0개 종목 산업 제외' 체크 상태와
         // RS 범위(롱 90~99 / 숏 1~10)를 그대로 따릅니다.
         function watchlistSymbol(stock, exchangeIndex) {
+          // 클래스 주식은 TradingView 표기가 점입니다(BRK-B → BRK.B).
           var ticker = String(stock.ticker || '').trim().toUpperCase()
-            .replace(/\//g, '.');
+            .replace(/[\/-]/g, '.');
           if (!ticker) return '';
           var ex = '';
           if (exchangeIndex >= 0 && stock.row &&
@@ -4638,7 +4639,13 @@
           if (ex === 'NYSE AMERICAN' || ex === 'NYSEAMERICAN' ||
               ex === 'AMERICAN') ex = 'AMEX';
           if (ex === 'NYSE ARCA' || ex === 'NYSEARCA') ex = 'AMEX';
-          return /^[A-Z]+$/.test(ex) ? ex + ':' + ticker : ticker;
+          // RS 파일의 'OTHER' 같은 값은 거래소가 아닙니다.
+          // OTHER:CBOE처럼 나가면 업로드에서 빠지므로, 아는
+          // 거래소만 접두사로 쓰고 나머지는 티커만 씁니다.
+          if (ex === 'NYSE' || ex === 'NASDAQ' || ex === 'AMEX') {
+            return ex + ':' + ticker;
+          }
+          return ticker;
         }
 
         function buildWatchlistText(side, group) {
