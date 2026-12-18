@@ -468,6 +468,10 @@
         display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
         padding: 2px 10px 10px; max-height: 320px; overflow-y: auto;
       }
+      /* 버튼과 같은 배치: 왼쪽 열 롱(메이저·마이너), 오른쪽 열 숏(메이저·마이너) */
+      .watchlist-picker-column {
+        display: grid; align-content: start; gap: 6px; min-width: 0;
+      }
       .watchlist-picker-group { min-width: 0; }
       .watchlist-picker-head {
         display: flex; align-items: center; gap: 6px; padding: 6px 0 4px;
@@ -4820,6 +4824,12 @@
           var summary = el('summary', null, '다운로드할 산업 선택');
           picker.appendChild(summary);
           var panel = el('div', 'watchlist-picker-panel');
+          var pickerColumns = {
+            long: el('div', 'watchlist-picker-column'),
+            short: el('div', 'watchlist-picker-column')
+          };
+          panel.appendChild(pickerColumns.long);
+          panel.appendChild(pickerColumns.short);
           picker.appendChild(panel);
           box.appendChild(picker);
 
@@ -4930,7 +4940,7 @@
               updateSummary();
             });
             updateAllCheckbox(opt);
-            panel.appendChild(groupEl);
+            pickerColumns[opt.side].appendChild(groupEl);
           });
 
           // 다운로드 버튼: 왼쪽 롱(메이저·마이너), 오른쪽 숏(메이저·마이너)
