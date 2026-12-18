@@ -428,6 +428,32 @@
         border-color: rgba(242, 54, 69, 0.55);
       }
       .side-btn.selected-short .side-sub { color: #ff8a94; }
+      /* TradingView 와치리스트 txt 다운로드: 롱/숏 토글 바로 아래,
+         왼쪽 그룹은 롱(메이저·마이너), 오른쪽 그룹은 숏(메이저·마이너).
+         롱 틸·숏 빨강으로만 구분하고 나머지 모양은 작은 버튼과 맞춥니다. */
+      .watchlist-actions {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      }
+      .watchlist-group {
+        display: grid; grid-template-rows: 1fr 1fr; gap: 6px; min-width: 0;
+      }
+      .watchlist-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        min-width: 0; min-height: 2.25rem; padding: 6px 10px; border-radius: 9px;
+        border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.04);
+        color: var(--text); font-size: 0.88rem; font-weight: 650;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .watchlist-btn.long { border-color: rgba(0, 161, 130, 0.55); color: #8fe3cf; }
+      .watchlist-btn.long:hover { border-color: var(--teal); background: var(--teal-soft); }
+      .watchlist-btn.short { border-color: rgba(242, 54, 69, 0.55); color: #ffb3ba; }
+      .watchlist-btn.short:hover { border-color: var(--red); background: var(--red-soft); }
+      .watchlist-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .watchlist-btn:disabled:hover { background: rgba(255, 255, 255, 0.04); }
+      @media (prefers-reduced-motion: reduce) { .watchlist-btn { transition: none; } }
+      @media (max-width: 640px) {
+        .watchlist-btn { padding: 6px; font-size: 0.82rem; }
+      }
       .count-badge.blue {
         color: #93c5fd; border-color: rgba(96, 165, 250, 0.55); background: var(--blue-soft);
       }
@@ -1311,7 +1337,8 @@
           check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
           search: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
           chart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/></svg>',
-          clear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+          clear: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+          download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>'
         };
 
         function el(tag, className, text) {
@@ -4588,6 +4615,153 @@
           }
         }
 
+        // ---------- TradingView 와치리스트 다운로드 ----------
+        // 롱/숏 리스트 전체를 txt 하나로 만듭니다. 형식은
+        // EXCHANGE:TICKER 쉼표 구분, 산업마다 ###섹션 줄로 나눕니다.
+        // 섹션 이름은 산업명만 씁니다(메이저/마이너 구분은
+        // 다운로드 버튼으로 합니다). OTHER 99/1도 메이저 맨 아래
+        // 섹션으로 포함합니다
+        // (메이저 산업 종목과 겹치는 종목은 TradingView가 중복을
+        // 걸러낼 수 있어 OTHER에만 있는 종목 위주로 남을 수 있습니다).
+        // 화면 표시와 같은 기준입니다: '0개 종목 산업 제외' 체크 상태와
+        // RS 범위(롱 90~99 / 숏 1~10)를 그대로 따릅니다.
+        function watchlistSymbol(stock, exchangeIndex) {
+          var ticker = String(stock.ticker || '').trim().toUpperCase()
+            .replace(/\//g, '.');
+          if (!ticker) return '';
+          var ex = '';
+          if (exchangeIndex >= 0 && stock.row &&
+              stock.row[exchangeIndex] != null) {
+            ex = String(stock.row[exchangeIndex]).trim().toUpperCase();
+          }
+          // TradingView 거래소 접두사 표기로 맞춥니다.
+          if (ex === 'NYSE AMERICAN' || ex === 'NYSEAMERICAN' ||
+              ex === 'AMERICAN') ex = 'AMEX';
+          if (ex === 'NYSE ARCA' || ex === 'NYSEARCA') ex = 'AMEX';
+          return /^[A-Z]+$/.test(ex) ? ex + ':' + ticker : ticker;
+        }
+
+        function buildWatchlistText(side, group) {
+          var rs = computeRSStocks(state.slots[0]);
+          if (!rs || rs.error) return null;
+          var exchangeIndex = -1;
+          (rs.columns || []).forEach(function (col) {
+            if (normalizeHeader(col.label) === 'exchange') {
+              exchangeIndex = col.index;
+            }
+          });
+          var sections = [];
+          var total = 0;
+          function addSection(title, stocks) {
+            var seen = {};
+            var symbols = [];
+            (stocks || []).forEach(function (stock) {
+              var symbol = watchlistSymbol(stock, exchangeIndex);
+              if (symbol && !seen[symbol]) {
+                seen[symbol] = true;
+                symbols.push(symbol);
+              }
+            });
+            if (!symbols.length) return;
+            // 섹션 이름의 쉼표는 TradingView가 종목 구분자로 읽어
+            // 뒷부분을 종목으로 등록하므로 제거합니다. 줄바꿈과
+            // 연속 #도 섹션을 깨뜨릴 수 있어 같이 정리합니다.
+            var safeTitle = String(title || '')
+              .replace(/,/g, ' ')
+              .replace(/[\r\n]+/g, ' ')
+              .replace(/#{2,}/g, '#')
+              .replace(/\s+/g, ' ')
+              .trim();
+            sections.push('###' + safeTitle + '\n' + symbols.join(','));
+            total += symbols.length;
+          }
+          CLASSIFICATIONS.forEach(function (def) {
+            if (def.side !== side) return;
+            if (group && def.id !== side + '-' + group) return;
+            var result = def.compute(state.slots[def.sourceSlot], def);
+            var displayItems = (result && result.items) ? result.items : [];
+            // 화면과 같은 '0개 종목 산업 제외' 적용
+            if (excludeEmptyByList[def.id] && result && result.qualifying) {
+              displayItems = [];
+              for (var qi = 0; qi < result.qualifying.length &&
+                  displayItems.length < def.limit; qi++) {
+                var candidate = result.qualifying[qi];
+                var candidateStocks =
+                  stocksForIndustry(rs, def.side, candidate.name);
+                if (candidateStocks && candidateStocks.length) {
+                  displayItems.push(candidate);
+                }
+              }
+            }
+            displayItems.forEach(function (item) {
+              addSection(item.name,
+                stocksForIndustry(rs, def.side, item.name));
+            });
+            if (def.otherRating != null && rs.other) {
+              addSection('OTHER ' + def.otherRating,
+                rs.other[def.side]);
+            }
+          });
+          if (!sections.length) return null;
+          return { text: sections.join('\n') + '\n', count: total };
+        }
+
+        function downloadWatchlist(side, group) {
+          var built = buildWatchlistText(side, group);
+          if (!built) return;
+          var d = new Date();
+          function p(n) { return (n < 10 ? '0' : '') + n; }
+          var filename = (side === 'long' ? 'long' : 'short') +
+            '-' + group + '-watchlist-' + d.getFullYear() + '-' + p(d.getMonth() + 1) +
+            '-' + p(d.getDate()) + '.txt';
+          var blob = new Blob([built.text],
+            { type: 'text/plain;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        function buildWatchlistActions() {
+          var row = el('div', 'watchlist-actions');
+          [
+            [
+              { side: 'long', group: 'major', name: '롱 메이저 다운로드' },
+              { side: 'long', group: 'minor', name: '롱 마이너 다운로드' }
+            ],
+            [
+              { side: 'short', group: 'major', name: '숏 메이저 다운로드' },
+              { side: 'short', group: 'minor', name: '숏 마이너 다운로드' }
+            ]
+          ].forEach(function (options) {
+            var groupEl = el('div', 'watchlist-group');
+            options.forEach(function (opt) {
+              var built = buildWatchlistText(opt.side, opt.group);
+              var btn = el('button', 'watchlist-btn ' + opt.side);
+              btn.type = 'button';
+              btn.disabled = !built;
+              btn.title = built
+                ? 'TradingView 와치리스트 업로드용 txt 파일 (' +
+                  built.count.toLocaleString('ko-KR') + '종목)'
+                : 'RS 랭킹 파일과 산업 랭킹 파일을 올리면 사용할 수 있습니다.';
+              btn.setAttribute('aria-label', opt.name);
+              btn.appendChild(iconSpan(ICONS.download));
+              btn.appendChild(el('span', null, opt.name +
+                (built ? ' (' + built.count.toLocaleString('ko-KR') + ')' : '')));
+              btn.addEventListener('click', function () {
+                downloadWatchlist(opt.side, opt.group);
+              });
+              groupEl.appendChild(btn);
+            });
+            row.appendChild(groupEl);
+          });
+          return row;
+        }
+
         function buildSideToggle() {
           var toggle = el('div', 'side-toggle');
           toggle.setAttribute('role', 'group');
@@ -4617,6 +4791,7 @@
         function renderResults() {
           resultsEl.innerHTML = '';
           resultsEl.appendChild(buildSideToggle());
+          resultsEl.appendChild(buildWatchlistActions());
           var rs = computeRSStocks(state.slots[0]);
           if (rs && rs.error) {
             var rsErrBox = el('div', 'error-box rs-error');
