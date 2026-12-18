@@ -454,6 +454,50 @@
       @media (max-width: 640px) {
         .watchlist-btn { padding: 6px; font-size: 0.82rem; }
       }
+      .watchlist-box { display: grid; gap: 6px; }
+      .watchlist-picker {
+        border: 1px solid var(--line-strong); border-radius: 9px;
+        background: rgba(255, 255, 255, 0.04);
+        -webkit-user-select: none; user-select: none;
+      }
+      .watchlist-picker > summary {
+        cursor: pointer; padding: 8px 10px; font-size: 0.88rem;
+        font-weight: 650; color: var(--text); list-style-position: inside;
+      }
+      .watchlist-picker-panel {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
+        padding: 2px 10px 10px; max-height: 320px; overflow-y: auto;
+      }
+      .watchlist-picker-group { min-width: 0; }
+      .watchlist-picker-head {
+        display: flex; align-items: center; gap: 6px; padding: 6px 0 4px;
+        font-size: 0.86rem; font-weight: 700; cursor: pointer;
+      }
+      .watchlist-picker-group.long .watchlist-picker-head { color: #8fe3cf; }
+      .watchlist-picker-group.short .watchlist-picker-head { color: #ffb3ba; }
+      .watchlist-picker-item {
+        display: flex; align-items: center; gap: 6px; padding: 3px 0 3px 18px;
+        font-size: 0.84rem; color: var(--text); cursor: pointer;
+      }
+      .watchlist-picker-item span { min-width: 0; overflow-wrap: anywhere; }
+      .watchlist-picker-item .watchlist-picker-count {
+        margin-left: auto; color: var(--muted); font-size: 0.78rem;
+        white-space: nowrap;
+      }
+      .watchlist-picker-item .watchlist-picker-rank {
+        color: var(--muted); font-size: 0.78rem; font-weight: 700;
+        white-space: nowrap;
+      }
+      .watchlist-picker-group.long .watchlist-picker-rank { color: #8fe3cf; }
+      .watchlist-picker-group.short .watchlist-picker-rank { color: #ffb3ba; }
+      .watchlist-picker-group.long input { accent-color: var(--teal); }
+      .watchlist-picker-group.short input { accent-color: var(--red); }
+      .watchlist-picker-empty {
+        padding: 3px 0 3px 18px; font-size: 0.82rem; color: var(--muted);
+      }
+      @media (max-width: 640px) {
+        .watchlist-picker-panel { grid-template-columns: 1fr; max-height: 260px; }
+      }
       .count-badge.blue {
         color: #93c5fd; border-color: rgba(96, 165, 250, 0.55); background: var(--blue-soft);
       }
@@ -4648,7 +4692,10 @@
           return ticker;
         }
 
-        function buildWatchlistText(side, group) {
+        // 산업 선택 상태. 키가 없으면 선택된 것으로 봅니다(기본 전체 선택).
+        var watchlistSelection = {};
+
+        function watchlistSections(side, group) {
           var rs = computeRSStocks(state.slots[0]);
           if (!rs || rs.error) return null;
           var exchangeIndex = -1;
@@ -4658,30 +4705,6 @@
             }
           });
           var sections = [];
-          var total = 0;
-          function addSection(title, stocks) {
-            var seen = {};
-            var symbols = [];
-            (stocks || []).forEach(function (stock) {
-              var symbol = watchlistSymbol(stock, exchangeIndex);
-              if (symbol && !seen[symbol]) {
-                seen[symbol] = true;
-                symbols.push(symbol);
-              }
-            });
-            if (!symbols.length) return;
-            // 섹션 이름의 쉼표는 TradingView가 종목 구분자로 읽어
-            // 뒷부분을 종목으로 등록하므로 제거합니다. 줄바꿈과
-            // 연속 #도 섹션을 깨뜨릴 수 있어 같이 정리합니다.
-            var safeTitle = String(title || '')
-              .replace(/,/g, ' ')
-              .replace(/[\r\n]+/g, ' ')
-              .replace(/#{2,}/g, '#')
-              .replace(/\s+/g, ' ')
-              .trim();
-            sections.push('###' + safeTitle + '\n' + symbols.join(','));
-            total += symbols.length;
-          }
           CLASSIFICATIONS.forEach(function (def) {
             if (def.side !== side) return;
             if (group && def.id !== side + '-' + group) return;
@@ -4701,13 +4724,62 @@
               }
             }
             displayItems.forEach(function (item) {
-              addSection(item.name,
-                stocksForIndustry(rs, def.side, item.name));
+              sections.push({
+                key: def.id + '|' + normalizeIndustryName(item.name),
+                title: item.name,
+                // 화면 산업 카드와 같은 전체 산업 기준 Perf Half 순위
+                rank: item.rank,
+                stocks: stocksForIndustry(rs, def.side, item.name)
+              });
             });
             if (def.otherRating != null && rs.other) {
-              addSection('OTHER ' + def.otherRating,
-                rs.other[def.side]);
+              sections.push({
+                key: def.id + '|__other__',
+                title: 'OTHER ' + def.otherRating,
+                stocks: rs.other[def.side]
+              });
             }
+          });
+          return { sections: sections, exchangeIndex: exchangeIndex };
+        }
+
+        function watchlistSectionSymbols(section, exchangeIndex) {
+          var seen = {};
+          var symbols = [];
+          (section.stocks || []).forEach(function (stock) {
+            var symbol = watchlistSymbol(stock, exchangeIndex);
+            if (symbol && !seen[symbol]) {
+              seen[symbol] = true;
+              symbols.push(symbol);
+            }
+          });
+          return symbols;
+        }
+
+        function isWatchlistSelected(key) {
+          return watchlistSelection[key] !== false;
+        }
+
+        function buildWatchlistText(side, group) {
+          var data = watchlistSections(side, group);
+          if (!data) return null;
+          var sections = [];
+          var total = 0;
+          data.sections.forEach(function (section) {
+            if (!isWatchlistSelected(section.key)) return;
+            var symbols = watchlistSectionSymbols(section, data.exchangeIndex);
+            if (!symbols.length) return;
+            // 섹션 이름의 쉼표는 TradingView가 종목 구분자로 읽어
+            // 뒷부분을 종목으로 등록하므로 제거합니다. 줄바꿈과
+            // 연속 #도 섹션을 깨뜨릴 수 있어 같이 정리합니다.
+            var safeTitle = String(section.title || '')
+              .replace(/,/g, ' ')
+              .replace(/[\r\n]+/g, ' ')
+              .replace(/#{2,}/g, '#')
+              .replace(/\s+/g, ' ')
+              .trim();
+            sections.push('###' + safeTitle + '\n' + symbols.join(','));
+            total += symbols.length;
           });
           if (!sections.length) return null;
           return { text: sections.join('\n') + '\n', count: total };
@@ -4734,39 +4806,156 @@
         }
 
         function buildWatchlistActions() {
+          var options = [
+            { side: 'long', group: 'major', name: '롱 메이저 다운로드', shortName: '롱 메이저' },
+            { side: 'long', group: 'minor', name: '롱 마이너 다운로드', shortName: '롱 마이너' },
+            { side: 'short', group: 'major', name: '숏 메이저 다운로드', shortName: '숏 메이저' },
+            { side: 'short', group: 'minor', name: '숏 마이너 다운로드', shortName: '숏 마이너' }
+          ];
+          var box = el('div', 'watchlist-box');
+
+          // 산업 선택 드롭다운. 기본은 전체 선택이고, 체크를 푼 산업은
+          // 해당 다운로드 파일에서 빠집니다.
+          var picker = el('details', 'watchlist-picker');
+          var summary = el('summary', null, '다운로드할 산업 선택');
+          picker.appendChild(summary);
+          var panel = el('div', 'watchlist-picker-panel');
+          picker.appendChild(panel);
+          box.appendChild(picker);
+
           var row = el('div', 'watchlist-actions');
-          [
-            [
-              { side: 'long', group: 'major', name: '롱 메이저 다운로드' },
-              { side: 'long', group: 'minor', name: '롱 마이너 다운로드' }
-            ],
-            [
-              { side: 'short', group: 'major', name: '숏 메이저 다운로드' },
-              { side: 'short', group: 'minor', name: '숏 마이너 다운로드' }
-            ]
-          ].forEach(function (options) {
-            var groupEl = el('div', 'watchlist-group');
+          box.appendChild(row);
+
+          var buttons = {};
+          var allCheckboxes = {};
+          var itemCheckboxes = {};
+
+          function updateSummary() {
+            var totalIndustries = 0;
+            var selectedIndustries = 0;
             options.forEach(function (opt) {
-              var built = buildWatchlistText(opt.side, opt.group);
-              var btn = el('button', 'watchlist-btn ' + opt.side);
-              btn.type = 'button';
-              btn.disabled = !built;
-              btn.title = built
-                ? 'TradingView 와치리스트 업로드용 txt 파일 (' +
-                  built.count.toLocaleString('ko-KR') + '종목)'
-                : 'RS 랭킹 파일과 산업 랭킹 파일을 올리면 사용할 수 있습니다.';
-              btn.setAttribute('aria-label', opt.name);
-              btn.appendChild(iconSpan(ICONS.download));
-              btn.appendChild(el('span', null, opt.name +
-                (built ? ' (' + built.count.toLocaleString('ko-KR') + ')' : '')));
-              btn.addEventListener('click', function () {
-                downloadWatchlist(opt.side, opt.group);
+              var data = watchlistSections(opt.side, opt.group);
+              if (!data) return;
+              data.sections.forEach(function (section) {
+                if (!watchlistSectionSymbols(section, data.exchangeIndex).length) return;
+                totalIndustries++;
+                if (isWatchlistSelected(section.key)) selectedIndustries++;
               });
-              groupEl.appendChild(btn);
             });
-            row.appendChild(groupEl);
+            summary.textContent = totalIndustries
+              ? '다운로드할 산업 선택 (' + selectedIndustries + '/' +
+                totalIndustries + '개 산업 선택됨)'
+              : '다운로드할 산업 선택';
+          }
+
+          function updateButton(opt) {
+            var entry = buttons[opt.side + '-' + opt.group];
+            if (!entry) return;
+            var built = buildWatchlistText(opt.side, opt.group);
+            entry.btn.disabled = !built;
+            entry.btn.title = built
+              ? 'TradingView 와치리스트 업로드용 txt 파일 (' +
+                built.count.toLocaleString('ko-KR') + '종목)'
+              : '파일을 올리고 산업을 하나 이상 선택하면 사용할 수 있습니다.';
+            entry.label.textContent = opt.name +
+              (built ? ' (' + built.count.toLocaleString('ko-KR') + ')' : '');
+          }
+
+          function updateAllCheckbox(opt) {
+            var all = allCheckboxes[opt.side + '-' + opt.group];
+            var items = itemCheckboxes[opt.side + '-' + opt.group] || [];
+            if (!all || !items.length) return;
+            var checked = items.filter(function (cb) { return cb.checked; }).length;
+            all.checked = checked === items.length;
+            all.indeterminate = checked > 0 && checked < items.length;
+          }
+
+          // 드롭다운 안 산업 체크박스 목록
+          options.forEach(function (opt) {
+            var groupKey = opt.side + '-' + opt.group;
+            var groupEl = el('div', 'watchlist-picker-group ' + opt.side);
+            var head = el('label', 'watchlist-picker-head');
+            var all = document.createElement('input');
+            all.type = 'checkbox';
+            all.checked = true;
+            allCheckboxes[groupKey] = all;
+            head.appendChild(all);
+            head.appendChild(el('span', null, opt.shortName + ' 전체'));
+            groupEl.appendChild(head);
+
+            var data = watchlistSections(opt.side, opt.group);
+            var items = [];
+            if (data) {
+              data.sections.forEach(function (section) {
+                var symbols = watchlistSectionSymbols(section, data.exchangeIndex);
+                if (!symbols.length) return;
+                var label = el('label', 'watchlist-picker-item');
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = isWatchlistSelected(section.key);
+                cb.addEventListener('change', function () {
+                  watchlistSelection[section.key] = cb.checked;
+                  updateAllCheckbox(opt);
+                  updateButton(opt);
+                  updateSummary();
+                });
+                items.push(cb);
+                label.appendChild(cb);
+                if (section.rank != null) {
+                  label.appendChild(el('span', 'watchlist-picker-rank',
+                    section.rank + '위'));
+                }
+                label.appendChild(el('span', null, section.title));
+                label.appendChild(el('span', 'watchlist-picker-count',
+                  symbols.length.toLocaleString('ko-KR') + '종목'));
+                groupEl.appendChild(label);
+              });
+            }
+            itemCheckboxes[groupKey] = items;
+            if (!items.length) {
+              all.disabled = true;
+              groupEl.appendChild(el('div', 'watchlist-picker-empty',
+                '표시할 산업이 없습니다.'));
+            }
+            all.addEventListener('change', function () {
+              var dataNow = watchlistSections(opt.side, opt.group);
+              if (dataNow) {
+                dataNow.sections.forEach(function (section) {
+                  watchlistSelection[section.key] = all.checked;
+                });
+              }
+              items.forEach(function (cb) { cb.checked = all.checked; });
+              all.indeterminate = false;
+              updateButton(opt);
+              updateSummary();
+            });
+            updateAllCheckbox(opt);
+            panel.appendChild(groupEl);
           });
-          return row;
+
+          // 다운로드 버튼: 왼쪽 롱(메이저·마이너), 오른쪽 숏(메이저·마이너)
+          [[options[0], options[1]], [options[2], options[3]]]
+            .forEach(function (pair) {
+              var groupEl = el('div', 'watchlist-group');
+              pair.forEach(function (opt) {
+                var btn = el('button', 'watchlist-btn ' + opt.side);
+                btn.type = 'button';
+                btn.setAttribute('aria-label', opt.name);
+                btn.appendChild(iconSpan(ICONS.download));
+                var label = el('span', null, opt.name);
+                btn.appendChild(label);
+                btn.addEventListener('click', function () {
+                  downloadWatchlist(opt.side, opt.group);
+                });
+                buttons[opt.side + '-' + opt.group] = { btn: btn, label: label };
+                groupEl.appendChild(btn);
+              });
+              row.appendChild(groupEl);
+            });
+
+          options.forEach(updateButton);
+          updateSummary();
+          return box;
         }
 
         function buildSideToggle() {
