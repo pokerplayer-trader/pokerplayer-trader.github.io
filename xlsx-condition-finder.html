@@ -4971,7 +4971,14 @@
                 hide_top_toolbar: false,
                 hide_side_toolbar: true,
                 hide_legend: false,
-                hide_volume: false,
+                hide_volume: true,
+                        studies: [
+                            { id: 'MAExp@tv-basicstudies', inputs: { length: 10 } },
+                            { id: 'MAExp@tv-basicstudies', inputs: { length: 20 } },
+                            { id: 'MASimple@tv-basicstudies', inputs: { length: 50 } },
+                            { id: 'MASimple@tv-basicstudies', inputs: { length: 200 } },
+                            { id: 'STD;Volume', inputs: { showMA: true, length: 20 } }
+                        ],
                 withdateranges: true,
                 save_image: false,
                 calendar: false,
