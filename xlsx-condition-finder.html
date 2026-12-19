@@ -2999,6 +2999,12 @@
           if (!hasTrendColumn) return true;
           return !!trendSelection[side][normalizeTrend(trendValue)];
         }
+        // ADR(%) 열이 있으면 4 이상만 리스트에 표시합니다.
+        // ADR 열이 없는 옛 파일은 필터를 적용하지 않습니다.
+        function adrMatches(stock, hasAdrColumn) {
+          if (!hasAdrColumn) return true;
+          return stock.adr != null && stock.adr >= 4;
+        }
 
         function findRSHeaderRow(sheet) {
           var scan = Math.min(sheet.rows.length, HEADER_SCAN_ROWS);
@@ -3088,11 +3094,17 @@
             var th = normalizeHeader(headerRowValues[tc]);
             if (th === 'trend' || th === '추세') { trendCol = tc; break; }
           }
+          // ADR 열(선택): 있으면 ADR 4 이상만 리스트에 표시합니다.
+          var adrCol = -1;
+          for (var ac = 0; ac < headerRowValues.length; ac++) {
+            var ah = normalizeHeader(headerRowValues[ac]);
+            if (ah === 'adr' || ah === 'adrpct') { adrCol = ac; break; }
+          }
           // 메타 열: Industry·Ticker·Name·RS_Rating을 빼고 머리글이 있는 열 전부.
           // 알려진 열은 보기 좋은 순서로, 모르는 열은 원래 순서대로 뒤에 붙입니다.
           var STAT_ORDER = ['rsscore', 'ret01m', 'ret13m', 'ret36m', 'price',
             'marketcap', 'mktcap', 'avgturnover20d', 'avgturnover', 'turnover',
-            'shortpctfloat', 'shortfloat', 'ma50', 'ma200',
+            'adr', 'adrpct', 'shortpctfloat', 'shortfloat', 'ma50', 'ma200',
             'distma50', 'distma200', 'trend', 'exchange'];
           var columns = [];
           for (var c = 0; c < headerRowValues.length; c++) {
@@ -3131,6 +3143,16 @@
               rating: parseRating(row[head.cols.rating]),
               trend: trendCol >= 0 && row[trendCol] != null
                 ? String(row[trendCol]).trim() : '',
+              adr: (function () {
+                if (adrCol < 0) return null;
+                var v = parseNumericValue(row[adrCol]);
+                if (v == null) return null;
+                if (typeof row[adrCol] === 'number' && sheet.percentCells &&
+                    sheet.percentCells[r] && sheet.percentCells[r][adrCol]) {
+                  v = v * 100;
+                }
+                return v;
+              })(),
               score: parsed ? parsed.value : null,
               percentRow: sheet.percentCells && sheet.percentCells[r]
                 ? sheet.percentCells[r] : null,
@@ -3167,13 +3189,15 @@
               long: groups[key]
                 .filter(function (s) {
                   return ratingInRange('long', s.rating) &&
-                    trendMatches('long', s.trend, trendCol >= 0);
+                    trendMatches('long', s.trend, trendCol >= 0) &&
+                    adrMatches(s, adrCol >= 0);
                 })
                 .sort(stockComparator(true)),
               short: groups[key]
                 .filter(function (s) {
                   return ratingInRange('short', s.rating) &&
-                    trendMatches('short', s.trend, trendCol >= 0);
+                    trendMatches('short', s.trend, trendCol >= 0) &&
+                    adrMatches(s, adrCol >= 0);
                 })
                 .sort(stockComparator(false))
             };
@@ -3186,13 +3210,15 @@
             long: allStocks
               .filter(function (s) {
                 return s.rating === 99 &&
-                  trendMatches('long', s.trend, trendCol >= 0);
+                  trendMatches('long', s.trend, trendCol >= 0) &&
+                  adrMatches(s, adrCol >= 0);
               })
               .sort(stockComparator(true)),
             short: allStocks
               .filter(function (s) {
                 return s.rating === 1 &&
-                  trendMatches('short', s.trend, trendCol >= 0);
+                  trendMatches('short', s.trend, trendCol >= 0) &&
+                  adrMatches(s, adrCol >= 0);
               })
               .sort(stockComparator(false))
           };
@@ -3203,6 +3229,7 @@
             // 종목 검색 대상: RS_Rating 범위·Trend 필터 없는 전체 종목
             all: allStocks,
             hasTrendColumn: trendCol >= 0,
+            hasAdrColumn: adrCol >= 0,
             columns: columns,
             total: total,
             sheetName: sheet.name,
@@ -3288,6 +3315,7 @@
         var META_LABELS = {
           rsscore: 'Score', ret01m: '0-1M', ret13m: '1-3M', ret36m: '3-6M',
           price: 'Price', marketcap: 'MktCap', avgturnover20d: 'Turnover',
+          adr: 'ADR', adrpct: 'ADR',
           shortpctfloat: 'Short', shortfloat: 'Short',
           avgturnover: 'Turnover', turnover: 'Turnover', mktcap: 'MktCap', ma50: 'MA50', ma200: 'MA200',
           distma50: 'Dist50', distma200: 'Dist200', trend: 'Trend',
@@ -3625,7 +3653,7 @@
 
           var HEAD_KEYS = ['exchange', 'price', 'marketcap', 'mktcap'];
           var LINE2_KEYS = ['ret01m', 'ret13m', 'ret36m',
-            'avgturnover20d', 'avgturnover', 'turnover',
+            'avgturnover20d', 'avgturnover', 'turnover', 'adr', 'adrpct',
             'shortpctfloat', 'shortfloat', 'ma50', 'ma200', 'trend'];
           var headEntries = [], line2Entries = [];
           rs.columns.forEach(function (col) {
@@ -3720,7 +3748,7 @@
           firstMeta = appendMetaGroups(line2, [
             pickEntries(line2Entries, ['ret01m', 'ret13m', 'ret36m']),
             pickEntries(line2Entries,
-              ['avgturnover20d', 'avgturnover', 'turnover',
+              ['avgturnover20d', 'avgturnover', 'turnover', 'adr', 'adrpct',
                'shortpctfloat', 'shortfloat']),
             pickEntries(line2Entries, ['ma50', 'ma200', 'trend'])
           ], firstMeta);
@@ -4361,10 +4389,12 @@
             badges.appendChild(el('span', 'class-badge', '분류 해당 없음'));
           }
           if (stock.rating === 99 &&
-              trendMatches('long', stock.trend, rs.hasTrendColumn)) {
+              trendMatches('long', stock.trend, rs.hasTrendColumn) &&
+              adrMatches(stock, rs.hasAdrColumn)) {
             badges.appendChild(el('span', 'class-badge long', 'OTHER 99 포함'));
           } else if (stock.rating === 1 &&
-              trendMatches('short', stock.trend, rs.hasTrendColumn)) {
+              trendMatches('short', stock.trend, rs.hasTrendColumn) &&
+              adrMatches(stock, rs.hasAdrColumn)) {
             badges.appendChild(el('span', 'class-badge short', 'OTHER 1 포함'));
           } else {
             badges.appendChild(el('span', 'class-badge', 'OTHER 99/1 해당 없음'));
@@ -4914,7 +4944,8 @@
               var stage = normalizeTrend(stock.trend);
               if (TREND_STAGES.indexOf(stage) < 0) return;
               ['long', 'short'].forEach(function (side) {
-                if (ratingInRange(side, stock.rating)) {
+                if (ratingInRange(side, stock.rating) &&
+                    adrMatches(stock, rs.hasAdrColumn)) {
                   counts[side][stage] = (counts[side][stage] || 0) + 1;
                 }
               });
