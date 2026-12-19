@@ -4920,7 +4920,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const bar = (id, v) => { const el = document.getElementById(id); if (el) el.style.width = (total ? v / total * 100 : 0) + '%'; };
         set(upId, fmt(up)); set(downId, fmt(down));
         bar(upBarId, up); bar(downBarId, down);
-        if (flatBarId) bar(flatBarId, flat || 0);
+        // 상승/하락이 둘 다 0이면(개장 직후 초기화) 중립 색으로 바를 채우지 않고
+        // 신고가/신저가 0/0처럼 빈 회색 트랙만 보이게 한다.
+        if (flatBarId) bar(flatBarId, (up === 0 && down === 0) ? 0 : (flat || 0));
     }
     // 개장 직후 15분: 상승/하락·신고가/신저가는 전일 값을 버리고 0으로 둔다.
     // 50일선/200일선 위아래는 하루 단위로 리셋되는 값이 아니라 그대로 둔다.
@@ -6967,4 +6969,3 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 </script>
 </body>
 </html>
-
