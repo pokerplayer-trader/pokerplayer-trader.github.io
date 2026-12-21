@@ -455,8 +455,43 @@
         .watchlist-btn { padding: 6px; font-size: 0.82rem; }
       }
       .watchlist-box { display: grid; gap: 6px; }
-      /* Trend 선택은 다운로드 묶음이 아니라 아래 산업 리스트 바로 위에 둡니다. */
-      .trend-picker { margin-bottom: -12px; }
+      /* Trend 선택은 다운로드 묶음이 아니라 아래 산업 리스트 바로 위에 둡니다.
+         ADR 슬라이더는 Trend 선택 오른쪽에 반반으로 한 행에 둡니다. */
+      .trend-adr-row {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        align-items: start; margin-bottom: -12px;
+      }
+      .trend-adr-row > * { min-width: 0; }
+      .adr-slider-box {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        border: 1px solid var(--line-strong); border-radius: 9px;
+        background: rgba(255, 255, 255, 0.04);
+        padding: 8px 10px;
+      }
+      .adr-slider-box label {
+        font-size: 0.88rem; font-weight: 650; color: var(--text);
+        white-space: nowrap;
+      }
+      .adr-slider-box input[type="range"] {
+        flex: 1 1 120px; min-width: 80px; accent-color: var(--blue);
+        cursor: pointer;
+      }
+      @media (max-width: 640px) {
+        .trend-adr-row { gap: 8px; }
+        .adr-slider-box { gap: 6px; padding: 8px; }
+        .adr-slider-box label, .adr-slider-value { font-size: 0.8rem; }
+        .adr-slider-value { min-width: 0; margin-left: auto; }
+        .adr-slider-box input[type="range"] { flex-basis: 100%; }
+        .trend-picker > summary { padding: 8px; font-size: 0.8rem; }
+        .trend-picker .watchlist-picker-panel { grid-template-columns: 1fr; }
+      }
+      .adr-slider-value {
+        font-size: 0.88rem; font-weight: 700; color: var(--blue-bright);
+        white-space: nowrap; min-width: 5.5em; text-align: right;
+      }
+      .adr-slider-note {
+        flex-basis: 100%; font-size: 0.82rem; color: var(--muted);
+      }
       .watchlist-picker {
         border: 1px solid var(--line-strong); border-radius: 9px;
         background: rgba(255, 255, 255, 0.04);
@@ -2987,11 +3022,12 @@
           if (!hasTrendColumn) return true;
           return !!trendSelection[side][normalizeTrend(trendValue)];
         }
-        // ADR(%) 열이 있으면 4 이상만 리스트에 표시합니다.
-        // ADR 열이 없는 옛 파일은 필터를 적용하지 않습니다.
+        // ADR(%) 열이 있으면 슬라이더 값(기본 4) 이상만 리스트에
+        // 표시합니다. ADR 열이 없는 옛 파일은 필터를 적용하지 않습니다.
+        var adrThreshold = 4;
         function adrMatches(stock, hasAdrColumn) {
           if (!hasAdrColumn) return true;
-          return stock.adr != null && stock.adr >= 4;
+          return stock.adr != null && stock.adr >= adrThreshold;
         }
 
         function findRSHeaderRow(sheet) {
@@ -3027,7 +3063,7 @@
           if (!data) return null;
           // Trend 체크가 바뀌면 필터 결과가 달라지므로 캐시를 무효화합니다.
           var trendKey = selectedTrends('long').join(',') + '|' +
-            selectedTrends('short').join(',');
+            selectedTrends('short').join(',') + '|adr:' + adrThreshold;
           if (rsCache.data === data && rsCache.sheet === data.selectedSheet &&
               rsCache.trendKey === trendKey) {
             return rsCache.result;
@@ -3082,7 +3118,7 @@
             var th = normalizeHeader(headerRowValues[tc]);
             if (th === 'trend' || th === '추세') { trendCol = tc; break; }
           }
-          // ADR 열(선택): 있으면 ADR 4 이상만 리스트에 표시합니다.
+          // ADR 열(선택): 있으면 슬라이더 값 이상만 리스트에 표시합니다.
           var adrCol = -1;
           for (var ac = 0; ac < headerRowValues.length; ac++) {
             var ah = normalizeHeader(headerRowValues[ac]);
@@ -4924,6 +4960,45 @@
         // 왼쪽 열 롱, 오른쪽 열 숏입니다. 체크를 바꾸면 리스트와
         // 와치리스트 다운로드, 종목 수가 바로 갱신됩니다.
         // 종목 검색은 필터 없이 전 종목을 유지합니다.
+        // ADR 필터 슬라이더. 드래그 중(input)에는 값 표시만 바꾸고
+        // 리스트를 다시 그리지 않습니다. 손을 뗄 때(change) 한 번만
+        // 적용해 롱/숏 리스트, OTHER 99/1, 와치리스트 다운로드를
+        // 갱신합니다.
+        function buildAdrSlider() {
+          var rs = computeRSStocks(state.slots[0]);
+          var box = el('div', 'adr-slider-box');
+          var label = el('label', null, 'ADR 필터');
+          label.setAttribute('for', 'adr-threshold');
+          box.appendChild(label);
+          var slider = document.createElement('input');
+          slider.type = 'range';
+          slider.id = 'adr-threshold';
+          slider.min = '0';
+          slider.max = '10';
+          slider.step = '0.5';
+          slider.value = String(adrThreshold);
+          slider.setAttribute('aria-label', 'ADR 필터 최소값');
+          var value = el('span', 'adr-slider-value',
+            adrThreshold.toFixed(1) + '% 이상');
+          slider.addEventListener('input', function () {
+            value.textContent =
+              parseFloat(slider.value).toFixed(1) + '% 이상';
+          });
+          slider.addEventListener('change', function () {
+            adrThreshold = parseFloat(slider.value);
+            value.textContent = adrThreshold.toFixed(1) + '% 이상';
+            renderResults();
+            updateSearchResult();
+          });
+          box.appendChild(slider);
+          box.appendChild(value);
+          if (rs && !rs.error && !rs.hasAdrColumn) {
+            box.appendChild(el('div', 'adr-slider-note',
+              'RS 파일에 ADR 열이 없어 이 필터는 적용되지 않습니다.'));
+          }
+          return box;
+        }
+
         function buildTrendPicker() {
           var rs = computeRSStocks(state.slots[0]);
           var counts = { long: {}, short: {} };
@@ -5188,7 +5263,10 @@
             rsErrBox.appendChild(el('span', null, rs.error));
             resultsEl.appendChild(rsErrBox);
           }
-          resultsEl.appendChild(buildTrendPicker());
+          var trendAdrRow = el('div', 'trend-adr-row');
+          trendAdrRow.appendChild(buildTrendPicker());
+          trendAdrRow.appendChild(buildAdrSlider());
+          resultsEl.appendChild(trendAdrRow);
           CLASSIFICATIONS.forEach(function (def) {
             if (def.side === state.side) {
               resultsEl.appendChild(buildListSection(def));
@@ -5544,7 +5622,7 @@
                         ],
                 withdateranges: true,
                 save_image: true,
-                calendar: false,
+                calendar: true,
                 support_host: 'https://www.tradingview.com'
             });
             wrap.appendChild(s);
