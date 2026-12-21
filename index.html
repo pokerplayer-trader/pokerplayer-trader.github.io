@@ -1826,18 +1826,6 @@
 .stock-chart-close:focus { outline: none; }
 .stock-chart-close:focus-visible { border-color: var(--primary-color); }
 .stock-chart-close:hover { border-color: var(--primary-color); color: var(--primary-color); }
-.stock-chart-capture {
-    margin-left: auto; height: 30px; padding: 0 10px;
-    display: flex; align-items: center; gap: 6px;
-    border: 1px solid var(--border-color); border-radius: 8px;
-    background: var(--bg-color); color: var(--text-color);
-    font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; cursor: pointer;
-    white-space: nowrap;
-}
-.stock-chart-capture:hover { border-color: var(--primary-color); color: var(--primary-color); }
-.stock-chart-capture:disabled { opacity: .5; cursor: default; }
-.stock-chart-capture + .stock-chart-close { margin-left: 0; }
-@media (max-width: 640px) { .stock-chart-capture { display: none; } }
 .stock-chart-body { flex: 1 1 0; min-height: 0; position: relative; }
 .stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
 @media (max-width: 640px) {
@@ -6535,7 +6523,6 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     <div class="stock-chart-head">
         <span class="stock-chart-title" id="stockChartTitle"></span>
         <span class="stock-chart-sub">일봉</span>
-        <button type="button" class="stock-chart-capture" id="stockChartCapture" aria-label="차트 이미지 저장" title="차트 이미지 저장 (현재 탭 선택 창이 뜰 수 있어요)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>이미지 저장</span></button>
         <button type="button" class="stock-chart-close" id="stockChartClose" aria-label="차트 닫기" title="닫기 (Esc)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="stock-chart-body" id="stockChartBody"></div>
@@ -6598,7 +6585,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                             { id: 'STD;Volume', inputs: { showMA: true, length: 20 } }
                         ],
             withdateranges: true,
-            save_image: false,
+            save_image: true,
             calendar: false,
             support_host: 'https://www.tradingview.com'
         });
@@ -6844,128 +6831,5 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 })();
 </script>
 
-<script>
-(function () {
-    // ===== 차트창 이미지 저장 (자체 캡처: 현재 탭 화면에서 차트창 영역만 잘라 PNG 다운로드) =====
-    // TradingView iframe 내부는 직접 캡처할 수 없어 화면 캡처(getDisplayMedia)를 쓴다.
-    var btn = document.getElementById('stockChartCapture');
-    var backdrop = document.getElementById('stockChartBackdrop');
-    var title = document.getElementById('stockChartTitle');
-    if (!btn || !backdrop) return;
-    var modal = backdrop.querySelector('.stock-chart-modal');
-    if (!modal) return;
-    // 헤더 드래그가 시작되지 않게 버튼에서 포인터 이벤트를 끊는다
-    btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-
-    function pad(n) { return (n < 10 ? '0' : '') + n; }
-    function fileName() {
-        var sym = (title && title.textContent || 'chart').trim();
-        sym = sym.split(':').pop().replace(/[^A-Za-z0-9._-]/g, '') || 'chart';
-        var d = new Date();
-        return sym + '_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.png';
-    }
-
-    btn.addEventListener('click', function () {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-            alert('이 브라우저에서는 화면 캡처를 지원하지 않아요. PC 크롬/엣지에서 이용해 주세요.');
-            return;
-        }
-        if (btn.disabled) return;
-        btn.disabled = true;
-        var stream = null;
-        // 캡처 이미지에 마우스 커서가 들어가지 않게 페이지 전체 커서를 숨긴다.
-        // 투명 오버레이를 덮어야 차트 iframe 위에 있을 때도 커서가 숨겨진다(투명이라 캡처에는 안 보임).
-        var cursorStyle = document.createElement('style');
-        cursorStyle.textContent = '* { cursor: none !important; }';
-        document.head.appendChild(cursorStyle);
-        var cursorOverlay = document.createElement('div');
-        cursorOverlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:transparent;cursor:none;';
-        document.body.appendChild(cursorOverlay);
-        function done() {
-            if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-            if (cursorStyle.parentNode) cursorStyle.remove();
-            if (cursorOverlay.parentNode) cursorOverlay.remove();
-            btn.disabled = false;
-        }
-        // 현재 탭을 기본 선택으로 띄운다 (브라우저에 따라 탭 선택 창이 뜰 수 있음)
-        navigator.mediaDevices.getDisplayMedia({
-            video: { displaySurface: 'browser', cursor: 'never' },
-            audio: false,
-            preferCurrentTab: true,
-            selfBrowserSurface: 'include',
-            surfaceSwitching: 'exclude',
-            monitorTypeSurfaces: 'exclude'
-        }).catch(function (err) {
-            // 옵션을 모르는 브라우저면 기본 형태로 한 번 더 시도 (권한 거부는 그대로 알림)
-            if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) throw err;
-            return navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'never' }, audio: false, preferCurrentTab: true });
-        }).then(function (s) {
-            stream = s;
-            var track = s.getVideoTracks()[0];
-            var settings = track && track.getSettings ? track.getSettings() : {};
-            if (settings.displaySurface && settings.displaySurface !== 'browser') {
-                alert('현재 탭을 선택해야 차트창만 잘라 저장할 수 있어요. 다시 눌러 이 탭을 선택해 주세요.');
-                done();
-                return null;
-            }
-            var video = document.createElement('video');
-            video.muted = true;
-            video.playsInline = true;
-            video.srcObject = s;
-            return video.play().then(function () {
-                // 선택 창이 사라진 뒤의 새 프레임이 잡히도록 잠깐 기다린다
-                return new Promise(function (resolve) {
-                    if (video.requestVideoFrameCallback) {
-                        var settled = false;
-                        video.requestVideoFrameCallback(function () {
-                            if (!settled) { settled = true; setTimeout(resolve, 350); }
-                        });
-                        setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 800);
-                    } else {
-                        setTimeout(resolve, 600);
-                    }
-                });
-            }).then(function () { return video; });
-        }).then(function (video) {
-            if (!video) return;
-            var vw = video.videoWidth, vh = video.videoHeight;
-            if (!vw || !vh) throw new Error('캡처 화면을 읽지 못했어요.');
-            var r = modal.getBoundingClientRect();
-            var scaleX = vw / window.innerWidth;
-            var scaleY = vh / window.innerHeight;
-            var sx = Math.max(0, Math.round(r.left * scaleX));
-            var sy = Math.max(0, Math.round(r.top * scaleY));
-            var sw = Math.min(vw - sx, Math.round(r.width * scaleX));
-            var sh = Math.min(vh - sy, Math.round(r.height * scaleY));
-            if (sw < 10 || sh < 10) throw new Error('차트창이 화면 밖에 있어요.');
-            var canvas = document.createElement('canvas');
-            canvas.width = sw;
-            canvas.height = sh;
-            canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
-            return new Promise(function (resolve, reject) {
-                canvas.toBlob(function (blob) {
-                    if (!blob) { reject(new Error('이미지를 만들지 못했어요.')); return; }
-                    var url = URL.createObjectURL(blob);
-                    var a = document.createElement('a');
-                    a.href = url;
-                    a.download = fileName();
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-                    resolve();
-                }, 'image/png');
-            });
-        }).then(done).catch(function (err) {
-            done();
-            if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
-                alert('캡처가 취소됐어요. 저장하려면 현재 탭 선택을 허용해 주세요.');
-            } else {
-                alert('이미지 저장에 실패했어요. ' + (err && err.message ? err.message : ''));
-            }
-        });
-    });
-})();
-</script>
 </body>
 </html>
