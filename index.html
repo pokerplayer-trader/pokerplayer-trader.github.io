@@ -107,7 +107,7 @@
             margin-top: 0;
             margin-bottom: 28px;
             text-align: left;
-            font-size: 20px;
+            font-size: 17px;
             font-weight: 700;
         }
 
@@ -139,7 +139,7 @@
         label {
             display: block;
             margin-bottom: 8px;
-            font-size: 14px;
+            font-size: 17px;
             font-weight: 600;
             opacity: 0.9;
         }
@@ -176,7 +176,7 @@
         .unit {
             position: absolute;
             right: 14px;
-            font-size: 14px;
+            font-size: 17px;
             opacity: 0.6;
             pointer-events: none;
             font-weight: 600;
@@ -214,7 +214,7 @@
         }
 
         .result-label {
-            font-size: 14px;
+            font-size: 17px;
             opacity: 0.8;
             white-space: nowrap;
             flex-shrink: 0;
@@ -231,7 +231,7 @@
 
         .result-value.highlight {
             color: var(--primary-color);
-            font-size: 20px;
+            font-size: 17px;
         }
 
         .text-danger {
@@ -478,7 +478,7 @@
             border-radius: 8px;
             margin-bottom: 8px;
             border: 1px solid var(--border-color);
-            font-size: 14px;
+            font-size: 17px;
             transition: opacity 0.15s, background-color 0.15s;
         }
 
@@ -648,7 +648,7 @@
             border: none;
             color: var(--text-color);
             opacity: 0.5;
-            font-size: 14px;
+            font-size: 17px;
             cursor: grab;
             padding: 2px 4px;
             line-height: 1;
@@ -783,11 +783,11 @@
             white-space: nowrap; overflow: hidden; height: 35px;
         }
         .share-result-value #shareQuantity { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
-        .share-result-unit { margin-left: 4px; font-size: 14px; font-weight: 700; flex: none; white-space: nowrap; }
+        .share-result-unit { margin-left: 4px; font-size: 17px; font-weight: 700; flex: none; white-space: nowrap; }
         .share-remainder {
             display: flex;
             justify-content: space-between;
-            gap: 10px;
+            gap: 8px;
             margin-top: 13px;
             font-size: 12px;
             align-items: baseline;
@@ -840,13 +840,13 @@
         .edit-modal-field { display:block; margin-bottom:15px; }
         .edit-modal-field > span { display:block; font-size:12px; font-weight:700; opacity:.75; margin-bottom:7px; }
         .edit-modal-input-wrap { position:relative; }
-        .edit-modal-input { width:100%; box-sizing:border-box; border:1px solid var(--border-color); border-radius:10px; padding:12px 13px; background:var(--bg-color); color:var(--text-color); font:inherit; font-size:14px; text-align:left; outline:none; transition:border-color .15s,box-shadow .15s; }
+        .edit-modal-input { width:100%; box-sizing:border-box; border:1px solid var(--border-color); border-radius:10px; padding:12px 13px; background:var(--bg-color); color:var(--text-color); font:inherit; font-size:17px; text-align:left; outline:none; transition:border-color .15s,box-shadow .15s; }
         .edit-modal-input:focus { border-color:var(--primary-color); box-shadow:0 0 0 3px rgba(59,130,246,.13); }
         .edit-modal-input.amount { padding-right:58px; text-align:right; }
         .edit-modal-unit { position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:11px; font-weight:700; opacity:.55; pointer-events:none; }
         .edit-modal-error { min-height:17px; margin:-3px 0 8px; color:var(--accent-color); font-size:12px; }
-        .edit-modal-actions { display:flex; gap:10px; margin-top:5px; }
-        .edit-modal-actions button { flex:1; border-radius:10px; padding:12px; font-size:14px; font-weight:750; cursor:pointer; transition:transform .12s,opacity .12s; }
+        .edit-modal-actions { display:flex; gap:8px; margin-top:5px; }
+        .edit-modal-actions button { flex:1; border-radius:10px; padding:12px; font-size:17px; font-weight:750; cursor:pointer; transition:transform .12s,opacity .12s; }
         .edit-modal-actions button:active { transform:scale(.98); }
         .edit-modal-cancel { border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-color); }
         .edit-modal-save { border:1px solid var(--primary-color); background:var(--primary-color); color:#fff; }
@@ -957,7 +957,7 @@
             border-radius: 6px;
             background: var(--bg-color);
             color: var(--text-color);
-            font-size: 14px;
+            font-size: 17px;
             line-height: 1;
             cursor: pointer;
             padding: 0;
@@ -1008,7 +1008,7 @@
             margin-top: 19px;   /* 값을 키우면 더 아래로 내려감 (8px 아래로 밀린 차트와 겹치지 않게) */
             align-items: center;
             justify-content: center;
-            gap: 14px;
+            gap: 8px;
         }
         .market-page-btn {
             width: 36px; height: 26px;
@@ -1016,7 +1016,7 @@
             border-radius: 8px;
             background: var(--card-bg);
             color: var(--text-color);
-            font: inherit; font-size: 14px; font-weight: 800; line-height: 1;
+            font: inherit; font-size: 17px; font-weight: 800; line-height: 1;
             cursor: pointer;
             transition: border-color 0.15s, color 0.15s;
         }
@@ -1155,7 +1155,7 @@
         @keyframes hmIn { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
         /* 히트맵이 열려 있는 동안 히트맵 버튼과 로그인 관련 버튼은 숨김 */
         body.hm-open .hm-open-btn, body.hm-open .rs-open-btn, body.hm-open #cloudTop { display: none !important; }
-        .hm-head { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border-color); }
+        .hm-head { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border-color); }
         .hm-title { font-size: 15px; font-weight: 800; }
         .hm-live { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .4px; color: #22c55e; }
         .hm-live i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,.7); animation: hmPulse 1.6s ease-in-out infinite; }
@@ -1201,7 +1201,7 @@
            모바일에서는 카드가 왼쪽으로 292px 뻗어 화면 밖으로 잘렸고,
            .hm-overlay의 overflow:hidden에 잘리기까지 했어요.
            이제 body에 띄우는 fixed 카드로, 범례 오른쪽 끝 기준으로 화면 안에 가둬요. */
-        .hm-legend-help { position: fixed; z-index: 5000; display: none; width: 292px; max-width: min(292px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; padding: 14px; border-radius: 12px; background: rgba(20,20,24,.97); color: #fff; box-shadow: 0 14px 34px rgba(0,0,0,.38); font-size: 12px; line-height: 1.55; text-align: left; font-weight: 400; white-space: normal; }
+        .hm-legend-help { position: fixed; z-index: 5000; display: none; width: 292px; max-width: min(292px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; padding: 14px; border-radius: 12px; background: #2a2a32; color: #fff; border: 2px solid #60a5fa; box-shadow: 0 18px 44px rgba(0,0,0,.65), 0 0 24px rgba(59,130,246,.45); font-size: 12px; line-height: 1.55; text-align: left; font-weight: 400; white-space: normal; }
         .hm-legend-help.show { display: block; }
         .hm-legend-help::before { content: ''; position: absolute; top: -5px; left: var(--hm-arrow-x, 12px); width: 10px; height: 10px; background: rgba(20,20,24,.97); transform: rotate(45deg); }
         .hm-help-title { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
@@ -1268,15 +1268,15 @@
         .hm-tile b { font-size: 12px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
         .hm-tile-chg { font-size: 11px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .hm-tile-live { outline: 1px solid rgba(255,255,255,.4); outline-offset: -1px; }
-        .hm-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; background: var(--card-bg); }
+        .hm-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: var(--card-bg); }
         .hm-error b { font-size: 15px; }
         .hm-error span { font-size: 12.5px; line-height: 1.6; opacity: .7; max-width: 520px; }
         .hm-error-btns { display: flex; gap: 8px; }
         .hm-error-btns button { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
         .hm-error-btns button:first-child { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         /* 타일 호버 툴팁 */
-        .hm-tt-top-title { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.14); font-weight: 700; font-size: 14px; }
-        .hm-tt-top-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0 2px; font-size: 14px; }
+        .hm-tt-top-title { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.14); font-weight: 700; font-size: 17px; }
+        .hm-tt-top-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0 2px; font-size: 17px; }
         .hm-tt-top-row.cur { background: rgba(255,255,255,.07); border-radius: 6px; padding-left: 5px; padding-right: 5px; margin-left: -5px; margin-right: -5px; }
         .hm-tt-top-rank { color: #8ab4ff; font-weight: 700; min-width: 12px; }
         .hm-tt-top-main { flex: 1; min-width: 0; }
@@ -1285,7 +1285,7 @@
         .hm-tt-top-price { text-align: right; font-weight: 700; }
         .hm-tt-top-chg { font-size: 12.5px; font-weight: 700; }
         .hm-tooltip { position: absolute; z-index: 50; display: none; min-width: min(230px, calc(100% - 8px)); max-width: min(300px, calc(100% - 8px)); box-sizing: border-box; padding: 12px 13px; border-radius: 10px; background: rgba(20,20,24,.97); color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.35); font-size: 12px; line-height: 1.5; pointer-events: none; }
-        .hm-tt-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+        .hm-tt-head { display: flex; align-items: center; gap: 8px; font-size: 17px; }
         .hm-tt-head b { font-weight: 800; }
         .hm-tt-live { font-size: 10px; font-weight: 800; color: #4ade80; letter-spacing: .3px; }
         .hm-tt-name { font-size: 12px; opacity: .75; margin: 2px 0 6px; white-space: normal; }
@@ -1295,11 +1295,11 @@
         .hm-tt-row strong { font-weight: 700; text-align: right; }
 
         @media (max-width: 1499px) {
-            .hm-open-btn { position: static; transform: none; margin: 0 0 12px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 10px; padding: 8px 30px 8px 12px; }
+            .hm-open-btn { position: static; transform: none; margin: 0 0 12px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 8px; padding: 8px 30px 8px 12px; }
             .hm-open-btn svg { width: 22px; height: 22px; }
             .hm-open-btn small { display: none; }
             .hm-open-btn .hm-chev { right: 8px; width: 18px; height: 18px; }
-            .rs-open-btn { position: relative; right: auto; top: auto; transform: none; margin: 0 0 12px 10px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 10px; padding: 8px 30px 8px 12px; }
+            .rs-open-btn { position: relative; right: auto; top: auto; transform: none; margin: 0 0 12px 10px; width: auto; height: auto; align-self: center; flex-direction: row; gap: 8px; padding: 8px 30px 8px 12px; }
             .rs-open-btn svg { width: 22px; height: 22px; }
             .rs-open-btn small { display: none; }
             .rs-open-btn .rs-ext { right: 8px; width: 18px; height: 18px; }
@@ -1432,7 +1432,7 @@
         .us-cal-btn {
             width: 18px; height: 18px; padding: 0; display: flex; align-items: center; justify-content: center;
             border: 0; border-radius: 5px; background: transparent; color: var(--text-color);
-            font-size: 14px; line-height: 1; cursor: pointer; opacity: .6; transition: background .15s, opacity .15s, color .15s;
+            font-size: 17px; line-height: 1; cursor: pointer; opacity: .6; transition: background .15s, opacity .15s, color .15s;
         }
         .us-cal-btn:hover { background: var(--bg-color); color: var(--primary-color); opacity: 1; }
         .us-cal-today {
@@ -1456,19 +1456,25 @@
         .us-cal-grid .early i { background: #f59e0b40; font-weight: 800; }
         .us-cal-grid .today i { background: var(--primary-color); color: #fff; font-weight: 800; opacity: 1; }
         .us-cal-grid .today.hol i { background: #ef4444; }
-        .us-cal-legend { display: flex; gap: 10px; justify-content: center; margin-top: 3px; font-size: 9px; opacity: .6; }
+        .us-cal-legend { display: flex; gap: 8px; justify-content: center; margin-top: 3px; font-size: 9px; opacity: .6; }
         /* 달력 휴장일 호버 툴팁: 히트맵 툴팁(.hm-tooltip)과 같은 다크 카드. 호버 때만 뜨고 클릭 고정은 없음 */
         .us-cal-grid span.hol, .us-cal-grid span.early { cursor: default; }
         .us-cal-grid span.hol:hover i, .us-cal-grid span.early:hover i { box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
-        .us-cal-tip { position: fixed; z-index: 5000; display: none; width: 248px; max-width: calc(100vw - 24px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 12px 13px; border-radius: 12px; background: rgba(20,20,24,.97); color: #fff; box-shadow: 0 14px 34px rgba(0,0,0,.38); font-size: 12px; line-height: 1.55; pointer-events: none; box-sizing: border-box; }
+        .us-cal-tip { position: fixed; z-index: 5000; display: none; width: 248px; max-width: calc(100vw - 24px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 12px 13px; border-radius: 12px; background: #2a2a32; color: #fff; border: 2px solid #60a5fa; box-shadow: 0 18px 44px rgba(0,0,0,.65), 0 0 24px rgba(59,130,246,.45); font-size: 12px; line-height: 1.55; pointer-events: none; box-sizing: border-box; }
         .us-cal-tip.show { display: block; }
         .us-cal-tip-date { font-size: 11px; font-weight: 700; opacity: .62; font-variant-numeric: tabular-nums; }
-        .us-cal-tip-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin: 3px 0 4px; font-size: 13.5px; font-weight: 800; line-height: 1.35; }
+        .us-cal-tip-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin: 3px 0 4px; font-size: 13.5px; font-weight: 800; line-height: 1.5; letter-spacing: .04em; }
         .us-cal-tip-title > span:first-child { min-width: 0; overflow-wrap: anywhere; }
         .us-cal-tip-badge { flex: none; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #ef4444; color: #fff; white-space: nowrap; }
         .us-cal-tip-badge.early { background: #f59e0b; }
         .us-cal-tip-desc { opacity: .88; }
         .us-cal-tip-foot { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.14); font-size: 11px; opacity: .62; }
+        /* 장 세션 전환 토스트: 오른쪽 아래 고정, 레이아웃을 밀지 않음 */
+        .us-session-toast { position: fixed; right: 20px; bottom: 20px; z-index: 11000; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 20px 26px 20px 14px; border-radius: 12px; background: #2a2a32; color: #fff; border: 2px solid #60a5fa; box-shadow: 0 18px 44px rgba(0,0,0,.65), 0 0 24px rgba(59,130,246,.45); font-size: 17px; font-weight: 800; line-height: 1.5; letter-spacing: .04em; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .25s ease, transform .25s ease; }
+        .us-session-toast.show { opacity: 1; transform: translateY(0); }
+        .us-session-toast i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+        .us-session-toast small { display: block; font-size: 11px; font-weight: 600; opacity: .62; font-variant-numeric: tabular-nums; }
+        @media (max-width: 640px) { .us-session-toast { right: 16px; bottom: 16px; } }
         .us-cal-legend b { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; }
         .us-date-badges { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; margin-left: auto; max-width: 100%; }
         .us-date-badges .us-badge { font-size: 11px; padding: 3px 9px; }
@@ -1497,10 +1503,10 @@
         .us-seg { position: absolute; top: 0; bottom: 0; border-radius: 4px; }   /* 세션 조각: 모서리 둥근 네모 */
         .us-cursor { position: absolute; top: -6px; width: 14px; height: 15px; margin-left: -7px; overflow: visible; pointer-events: none; }   /* SVG 삼각 침: 카드색 외곽선이 안티앨리어싱되어 부드럽게 보임. 외곽선 두께는 polygon의 stroke-width(4 = 바깥쪽 2px) */
         .us-ticks { position: relative; height: 34px; font-size: 11px; font-variant-numeric: tabular-nums; }
-        .us-tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.35; }
+        .us-tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.5; letter-spacing: .04em; }
         .us-tick b { display: block; font-size: 12px; }
         .us-tick span { opacity: .55; }
-        .us-legend { display: flex; gap: 10px; margin-top: 4px; font-size: 10px; opacity: .6; flex-wrap: wrap; }
+        .us-legend { display: flex; gap: 8px; margin-top: 4px; font-size: 10px; opacity: .6; flex-wrap: wrap; }
         .us-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -0.5px; }
         @media (min-width: 1500px) and (max-height: 810px) {
             .us-clock-wrap { top: 174px; transform: none; }   /* CNN 최소 높이 138px + 틈 16px */
@@ -1555,11 +1561,11 @@
             /* 달력이 세로로 찌그러지지 않게 칸을 키움 */
             .us-cal { flex: none; padding-top: 10px; }
             .us-cal-nav { margin-bottom: 8px; }
-            .us-cal-title { font-size: 14px; }
-            .us-cal-btn { width: 30px; height: 30px; font-size: 20px; }
+            .us-cal-title { font-size: 17px; }
+            .us-cal-btn { width: 30px; height: 30px; font-size: 17px; }
             .us-cal-today { width: 32px; height: 28px; font-size: 16px; }
             .us-cal-wd { font-size: 12px; padding-bottom: 4px; }
-            .us-cal-grid { flex: none; grid-auto-rows: 38px; font-size: 14px; }
+            .us-cal-grid { flex: none; grid-auto-rows: 38px; font-size: 17px; }
             .us-cal-grid span { min-height: 38px; }
             .us-cal-grid span i { min-width: 30px; height: 30px; border-radius: 15px; }
             .us-cal-legend { margin-top: 8px; font-size: 11px; }
@@ -1607,11 +1613,11 @@
     .page-layout .market-cards, .page-layout .market-pager { flex: 0 0 100% !important; min-width: 0; }
     .page-layout .market-pager { position: static !important; margin-top: 12px !important; }
     .page-layout .market-tabs { position: static !important; align-self: center !important; margin-bottom: 0 !important; }
-    .page-layout .hm-open-btn { position: static !important; transform: none !important; margin: 0 0 12px !important; width: auto !important; height: auto !important; align-self: center !important; flex-direction: row !important; gap: 10px !important; padding: 8px 30px 8px 12px !important; }
+    .page-layout .hm-open-btn { position: static !important; transform: none !important; margin: 0 0 12px !important; width: auto !important; height: auto !important; align-self: center !important; flex-direction: row !important; gap: 8px !important; padding: 8px 30px 8px 12px !important; }
     .page-layout .hm-open-btn svg { width: 22px !important; height: 22px !important; }
     .page-layout .hm-open-btn small { display: none !important; }
     .page-layout .hm-open-btn .hm-chev { right: 8px !important; width: 18px !important; height: 18px !important; }
-    .page-layout .rs-open-btn { position: relative !important; right: auto !important; top: auto !important; transform: none !important; margin: 0 0 12px 10px !important; width: auto !important; height: auto !important; align-self: center !important; flex-direction: row !important; gap: 10px !important; padding: 8px 30px 8px 12px !important; }
+    .page-layout .rs-open-btn { position: relative !important; right: auto !important; top: auto !important; transform: none !important; margin: 0 0 12px 10px !important; width: auto !important; height: auto !important; align-self: center !important; flex-direction: row !important; gap: 8px !important; padding: 8px 30px 8px 12px !important; }
     .page-layout .rs-open-btn svg { width: 22px !important; height: 22px !important; }
     .page-layout .rs-open-btn small { display: none !important; }
     .page-layout .rs-open-btn .rs-ext { right: 8px !important; width: 18px !important; height: 18px !important; }
@@ -1675,7 +1681,7 @@
     /* 히트맵 오버레이 */
     .hm-overlay { left: 8px; right: 8px; top: 8px; bottom: auto; height: calc(100dvh - 16px); }
     .hm-head { padding: 10px; gap: 8px; }
-    .hm-title { font-size: 14px; }
+    .hm-title { font-size: 17px; }
     .hm-icon-btn { width: 34px; height: 34px; }
     .hm-tab { padding: 7px 4px; }
     .hm-indexbar { display: none; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
@@ -1688,7 +1694,7 @@
     .hm-settings { padding: 10px; }
     .hm-settings button { flex: 1; padding: 9px 8px; }
     .hm-settings button.fh-eye-btn { flex: none; }
-    .hm-breadth { gap: 10px 12px; padding: 9px 10px 2px; }
+    .hm-breadth { gap: 8px 12px; padding: 9px 10px 2px; }
     .hm-breadth-nums { font-size: 11.5px; gap: 4px; white-space: nowrap; }
     .hm-tooltip { padding: 10px 11px; }
     .hm-tt-top-row { font-size: 13px; }
@@ -1766,7 +1772,7 @@
 }
 .stock-suggest.open { display: block; }
 .stock-suggest-item {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 8px;
     padding: 8px 10px; border-radius: 8px; cursor: pointer;
 }
 .stock-suggest-item.active, .stock-suggest-item:hover { background: var(--bg-color); }
@@ -1796,7 +1802,7 @@
     box-shadow: 0 24px 70px rgba(0, 0, 0, .35); overflow: hidden;
 }
 .stock-chart-head {
-    flex: none; display: flex; align-items: center; gap: 10px;
+    flex: none; display: flex; align-items: center; gap: 8px;
     padding: 6px 12px; border-bottom: 1px solid var(--border-color);
     cursor: move; user-select: none; -webkit-user-select: none; touch-action: none;
 }
@@ -3063,7 +3069,7 @@ const hiddenIndustries = new Set();
                 const row = document.createElement('div');
                 row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;';
                 row.innerHTML = `
-                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                         <span style="font-size:11px;opacity:.7;white-space:nowrap;">${index + 1}차 매수</span>
                         <span class="stock-amount" style="font-weight:600;opacity:1;white-space:nowrap;">${formattedAmount}</span>
                     </div>
@@ -5587,6 +5593,65 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     window.addEventListener('scroll', hideCalTip, true);
     window.addEventListener('resize', hideCalTip);
 
+    // ===== 장 세션 전환 알림 (오른쪽 아래 토스트) =====
+    // 판정은 아래 render()의 기존 상태(나이트/프리/정규/애프터/휴식·휴장)를 그대로 씁니다.
+    // 페이지 열 때 현재 세션은 기준만 잡고, 바뀔 때만 몇 초 떴다 사라집니다.
+    const sessionToast = document.createElement('div');
+    sessionToast.className = 'us-session-toast';
+    sessionToast.setAttribute('role', 'status');
+    sessionToast.setAttribute('aria-live', 'polite');
+    const sessionToastClock = document.createElement('span'); sessionToastClock.textContent = '🕐'; sessionToastClock.style.cssText = 'font-size:34px;line-height:1;flex:none';
+    const sessionToastDot = document.createElement('i');
+    const sessionToastText = document.createElement('span');
+    sessionToast.appendChild(sessionToastClock);
+    sessionToast.appendChild(sessionToastDot);
+    sessionToast.appendChild(sessionToastText);
+    document.body.appendChild(sessionToast);
+    const SESSION_LABEL = { '나이트': '나이트 시작', '프리': '프리장 시작', '정규': '정규장 시작', '애프터': '애프터장 시작', '휴식/휴장': '휴장' };
+    const SESSION_COLOR = { '나이트': '#6366f1', '프리': '#f59e0b', '정규': '#22c55e', '애프터': '#0ea5e9', '휴식/휴장': '#94a3b8' };
+    let lastSession = null, sessionToastTimer = null;
+    const sessionToastBorn = Date.now();
+    function checkSessionChange(status, now, t) {
+        if (status === lastSession) return;
+        const prev = lastSession;
+        lastSession = status;
+        // 첫 판정(기준 잡기)과, 연 직후 휴장 API 값이 늦게 도착해 판정이 바로잡히는 경우는 알리지 않음
+        if (prev === null || Date.now() - sessionToastBorn < 5000) return;
+        showSessionToast(SESSION_LABEL[status] || status, SESSION_COLOR[status] || '#94a3b8', now, t);
+    }
+    function showSessionToast(label, color, now, t) {
+        const kp = {}; kstFmt.formatToParts(now).forEach(x => { kp[x.type] = x.value; });
+        sessionToastDot.style.background = color;
+        sessionToastText.innerHTML = '';
+        sessionToastText.appendChild(document.createTextNode(label));
+        const sub = document.createElement('small');
+        sub.textContent = '뉴욕 ' + P2(t.h) + ':' + P2(t.mi) + ' · 한국 ' + P2(+kp.hour % 24) + ':' + P2(kp.minute);
+        sessionToastText.appendChild(sub);
+        sessionToast.classList.add('show');
+        clearTimeout(sessionToastTimer);
+        sessionToastTimer = setTimeout(() => sessionToast.classList.remove('show'), 5000);
+    }
+    // 정규장 시작 전 알림 (정규장만): 10분/5분/1분/10초 전, 각 한 번만.
+    // 휴장일엔 안 뜨고, 페이지 중간에 열면 이미 지난 시점은 안 뜸(첫 판정은 기준만).
+    const PREOPEN = [[600, '정규장 시작 10분 전'], [300, '정규장 시작 5분 전'], [60, '정규장 시작 1분 전'], [10, '정규장 시작 10초 전']];
+    let preOpenKey = null, preOpenPrev = null;
+    const preOpenFired = new Set();
+    function checkPreOpen(trading, D, secToOpen, now, t) {
+        const key = D.y + '-' + D.m + '-' + D.d;
+        if (key !== preOpenKey) { preOpenKey = key; preOpenPrev = null; }
+        const prev = preOpenPrev;
+        preOpenPrev = secToOpen;
+        if (!trading || prev === null || secToOpen <= 0) return;
+        // 경계를 넘은 시점 중 가장 임박한 하나만 (탭 복귀 등으로 여러 개 지났으면 늦은 건 버림)
+        let hit = null;
+        for (const [sec, label] of PREOPEN) {
+            if (prev > sec && secToOpen <= sec && sec - secToOpen <= 10 && !preOpenFired.has(key + '|' + sec)) hit = [sec, label];
+        }
+        if (!hit) return;
+        preOpenFired.add(key + '|' + hit[0]);
+        showSessionToast(hit[1], SESSION_COLOR['정규'], now, t);
+    }
+
     function render() {
         const now = new Date(), t = etParts(now);
         // 오늘(뉴욕 달력 기준) 정보: 날짜 카드용
@@ -5619,6 +5684,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         else { status = '휴식/휴장'; cls = 's-off'; }
         // 실시간 상태: 정규장 시간인데 거래소가 닫혀 있다면(거래 중단 등) 반영
         if (API.live && API.live.date === etIso(now) && binfo.trading && !nightNow && rel >= OPEN && rel < bclose && API.live.isOpen === false) { status = '휴식/휴장'; cls = 's-off'; }
+        checkSessionChange(status, now, t);
+        checkPreOpen(binfo.trading, D, (OPEN - rel) * 60 - t.s, now, t);
 
         // 날짜 카드 (헤더는 매초, 달력은 날짜가 바뀔 때만 다시 그림)
         let badge, sub = '';
@@ -5919,10 +5986,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
 
 <!-- ===== 클라우드 동기화 + 회원 승인/관리 (Firebase) ===== -->
 <style>
-#cloudBoot{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg-color);color:var(--text-color);font-size:14px;font-weight:600;text-align:center;padding:20px}
+#cloudBoot{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg-color);color:var(--text-color);font-size:11px;font-weight:600;text-align:center;padding:20px}
 #cloudBoot .spin{width:28px;height:28px;border:3px solid var(--border-color);border-top-color:var(--primary-color);border-radius:50%;animation:cloudSpin .8s linear infinite}
 @keyframes cloudSpin{to{transform:rotate(360deg)}}
-#cloudBoot button{padding:10px 18px;border:none;border-radius:8px;background:var(--primary-color);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:none}
+#cloudBoot button{padding:10px 18px;border:none;border-radius:8px;background:var(--primary-color);color:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;display:none}
 #cloudBoot.fail .spin{display:none}#cloudBoot.fail button{display:block}
 #cloudTop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;z-index:9000;display:flex;align-items:center;gap:8px}
 #cloudBar,#cloudAdminBtn{align-items:center;gap:6px;padding:7px 12px;font-size:12px;font-weight:600;font-family:inherit;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.12);cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -5948,9 +6015,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
 .cloud-ov .cbtn:disabled{opacity:.5;cursor:default}
 .cloud-ov .msg{min-height:18px;margin:2px 0 8px;font-size:13px;color:#ef4444}
 .cloud-ov .tabs{display:flex;background:var(--bg-color);border:1px solid var(--border-color);border-radius:10px;padding:4px;margin-bottom:16px}
-.cloud-ov .tabs button{flex:1;padding:8px 4px;border:none;border-radius:7px;background:none;color:var(--text-color);font-size:14px;font-weight:600;opacity:.55;cursor:pointer;font-family:inherit}
+.cloud-ov .tabs button{flex:1;padding:8px 4px;border:none;border-radius:7px;background:none;color:var(--text-color);font-size:11px;font-weight:600;opacity:.55;cursor:pointer;font-family:inherit}
 .cloud-ov .tabs button.on{background:var(--primary-color);color:#fff;opacity:1}
-.cloud-ov .who{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:14px;background:var(--bg-color);border:1px solid var(--border-color);border-radius:10px;font-size:14px;font-weight:600;word-break:break-all}
+.cloud-ov .who{display:flex;align-items:center;gap:8px;padding:12px;margin-bottom:14px;background:var(--bg-color);border:1px solid var(--border-color);border-radius:10px;font-size:11px;font-weight:600;word-break:break-all}
 .cloud-ov .who b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--primary-color);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;text-transform:uppercase}
 .cloud-ov .row{display:flex;gap:8px}
 .cloud-ov .gate-ico{font-size:40px;text-align:center;margin-bottom:6px}
@@ -5968,9 +6035,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
 #cloudConfirm .row .cbtn{flex:1}
 #cloudSignupOnly{display:none}
 #cloudList{max-height:min(60vh,420px);overflow-y:auto;margin-bottom:12px}
-.mrow{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-color)}
+.mrow{display:flex;align-items:center;gap:8px;padding:12px;margin-bottom:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-color)}
 .mrow .info{flex:1;min-width:0}
-.mrow .em{font-size:14px;font-weight:600;word-break:break-all}
+.mrow .em{font-size:11px;font-weight:600;word-break:break-all}
 .mrow .sub{font-size:12px;opacity:.6;margin-top:2px}
 .mrow .acts{display:flex;gap:6px;flex:none}
 .mrow .acts button{padding:7px 12px;border:none;border-radius:7px;font-size:13px;font-weight:700;color:#fff;background:var(--primary-color);cursor:pointer;font-family:inherit}
@@ -5982,7 +6049,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
 #cloudTime.low{color:#ef4444;border-color:#ef4444}
 .mrow{flex-wrap:wrap}
 .mrow .tedit{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:10px;border-top:1px dashed var(--border-color);font-size:13px}
-.cloud-ov .mrow .tedit input{width:84px;margin:0;padding:8px 10px;font-size:14px;text-align:right}
+.cloud-ov .mrow .tedit input{width:84px;margin:0;padding:8px 10px;font-size:17px;text-align:right}
 .mrow .tedit button{padding:7px 12px;border:none;border-radius:7px;font-size:13px;font-weight:700;color:#fff;background:var(--primary-color);cursor:pointer;font-family:inherit}
 .mrow .tedit button.ghost{background:none;color:var(--text-color);border:1px solid var(--border-color);font-weight:600}
 .mrow .tedit .tinfo{flex:0 0 100%;opacity:.65;font-size:12px}
