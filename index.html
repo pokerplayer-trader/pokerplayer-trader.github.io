@@ -1191,6 +1191,13 @@
         .hm-index-btn { border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-family: inherit; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; cursor: pointer; transition: all .15s; }
         .hm-index-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
         .hm-index-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        /* 전체화면 버튼: 지수 라인 오른쪽 끝, 고정 크기라 아이콘이 바뀌어도 레이아웃이 안 밀림 */
+        .hm-fs-btn { margin-left: auto; flex: none; width: 32px; height: 28px; }
+        .hm-fs-btn svg { width: 15px; height: 15px; display: block; }
+        .hm-fs-btn .hm-fs-exit { display: none; }
+        .hm-fs-btn.is-fs .hm-fs-enter { display: none; }
+        .hm-fs-btn.is-fs .hm-fs-exit { display: block; }
+        .hm-overlay:fullscreen, .hm-overlay:-webkit-full-screen { top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: none; border-radius: 0; }
         .hm-subbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 16px; border-bottom: 1px solid var(--border-color); font-size: 11.5px; }
         .hm-subbar .hm-status { opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; }
         .hm-legend { flex: none; display: flex; align-items: center; gap: 2px; position: relative; }
@@ -1702,6 +1709,7 @@
     .hm-indexbar { display: none; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
     .hm-indexbar[style*="flex"] { display: flex; }
     .hm-index-btn { flex: 1 1 0; min-width: 0; padding: 7px 2px; font-size: 11px; white-space: nowrap; }
+    .hm-fs-btn { width: 34px; height: 34px; }
     .hm-subbar { flex-direction: column; align-items: stretch; gap: 5px; padding: 7px 10px; }
     .hm-subbar .hm-status { flex: none; }
     .hm-legend { justify-content: space-between; }
@@ -4241,13 +4249,35 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     };
     let colorScheme = 'icon';
     try { const s = localStorage.getItem(KEY_SCHEME); if (s && COLOR_SCHEMES[s]) colorScheme = s; } catch (e) {}
+    // Finviz식 단계 버킷: 연속 램프가 아니라 구간마다 색이 확 바뀐다.
+    // 1% 미만은 죽은 회색톤, 1~2%는 중간, 2% 이상은 확 튀고 3%에서 최대 채도.
+    // 한눈에 시장 강도가 읽히도록 작은 움직임은 죽인다.
+    function bucketT(a) { // 회색→진한 색(pal[0]) 비율, 2% 이상은 pal[0]→pal[1]로 넘어감
+        if (a < 0.5) return 0.12;
+        if (a < 1) return 0.32;
+        if (a < 1.5) return 0.62;
+        if (a < 2) return 0.88;
+        return 1;
+    }
     function colorFor(chg) {
         if (chg == null || !isFinite(chg)) return '#6b7280';
         const sc = COLOR_SCHEMES[colorScheme] || COLOR_SCHEMES.icon;
-        const t = Math.min(Math.abs(chg) / 3, 1);
-        if (chg > 0.05) return hexLerp(sc.up[0], sc.up[1], t);
-        if (chg < -0.05) return hexLerp(sc.down[0], sc.down[1], t);
-        return '#4b5563';
+        const pal = chg >= 0 ? sc.up : sc.down;
+        const a = Math.abs(chg);
+        if (a === 0) return '#4b5563';
+        if (a < 2) return hexLerp('#4b5563', pal[0], bucketT(a));
+        if (a < 2.5) return hexLerp(pal[0], pal[1], 0.45);
+        if (a < 3) return hexLerp(pal[0], pal[1], 0.8);
+        return pal[1];
+    }
+    // 툴팁 숫자 색: 같은 버킷 단계를 밝은 회색에서 최대 채도색으로 옮긴 버전 (어두운 카드에서 읽히게).
+    function textColorFor(chg) {
+        if (chg == null || !isFinite(chg)) return '#9ca3af';
+        const sc = COLOR_SCHEMES[colorScheme] || COLOR_SCHEMES.icon;
+        const pal = chg >= 0 ? sc.up : sc.down;
+        const a = Math.abs(chg);
+        const s = a < 0.5 ? 0.15 : a < 1 ? 0.3 : a < 1.5 ? 0.55 : a < 2 ? 0.72 : a < 2.5 ? 0.86 : a < 3 ? 0.95 : 1;
+        return hexLerp('#9ca3af', pal[1], s);
     }
     const wavgChange = list => {
         let w = 0, s = 0;
@@ -4634,7 +4664,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (ch) {
             const t = fmtPct(it.change);
             if (ch.textContent !== t) ch.textContent = t;
-            ch.style.color = it.change >= 0 ? colorFor(3) : colorFor(-3);
+            ch.style.color = textColorFor(it.change);
         }
     }
     function fillIndustryTops(rows) {
@@ -4656,7 +4686,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }
     }
     function tooltipHTML(it) {
-        const chgColor = it.change >= 0 ? colorFor(3) : colorFor(-3);
+        const chgColor = textColorFor(it.change);
         const rows = [];
         rows.push(['시가총액', fmtCap(it.size)]);
         if (it.aum) rows[0] = ['순자산(AUM)', fmtCap(it.size)];
@@ -4680,7 +4710,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         + '<span class="hm-tt-top-main"><div class="hm-tt-top-name">' + esc(x.name || x.symbol) + '</div>'
                         + '<div class="hm-tt-top-sub">' + esc(x.symbol) + ' · 시총 ' + fmtCap(x.size) + '</div></span>'
                         + '<span class="hm-tt-top-price"><span class="hm-tt-top-price-val">$' + fmtPrice(v.price) + '</span>'
-                        + '<div class="hm-tt-top-chg" style="color:' + (v.change >= 0 ? colorFor(3) : colorFor(-3)) + '">' + fmtPct(v.change) + '</div></span>'
+                        + '<div class="hm-tt-top-chg" style="color:' + textColorFor(v.change) + '">' + fmtPct(v.change) + '</div></span>'
                         + '</div>'; }).join('') + '</div>';
             }
         }
@@ -5020,6 +5050,27 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 
     // ---- 탭 / 열기 / 닫기 ----
+    // 전체화면: 오버레이 자체를 Fullscreen API로 띄움. 크기 변화는 기존 ResizeObserver가 다시 그림
+    const fsSupported = !!(ov.requestFullscreen || ov.webkitRequestFullscreen);
+    function isFs() { return document.fullscreenElement === ov || document.webkitFullscreenElement === ov; }
+    function syncFsBtn() {
+        const b = document.getElementById('hmFsBtn');
+        if (!b) return;
+        const on = isFs();
+        b.classList.toggle('is-fs', on);
+        b.title = on ? '전체화면 해제 (Esc)' : '전체화면';
+        b.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    function toggleFs() {
+        if (isFs()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); return; }
+        const r = ov.requestFullscreen || ov.webkitRequestFullscreen;
+        if (!r) return;
+        const p = r.call(ov);
+        if (p && p.catch) p.catch(() => {});
+    }
+    document.addEventListener('fullscreenchange', syncFsBtn);
+    document.addEventListener('webkitfullscreenchange', syncFsBtn);
     function renderIndexBar() {
         const bar = $('hmIndexBar');
         if (!bar) return;
@@ -5037,6 +5088,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             });
             bar.appendChild(b);
         });
+        if (fsSupported) {
+            const fs = document.createElement('button');
+            fs.type = 'button'; fs.id = 'hmFsBtn'; fs.className = 'hm-icon-btn hm-fs-btn';
+            fs.innerHTML = '<svg class="hm-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+                + '<svg class="hm-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+            fs.addEventListener('click', toggleFs);
+            bar.appendChild(fs);
+            syncFsBtn();
+        }
     }
     function renderTabs() {
         tabsEl.innerHTML = '';
@@ -5068,6 +5128,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     function close() {
         if (!isOpen()) return;
+        if (isFs()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); }
         ov.classList.remove('open');
         document.body.classList.remove('hm-open');
         btn.setAttribute('aria-expanded', 'false');
@@ -5080,7 +5141,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     btn.addEventListener('click', () => (isOpen() ? close() : open()));
     $('hmClose').addEventListener('click', close);
     $('hmRefresh').addEventListener('click', () => { if (isOpen()) refresh(true); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen() && !isFs()) close(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen()) { if (!tvMode) refresh(false); refreshBreadth(30000); } });
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (isOpen() && !tvMode) render(); });
 
