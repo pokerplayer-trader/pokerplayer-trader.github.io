@@ -1222,8 +1222,8 @@
         .hm-zoom button { border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 800; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 7px; cursor: pointer; }
         .hm-zoom button:hover { background: rgba(255,255,255,.16); }
         .hm-zoom-pct { min-width: 46px; text-align: center; color: #fff; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .hm-legend-cell { min-width: 34px; padding: 3px 6px; border-radius: 3px; color: #fff; font-size: 10.5px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; box-sizing: border-box; }
-        @media (max-width: 640px) { .hm-legend-cell { min-width: 26px; padding: 3px 4px; font-size: 9.5px; } }
+        .hm-legend-cell { flex: 0 1 34px; min-width: 28px; padding: 3px 2px; border-radius: 3px; color: #fff; font-size: 10px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; box-sizing: border-box; }
+        @media (max-width: 640px) { .hm-legend-cell { min-width: 0; padding: 3px 0; font-size: 8.5px; } }
         .hm-settings { flex: none; display: none; padding: 10px 14px; border-bottom: 1px solid var(--border-color); background: var(--bg-color); font-size: 12px; }
         .hm-settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
         .hm-settings-row:last-child { margin-bottom: 0; }
@@ -4236,47 +4236,61 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const sectorKo = s => SECTOR_KO[s] || s || '기타';
 
-    // 색: TradingView와 같은 계열. |등락| 5%에서 최대 채도.
+    // 색: TradingView와 같은 계열. 최대 채도 기준은 아래 상대 스케일이 정한다.
     function hexLerp(a, b, t) {
         const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16));
         const pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
         return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
     }
-    // 색상 테마 2종: 아이콘 톤(틸·빨강) / 클래식(초록·빨강). 0%는 회색, |등락| 3%에서 최대 채도.
+    // 색상 테마 2종: 아이콘 톤(틸·빨강) / 클래식(초록·빨강). 0% 근처는 회색.
     const COLOR_SCHEMES = {
         icon: { label: '아이콘 톤', up: ['#0e6b5c', '#00a182'], down: ['#7a2833', '#f23645'] },
         classic: { label: '클래식', up: ['#166534', '#16a34a'], down: ['#7f1d1d', '#ef4444'] },
     };
     let colorScheme = 'icon';
     try { const s = localStorage.getItem(KEY_SCHEME); if (s && COLOR_SCHEMES[s]) colorScheme = s; } catch (e) {}
-    // Finviz식 단계 버킷: 연속 램프가 아니라 구간마다 색이 확 바뀐다.
-    // 1% 미만은 죽은 회색톤, 1~2%는 중간, 2% 이상은 확 튀고 3%에서 최대 채도.
-    // 한눈에 시장 강도가 읽히도록 작은 움직임은 죽인다.
-    function bucketT(a) { // 회색→진한 색(pal[0]) 비율, 2% 이상은 pal[0]→pal[1]로 넘어감
-        if (a < 0.5) return 0.12;
-        if (a < 1) return 0.32;
-        if (a < 1.5) return 0.62;
-        if (a < 2) return 0.88;
+    // 상대 스케일 단계 버킷: 고정 %가 아니라 그날 히트맵 안 등락 분포로 색을 나눈다.
+    // 기준값(colorCap) = |등락| 95백분위(극단값 제외). 조용한 날은 작은 등락도 진해지고,
+    // 거친 날은 같은 등락이 옅어진다. 0 근처(기준값의 7% 미만)는 회색으로 죽인다.
+    let colorCap = 3, colorCapReady = false;
+    function updateColorScale(list) {
+        const vals = [];
+        (list || []).forEach(it => { const a = Math.abs(it.change); if (isFinite(a) && a > 0) vals.push(a); });
+        if (vals.length < 20) return false;
+        vals.sort((x, y) => x - y);
+        const raw = vals[Math.min(vals.length - 1, Math.ceil(vals.length * 0.95) - 1)];
+        // 기준값을 0.5% 단위로 올림해 범례가 -기준값부터 +기준값까지 0.5 간격으로 딱 끊기게 한다.
+        const cap = Math.max(0.5, Math.min(15, Math.ceil(raw * 2) / 2));
+        // 5% 미만 변화는 무시해 갱신마다 색이 출렁이지 않게 한다.
+        if (colorCapReady && Math.abs(cap - colorCap) / colorCap < 0.05) return false;
+        colorCap = cap; colorCapReady = true;
+        return true;
+    }
+    function bucketT(r) { // r = |등락|/기준값. 회색→진한 색(pal[0]) 비율
+        if (r < 0.18) return 0.12;
+        if (r < 0.33) return 0.32;
+        if (r < 0.5) return 0.62;
+        if (r < 0.67) return 0.88;
         return 1;
     }
     function colorFor(chg) {
         if (chg == null || !isFinite(chg)) return '#6b7280';
         const sc = COLOR_SCHEMES[colorScheme] || COLOR_SCHEMES.icon;
         const pal = chg >= 0 ? sc.up : sc.down;
-        const a = Math.abs(chg);
-        if (a === 0) return '#4b5563';
-        if (a < 2) return hexLerp('#4b5563', pal[0], bucketT(a));
-        if (a < 2.5) return hexLerp(pal[0], pal[1], 0.45);
-        if (a < 3) return hexLerp(pal[0], pal[1], 0.8);
+        const r = Math.abs(chg) / colorCap;
+        if (r < 0.07) return '#4b5563';
+        if (r < 0.67) return hexLerp('#4b5563', pal[0], bucketT(r));
+        if (r < 0.83) return hexLerp(pal[0], pal[1], 0.45);
+        if (r < 1) return hexLerp(pal[0], pal[1], 0.8);
         return pal[1];
     }
-    // 툴팁 숫자 색: 같은 버킷 단계를 밝은 회색에서 최대 채도색으로 옮긴 버전 (어두운 카드에서 읽히게).
+    // 툴팁 숫자 색: 같은 상대 단계를 밝은 회색에서 최대 채도색으로 옮긴 버전 (어두운 카드에서 읽히게).
     function textColorFor(chg) {
         if (chg == null || !isFinite(chg)) return '#9ca3af';
         const sc = COLOR_SCHEMES[colorScheme] || COLOR_SCHEMES.icon;
         const pal = chg >= 0 ? sc.up : sc.down;
-        const a = Math.abs(chg);
-        const s = a < 0.5 ? 0.15 : a < 1 ? 0.3 : a < 1.5 ? 0.55 : a < 2 ? 0.72 : a < 2.5 ? 0.86 : a < 3 ? 0.95 : 1;
+        const r = Math.abs(chg) / colorCap;
+        const s = r < 0.18 ? 0.15 : r < 0.33 ? 0.3 : r < 0.5 ? 0.55 : r < 0.67 ? 0.72 : r < 0.83 ? 0.86 : r < 1 ? 0.95 : 1;
         return hexLerp('#9ca3af', pal[1], s);
     }
     const wavgChange = list => {
@@ -4933,8 +4947,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             openZeroActive = (cur === 'stock' && isOpenZeroWindow());
             // 전일 종가도 맞춘다: 지연 스캐너 price가 전일 종가라, 역산한 prevClose는 전전일 종가가 된다.
             if (openZeroActive) rows.forEach(it => { if (!it.live) { it.change = 0; if (it.price != null) it.prevClose = it.price; } });
+            // 상대 스케일 기준값을 이번 분포로 갱신. 바뀌면 범례 숫자도 같이 바꾸고 전체를 다시 칠한다.
+            const scaleChanged = updateColorScale(rows);
+            if (scaleChanged) buildLegend();
             const sig = layoutSig(rows);
-            if (!force && sig === lastLayoutSig && lastLayoutSig) {
+            if (!force && !scaleChanged && sig === lastLayoutSig && lastLayoutSig) {
                 // 종목 구성/크기/섹터가 그대로면 전체를 다시 그리지 않고 바뀐 타일만 패치
                 rows.forEach(it => { const prev = prevBySym.get(it.symbol); if (prev && prev.change !== it.change) patchTile(it, prev.change); });
                 updateSectorLabels();
@@ -5083,7 +5100,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (ix.id === curIndex) return;
                 curIndex = ix.id;
                 try { localStorage.setItem(KEY_INDEX, curIndex); } catch (e) {}
-                renderIndexBar(); items = []; bySymbol = new Map(); failCount = 0; resetZoom(); body.innerHTML = '';
+                renderIndexBar(); items = []; bySymbol = new Map(); failCount = 0; colorCapReady = false; resetZoom(); body.innerHTML = '';
                 refresh(true);
             });
             bar.appendChild(b);
@@ -5108,7 +5125,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (t.id === cur && items.length) return;
                 cur = t.id;
                 try { localStorage.setItem(KEY_TAB, cur); } catch (e) {}
-                renderTabs(); renderIndexBar(); items = []; bySymbol = new Map(); failCount = 0; resetZoom(); body.innerHTML = '';
+                renderTabs(); renderIndexBar(); items = []; bySymbol = new Map(); failCount = 0; colorCapReady = false; resetZoom(); body.innerHTML = '';
                 refresh(true);
             });
             tabsEl.appendChild(b);
@@ -5211,7 +5228,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         setFhStatus(getFhKey() ? '키가 저장되어 있어요. 열 때 상위 50개에 실시간 틱을 연결해요.' : '키가 없어요. 스캐너만으로 표시 중이에요 (약 15분 지연). 무료 키는 finnhub.io에서 발급받아 여기에 붙여넣으세요.');
     });
 
-    // ---- 색 범례 (상태 표시줄 빈공간): 타일 색과 같은 colorFor()로 -3%~+3% 표시 ----
+    // ---- 색 범례 (상태 표시줄 빈공간): 상대 스케일 실제 기준값(-기준값~+기준값) 표시 ----
     let hmHelpDocBound = false;
     function buildLegend() {
         const lg = $('hmLegend'); if (!lg) return;
@@ -5221,11 +5238,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const info = document.createElement('span'); info.className = 'hm-legend-info'; info.textContent = '\u24d8';
         const help = document.createElement('div'); help.className = 'hm-legend-help'; help.id = 'hmLegendHelp';
         const upLabel = colorScheme === 'classic' ? '초록' : '틸';
+        const capTxt = colorCap.toFixed(1);
         help.innerHTML = '<div class="hm-help-title">색은 오늘 등락률이에요</div>'
-            + '<div class="hm-help-row"><span class="hm-help-dot" style="background:' + colorFor(-3) + '"></span>하락주 \u00b7 빨강 \u2014 떨어질수록 진해져요</div>'
+            + '<div class="hm-help-row"><span class="hm-help-dot" style="background:' + colorFor(-colorCap) + '"></span>하락주 \u00b7 빨강 \u2014 떨어질수록 진해져요</div>'
             + '<div class="hm-help-row"><span class="hm-help-dot" style="background:#4b5563"></span>보합 \u00b7 회색 \u2014 0% 근처</div>'
-            + '<div class="hm-help-row"><span class="hm-help-dot" style="background:' + colorFor(3) + '"></span>상승주 \u00b7 ' + upLabel + ' \u2014 오를수록 진해져요</div>'
-            + '<div class="hm-help-note">타일 크기는 시가총액, 색은 당일 등락률(%)이에요. \u00b13%에서 가장 진한 색이 돼요. 코인 탭은 24시간 등락률 기준이에요.</div>';
+            + '<div class="hm-help-row"><span class="hm-help-dot" style="background:' + colorFor(colorCap) + '"></span>상승주 \u00b7 ' + upLabel + ' \u2014 오를수록 진해져요</div>'
+            + '<div class="hm-help-note">타일 크기는 시가총액, 색은 당일 등락률(%)이에요. 색은 그날 종목들 등락 분포에 맞춰 나눠요. 지금 가장 진한 색 기준은 \u00b1' + capTxt + '%예요. 코인 탭은 24시간 등락률 기준이에요.</div>';
 
         wrap.appendChild(info); lg.appendChild(wrap);
         document.body.appendChild(help);
@@ -5264,8 +5282,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             window.addEventListener('resize', hideCurHelp);
             window.addEventListener('scroll', hideCurHelp, true);
         }
-        [-3, -2, -1, 0, 1, 2, 3].forEach(v => {
-            const c = document.createElement('span'); c.className = 'hm-legend-cell'; c.style.background = colorFor(v); c.textContent = (v > 0 ? '+' : '') + v + '%'; lg.appendChild(c);
+        // 범례는 상승 3칸·하락 3칸·0만 표시한다. 간격은 0.5% 단위로 맞춘다.
+        // 예: 기준값 1.5%면 -1.5 -1.0 -0.5 0 +0.5 +1.0 +1.5.
+        const step = Math.max(0.5, Math.ceil((colorCap / 3) * 2) / 2);
+        [-3, -2, -1, 0, 1, 2, 3].forEach(i => {
+            const v = i * step;
+            const c = document.createElement('span'); c.className = 'hm-legend-cell'; c.style.background = colorFor(v);
+            c.textContent = v === 0 ? '0%' : (v > 0 ? '+' : '') + v.toFixed(1) + '%'; lg.appendChild(c);
         });
     }
     buildLegend();
