@@ -1215,6 +1215,23 @@
         flex: none; color: var(--faint); font-size: 0.84rem;
         font-variant-numeric: tabular-nums;
       }
+      /* 검색 목록에서도 선택 전에 순위·수익률을 볼 수 있게
+         산업명 아래에 Perf Half 순위와 Perf 값을 함께 표시 */
+      .search-option.industry-option {
+        flex-direction: column; align-items: stretch; gap: 3px;
+      }
+      .industry-option-top {
+        display: flex; align-items: baseline; gap: 10px; min-width: 0;
+      }
+      .industry-option-meta {
+        display: flex; flex-wrap: wrap; gap: 2px 12px;
+        color: var(--muted); font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .industry-option-meta strong { font-weight: 800; }
+      .industry-option-meta strong.long { color: var(--teal-bright); }
+      .industry-option-meta strong.short { color: #ff8a94; }
+      .industry-option-meta .perf-label { color: var(--faint); }
       .industry-view-result { margin-top: 18px; }
       /* 하단 줄: 페이지 넘기기 버튼은 정중앙, 종목 복사 버튼은
          오른쪽에서 같은 선상에 둠 (1fr auto 1fr 그리드) */
@@ -1236,7 +1253,7 @@
         }
       }
       .industry-list-btn {
-        flex: none; padding: 6px 12px; border-radius: 999px;
+        flex: none; margin-left: auto; padding: 6px 12px; border-radius: 999px;
         border: 1px solid rgba(96, 165, 250, 0.55);
         background: var(--blue-soft); color: #dbeafe;
         font-weight: 750; font-size: 0.84rem; white-space: nowrap;
@@ -1282,6 +1299,77 @@
         border: 1px solid var(--line); background: var(--card-2);
         color: var(--text); font: inherit; font-weight: 750; cursor: pointer;
       }
+
+      /* ---------- 산업 순위 전체 보기 ---------- */
+      /* 행은 롱·숏 리스트의 산업 헤더(.acc-head) 모양을 그대로 씁니다.
+         순위 행에는 차트 버튼 여백이 없어 페이지 줄 여백도 없습니다. */
+      .industry-ranking-pager { margin-left: 0; margin-right: 0; }
+      .industry-ranking-pager-bottom {
+        justify-content: center; margin-top: 12px; margin-bottom: 0;
+      }
+      .industry-ranking-row {
+        width: 100%; background: none; border: 0; font: inherit;
+      }
+      .industry-ranking-row.selected {
+        background: var(--blue-soft);
+        box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.55);
+      }
+      .industry-ranking-row:focus-visible {
+        outline: 2px solid var(--blue-bright); outline-offset: -2px;
+      }
+      /* 순위 목록은 검색·종목 리스트와 같은 섹션 안에서
+         구분선 아래에 두고, 접기 버튼으로 숨길 수 있습니다. */
+      .industry-ranking-wrap {
+        margin-top: 22px; border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      .industry-ranking-title {
+        margin: 0; font-size: 1.05rem; letter-spacing: -0.01em;
+      }
+      /* 순위 컨트롤: 정렬은 두 칸짜리 선택 버튼(지금 고른 쪽이
+         파랗게 채워짐), 접기는 화살표 붙은 버튼으로 구분합니다. */
+      .industry-ranking-controls {
+        margin-left: auto; flex: none; display: flex;
+        align-items: center; gap: 10px; flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .industry-sort-group {
+        display: inline-flex; padding: 3px; gap: 2px;
+        border-radius: 999px; border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .industry-sort-btn {
+        padding: 6px 14px; border-radius: 999px; cursor: pointer;
+        border: 0; background: transparent; color: var(--muted);
+        font: inherit; font-weight: 750; font-size: 0.88rem;
+        white-space: nowrap;
+      }
+      .industry-sort-btn:hover { color: #ffffff; }
+      .industry-sort-btn.active {
+        background: var(--blue); color: #ffffff;
+        box-shadow: 0 1px 6px rgba(59, 130, 246, 0.45);
+      }
+      .industry-ranking-toggle {
+        display: inline-flex; align-items: center; gap: 7px;
+        flex: none; padding: 8px 16px;
+        border-radius: 999px; cursor: pointer;
+        border: 1px solid rgba(96, 165, 250, 0.55);
+        background: var(--blue-soft); color: #dbeafe;
+        font: inherit; font-weight: 800; font-size: 0.92rem;
+        white-space: nowrap;
+      }
+      .industry-ranking-toggle:hover {
+        border-color: var(--blue-bright);
+        background: rgba(96, 165, 250, 0.22);
+      }
+      .industry-ranking-chevron {
+        display: inline-block; font-size: 0.8em; line-height: 1;
+        transition: transform 0.15s ease;
+      }
+      .industry-ranking-toggle[aria-expanded="true"]
+        .industry-ranking-chevron { transform: rotate(180deg); }
+      /* 종목 필터 적용 체크박스는 섹션 제목 줄 오른쪽 위에 둠 */
+      .industry-filter-toggle { margin-left: auto; }
 
       [hidden] { display: none !important; }
       .visually-hidden {
@@ -1419,7 +1507,13 @@
 
       <section class="search-section" id="stockSearch" aria-label="종목 검색"></section>
 
-      <section class="search-section" id="industryView" aria-label="산업 리스트 보기"></section>
+      <!-- 산업 순위와 산업 리스트 보기는 한 섹션입니다.
+           위: 산업 검색 + 선택한 산업 종목 리스트,
+           아래: 접을 수 있는 산업 순위 목록 -->
+      <section class="search-section" id="industrySection" aria-label="산업 순위와 리스트 보기">
+        <div id="industryView"></div>
+        <div id="industryRanking" class="industry-ranking-wrap"></div>
+      </section>
 
       <section class="index-section" id="indexPerf" aria-label="지수 수익률"></section>
 
@@ -1486,6 +1580,7 @@
         var dupWarnEl = document.getElementById('dupWarn');
         var noticeBoxEl = document.getElementById('noticeBox');
         var searchEl = document.getElementById('stockSearch');
+        var industryRankingEl = document.getElementById('industryRanking');
         var industryViewEl = document.getElementById('industryView');
         var indexEl = document.getElementById('indexPerf');
         var resultsEl = document.getElementById('results');
@@ -4524,7 +4619,7 @@
             listBtn.addEventListener('click', function () {
               openIndustryView(industryName);
             });
-            badges.insertBefore(listBtn, badges.firstChild);
+            badges.appendChild(listBtn);
           }
           card.appendChild(badges);
 
@@ -4901,11 +4996,13 @@
         // ---------- 특정 산업 리스트 보기 ----------
         // 산업을 선택·검색하면 RS 랭킹 파일에서 그 산업 종목 전부를
         // 기존 종목 카드 형식으로 RS_Score(%) 내림차순으로 보여 줍니다.
-        // 롱·숏 리스트의 RS 범위·Trend·ADR 필터는 적용하지 않습니다.
+        // 기본값은 필터 없음이고, 섹션 오른쪽 위 '종목 필터 적용'을
+        // 체크하면 Trend 선택(롱·숏 중 하나라도 해당)과 ADR 필터를
+        // 통과한 종목만 보여 줍니다. RS 범위 필터는 적용하지 않습니다.
         var industryViewState = {
           query: '', selected: null, open: false, highlight: -1,
           highlightExplicit: false, notFound: null, slotSig: null,
-          page: 1, pageSize: 10
+          page: 1, pageSize: 10, applyFilter: false
         };
         var industryViewInputEl = null;
         var industryViewDropdownEl = null;
@@ -4939,8 +5036,12 @@
           }
           var data = state.slots[1];
           if (data && CLASSIFICATIONS.length) {
-            var result = CLASSIFICATIONS[0].compute(data, CLASSIFICATIONS[0]);
-            if (result && result.ranked) {
+            // 검색 목록에서 선택 전에 순위·수익률을 볼 수 있게
+            // 롱·숏 양쪽 Perf Half 순위와 Perf 값을 함께 붙입니다.
+            CLASSIFICATIONS.forEach(function (def) {
+              if (def.id !== 'long-major' && def.id !== 'short-major') return;
+              var result = def.compute(data, def);
+              if (!result || !result.ranked) return;
               result.ranked.forEach(function (item) {
                 var key = normalizeIndustryName(item.name);
                 if (!key) return;
@@ -4949,8 +5050,12 @@
                 } else {
                   byKey[key].name = item.name;
                 }
+                byKey[key].perfItem = item;
+                byKey[key].total = result.totalRanked;
+                if (def.side === 'long') byKey[key].longRank = item.rank;
+                else byKey[key].shortRank = item.rank;
               });
-            }
+            });
           }
           return Object.keys(byKey).map(function (key) {
             return byKey[key];
@@ -5014,6 +5119,7 @@
           syncIndustryViewClear();
           updateIndustryViewResult();
           updateIndustryViewDropdown();
+          renderIndustryRanking();
         }
 
         // 종목 검색 결과의 소속 산업 카드에서 바로 여는 진입점입니다.
@@ -5033,6 +5139,7 @@
           industryViewState.highlight = -1;
           industryViewState.highlightExplicit = false;
           renderIndustryView();
+          renderIndustryRanking();
           if (industryViewEl) {
             industryViewEl.scrollIntoView(
               { behavior: 'smooth', block: 'start' });
@@ -5045,7 +5152,16 @@
           var rs = computeRSStocks(state.slots[0]);
           var selected = industryViewState.selected;
           if (selected && rs && !rs.error) {
-            var stocks = industryViewStocks(rs, selected);
+            var allStocks = industryViewStocks(rs, selected);
+            var stocks = industryViewState.applyFilter
+              ? allStocks.filter(function (stock) {
+                  return (trendMatches('long', stock.trend,
+                      rs.hasTrendColumn) ||
+                    trendMatches('short', stock.trend,
+                      rs.hasTrendColumn)) &&
+                    adrMatches(stock, rs.hasAdrColumn);
+                })
+              : allStocks;
             var wrap = el('div', 'industry-view-result');
 
             var card = el('div', 'industry-card');
@@ -5106,11 +5222,19 @@
             if (stocks.length === 0) {
               var empty = el('div', 'stock-empty');
               empty.style.marginTop = '14px';
-              empty.appendChild(el('strong', null,
-                '이 산업으로 배정된 종목이 없습니다'));
-              empty.appendChild(document.createTextNode(
-                'RS 랭킹 파일의 Industry 값과 산업 이름 표기가 ' +
-                '다를 수 있습니다.'));
+              if (allStocks.length === 0) {
+                empty.appendChild(el('strong', null,
+                  '이 산업으로 배정된 종목이 없습니다'));
+                empty.appendChild(document.createTextNode(
+                  'RS 랭킹 파일의 Industry 값과 산업 이름 표기가 ' +
+                  '다를 수 있습니다.'));
+              } else {
+                empty.appendChild(el('strong', null,
+                  '필터를 통과한 종목이 없습니다'));
+                empty.appendChild(document.createTextNode(
+                  '종목 필터 적용을 끄거나 Trend 선택·ADR 필터를 ' +
+                  '조정해 주세요.'));
+              }
               wrap.appendChild(empty);
             } else {
               var pageSize = industryViewState.pageSize;
@@ -5198,7 +5322,12 @@
                 sizeWrap.appendChild(sizeSelect);
                 pager.className += ' industry-pager-top';
                 pager.appendChild(el('strong', 'industry-stock-count',
-                  stocks.length.toLocaleString('ko-KR') + '종목'));
+                  stocks.length.toLocaleString('ko-KR') + '종목' +
+                  (industryViewState.applyFilter &&
+                      stocks.length !== allStocks.length
+                    ? ' (전체 ' +
+                      allStocks.length.toLocaleString('ko-KR') + '종목)'
+                    : '')));
                 pager.appendChild(sizeWrap);
                 return pager;
               }
@@ -5256,17 +5385,42 @@
           }
           industryViewDropdownEl.innerHTML = '';
           candidates.forEach(function (industry, idx) {
-            var opt = el('div', 'search-option' +
+            var opt = el('div', 'search-option industry-option' +
               (idx === industryViewState.highlight ? ' highlighted' : ''));
             opt.id = 'industryViewOption-' + idx;
             opt.setAttribute('role', 'option');
             opt.setAttribute('aria-selected',
               idx === industryViewState.highlight ? 'true' : 'false');
+            var top = el('div', 'industry-option-top');
             var nameEl = el('span', 'industry-option-name', industry.name);
             nameEl.title = industry.name;
-            opt.appendChild(nameEl);
-            opt.appendChild(el('span', 'industry-option-count',
+            top.appendChild(nameEl);
+            top.appendChild(el('span', 'industry-option-count',
               industry.count.toLocaleString('ko-KR') + '종목'));
+            opt.appendChild(top);
+            if (industry.perfItem) {
+              var meta = el('div', 'industry-option-meta');
+              var rank = el('span');
+              rank.appendChild(document.createTextNode(
+                'Perf Half 순위 · 롱 '));
+              rank.appendChild(el('strong', 'long',
+                industry.longRank + '위'));
+              rank.appendChild(document.createTextNode(
+                ' / 전체 ' + industry.total.toLocaleString('ko-KR') +
+                '개 · 숏 '));
+              rank.appendChild(el('strong', 'short',
+                industry.shortRank + '위'));
+              meta.appendChild(rank);
+              visiblePerfColumns(industry.perfItem).forEach(function (p) {
+                var perf = el('span');
+                perf.appendChild(el('span', 'perf-label', p.label + ' '));
+                perf.appendChild(el('span',
+                  perfClass(industry.perfItem[p.key]),
+                  formatPerf(industry.perfItem[p.key])));
+                meta.appendChild(perf);
+              });
+              opt.appendChild(meta);
+            }
             opt.addEventListener('mousedown', function (e) {
               e.preventDefault();
               selectIndustry(industry);
@@ -5338,6 +5492,269 @@
           updateIndustryViewDropdown();
         }
 
+
+        // ---------- 산업 순위 전체 보기 ----------
+        // 산업 검색·종목 리스트와 같은 섹션 아래쪽에 둡니다.
+        // 산업 랭킹 파일의 전체 산업을 Perf Half 내림차순(롱 기준
+        // 1위가 가장 높은 산업)으로 보여 주고, 접기 버튼으로
+        // 목록을 숨길 수 있습니다. 행을 누르면 섹션 위쪽으로
+        // 이동해 그 산업 종목을 보여 줍니다.
+        var industryRankingState = {
+          page: 1, pageSize: 20, slotSig: null, open: false,
+          reverse: false
+        };
+
+        function renderIndustryRanking() {
+          if (!industryRankingEl) return;
+          // 산업 랭킹 파일이 바뀌면 1페이지부터 다시 봅니다.
+          var sig = slotSignature(state.slots[1]);
+          if (industryRankingState.slotSig != null &&
+              industryRankingState.slotSig !== sig) {
+            industryRankingState.page = 1;
+          }
+          industryRankingState.slotSig = sig;
+
+          industryRankingEl.innerHTML = '';
+          var data = state.slots[1];
+          var def = null;
+          CLASSIFICATIONS.forEach(function (d) {
+            if (d.id === 'long-major') def = d;
+          });
+          var result = (data && def) ? def.compute(data, def) : null;
+          var ranked = (result && result.ranked) ? result.ranked : null;
+
+          var head = el('div', 'search-head');
+          head.appendChild(el('h3', 'industry-ranking-title', '산업 순위'));
+          var controls = el('div', 'industry-ranking-controls');
+          // 정렬은 '높은 순 / 낮은 순' 두 칸 선택 버튼입니다.
+          // 지금 보고 있는 쪽이 파랗게 채워져 상태가 바로 읽힙니다.
+          var sortGroup = el('div', 'industry-sort-group');
+          sortGroup.setAttribute('role', 'group');
+          sortGroup.setAttribute('aria-label', '산업 순위 정렬 방향');
+          [['높은 순 ↓', false], ['낮은 순 ↑', true]].forEach(
+            function (opt) {
+              var sortBtn = el('button',
+                'industry-sort-btn' +
+                (industryRankingState.reverse === opt[1]
+                  ? ' active' : ''), opt[0]);
+              sortBtn.type = 'button';
+              sortBtn.setAttribute('aria-pressed',
+                industryRankingState.reverse === opt[1]
+                  ? 'true' : 'false');
+              sortBtn.title = opt[1]
+                ? 'Perf Half가 가장 낮은 산업부터 봅니다'
+                : 'Perf Half가 가장 높은 산업부터 봅니다';
+              sortBtn.addEventListener('click', function () {
+                if (industryRankingState.reverse === opt[1]) return;
+                industryRankingState.reverse = opt[1];
+                industryRankingState.page = 1;
+                renderIndustryRanking();
+                var restored = industryRankingEl.querySelector(
+                  '.industry-sort-btn.active');
+                if (restored) restored.focus();
+              });
+              sortGroup.appendChild(sortBtn);
+            });
+          controls.appendChild(sortGroup);
+          var toggleBtn = el('button', 'industry-ranking-toggle');
+          toggleBtn.type = 'button';
+          toggleBtn.appendChild(el('span', null,
+            industryRankingState.open ? '순위 목록 접기' : '순위 목록 펼치기'));
+          var chevron = el('span', 'industry-ranking-chevron', '▾');
+          chevron.setAttribute('aria-hidden', 'true');
+          toggleBtn.appendChild(chevron);
+          toggleBtn.setAttribute('aria-expanded',
+            industryRankingState.open ? 'true' : 'false');
+          toggleBtn.addEventListener('click', function () {
+            industryRankingState.open = !industryRankingState.open;
+            renderIndustryRanking();
+            var restored = industryRankingEl.querySelector(
+              '.industry-ranking-toggle');
+            if (restored) restored.focus();
+          });
+          controls.appendChild(toggleBtn);
+          head.appendChild(controls);
+          industryRankingEl.appendChild(head);
+          if (industryRankingState.open) {
+            industryRankingEl.appendChild(el('p', 'search-desc',
+              '산업 랭킹 파일의 전체 산업을 Perf Half 순위 ' +
+              (industryRankingState.reverse
+                ? '역순(가장 낮은 산업부터)으로 '
+                : '순으로 ') +
+              '보여드립니다. 산업을 누르면 위에서 그 산업 종목 ' +
+              '리스트를 볼 수 있습니다.'));
+          }
+
+          if (!industryRankingState.open) return;
+
+          if (!ranked) {
+            var note = el('div', 'search-note');
+            if (state.loading[1]) {
+              note.textContent = '산업 랭킹 파일을 읽는 중입니다…';
+            } else if (!data) {
+              note.textContent = '산업 랭킹 파일을 먼저 올려주세요. ' +
+                '두 번째 칸에 올리거나, 로그인하면 공용 슬롯에 ' +
+                '저장된 파일로 볼 수 있습니다.';
+            } else if (result && result.error) {
+              note.textContent = result.error;
+            } else {
+              note.textContent = '산업 순위를 계산할 수 없습니다.';
+            }
+            industryRankingEl.appendChild(note);
+            return;
+          }
+
+          // 종목 수는 RS 파일에서 그 산업으로 배정된 종목 전부입니다.
+          // RS 파일이 없으면 셀 수 없어 —로 표시합니다.
+          var rs = computeRSStocks(state.slots[0]);
+          var rsAvailable = !!(state.slots[0] && rs && !rs.error);
+          var countByKey = {};
+          if (rsAvailable) {
+            industryViewList(rs).forEach(function (industry) {
+              countByKey[industry.key] = industry.count;
+            });
+          }
+
+          var displayRanked = industryRankingState.reverse
+            ? ranked.slice().reverse() : ranked;
+          var pageSize = industryRankingState.pageSize;
+          var pageCount = Math.max(1,
+            Math.ceil(displayRanked.length / pageSize));
+          if (industryRankingState.page > pageCount) {
+            industryRankingState.page = pageCount;
+          }
+          if (industryRankingState.page < 1) {
+            industryRankingState.page = 1;
+          }
+          var page = industryRankingState.page;
+          var pageStart = (page - 1) * pageSize;
+          var pageItems = displayRanked.slice(pageStart, pageStart + pageSize);
+
+          // 위쪽(bottom=false): 산업 총 개수 왼쪽, 페이지당 개수
+          // 선택 오른쪽 위. 아래쪽(bottom=true): 페이지 넘기기
+          // 버튼만 하단 중앙. 산업 리스트 보기와 같은 방식입니다.
+          function buildRankingPager(bottom) {
+            var pager = el('div',
+              'industry-pager industry-ranking-pager');
+            var nav = el('div', 'industry-pager-nav');
+            var prevBtn = el('button', 'industry-page-btn', '‹');
+            prevBtn.type = 'button';
+            prevBtn.title = '이전 페이지';
+            prevBtn.setAttribute('aria-label', '이전 페이지');
+            prevBtn.disabled = page <= 1;
+            prevBtn.addEventListener('click', function () {
+              if (industryRankingState.page > 1) {
+                industryRankingState.page--;
+                renderIndustryRanking();
+                if (bottom) {
+                  industryRankingEl.scrollIntoView(
+                    { behavior: 'smooth', block: 'start' });
+                }
+              }
+            });
+            var info = el('span', 'industry-page-info',
+              page.toLocaleString('ko-KR') + ' / ' +
+              pageCount.toLocaleString('ko-KR') + ' 페이지');
+            var nextBtn = el('button', 'industry-page-btn', '›');
+            nextBtn.type = 'button';
+            nextBtn.title = '다음 페이지';
+            nextBtn.setAttribute('aria-label', '다음 페이지');
+            nextBtn.disabled = page >= pageCount;
+            nextBtn.addEventListener('click', function () {
+              if (industryRankingState.page < pageCount) {
+                industryRankingState.page++;
+                renderIndustryRanking();
+                if (bottom) {
+                  industryRankingEl.scrollIntoView(
+                    { behavior: 'smooth', block: 'start' });
+                }
+              }
+            });
+            nav.appendChild(prevBtn);
+            nav.appendChild(info);
+            nav.appendChild(nextBtn);
+            if (bottom) {
+              pager.className += ' industry-ranking-pager-bottom';
+              pager.appendChild(nav);
+              return pager;
+            }
+            var sizeWrap = el('label', 'industry-page-size');
+            sizeWrap.appendChild(document.createTextNode('페이지당'));
+            var sizeSelect = el('select');
+            sizeSelect.setAttribute('aria-label', '페이지당 산업 수');
+            [10, 20, 30, 40, 50].forEach(function (n) {
+              var opt = el('option', null, n + '개');
+              opt.value = String(n);
+              if (n === pageSize) opt.selected = true;
+              sizeSelect.appendChild(opt);
+            });
+            sizeSelect.addEventListener('change', function () {
+              industryRankingState.pageSize =
+                parseInt(sizeSelect.value, 10) || 20;
+              industryRankingState.page = 1;
+              renderIndustryRanking();
+            });
+            sizeWrap.appendChild(sizeSelect);
+            pager.className += ' industry-pager-top';
+            pager.appendChild(el('strong', 'industry-stock-count',
+              ranked.length.toLocaleString('ko-KR') + '개 산업'));
+            pager.appendChild(sizeWrap);
+            return pager;
+          }
+
+          industryRankingEl.appendChild(buildRankingPager(false));
+
+          var list = el('div', 'accordion');
+          list.setAttribute('aria-label', '산업 순위 목록');
+          var selectedKey = industryViewState.selected
+            ? industryViewState.selected.key : null;
+          pageItems.forEach(function (item) {
+            var itemWrap = el('div', 'acc-item');
+            var row = el('button', 'acc-head industry-ranking-row' +
+              (selectedKey &&
+                normalizeIndustryName(item.name) === selectedKey
+                ? ' selected' : ''));
+            row.type = 'button';
+            row.title = item.name + ' 종목 리스트 보기';
+            row.appendChild(el('span', 'rank-badge',
+              item.rank.toLocaleString('ko-KR') + '위'));
+            var nameEl = el('span', 'acc-name', item.name);
+            nameEl.title = item.name;
+            row.appendChild(nameEl);
+            row.appendChild(el('span', 'acc-spacer'));
+            var count = countByKey[normalizeIndustryName(item.name)];
+            row.appendChild(el('span', 'stock-count',
+              rsAvailable
+                ? (count || 0).toLocaleString('ko-KR') + '종목'
+                : '—종목'));
+            var perfGroup = el('span',
+              'perf-group' + (item.hasYear ? ' has-year' : ''));
+            visiblePerfColumns(item).forEach(function (p) {
+              var perf = el('span',
+                'perf' + (p.key === 'half' ? ' half' : ''));
+              perf.appendChild(el('span', 'plabel', p.label));
+              perf.appendChild(el('span',
+                perfClass(item[p.key]), formatPerf(item[p.key])));
+              perfGroup.appendChild(perf);
+            });
+            row.appendChild(perfGroup);
+            row.addEventListener('click', function () {
+              // 선택 표시는 다시 그리지 않고 클래스만 바꿉니다.
+              // 섹션을 다시 그리면 아래로 이동하는 스크롤이 끊깁니다.
+              var rows = list.querySelectorAll('.industry-ranking-row');
+              for (var r = 0; r < rows.length; r++) {
+                rows[r].classList.remove('selected');
+              }
+              row.classList.add('selected');
+              openIndustryView(item.name);
+            });
+            itemWrap.appendChild(row);
+            list.appendChild(itemWrap);
+          });
+          industryRankingEl.appendChild(list);
+          industryRankingEl.appendChild(buildRankingPager(true));
+        }
+
         function renderIndustryView() {
           if (!industryViewEl) return;
           // RS 파일이 바뀌거나 사라지면 선택을 초기화합니다.
@@ -5358,15 +5775,36 @@
           industryViewEl.innerHTML = '';
 
           var head = el('div', 'search-head');
-          head.appendChild(el('h2', null, '산업 리스트 보기'));
+          head.appendChild(el('h2', null, '산업 순위 · 리스트 보기'));
           if (available) {
             head.appendChild(el('span', 'count-badge blue',
               industryViewList(rs).length.toLocaleString('ko-KR') +
               '개 산업'));
           }
+          var filterLabel = el('label',
+            'exclude-empty industry-filter-toggle' +
+            (available ? '' : ' disabled'));
+          filterLabel.title = available
+            ? '체크하면 아래 Trend 선택(롱·숏 중 하나라도 해당)과 ' +
+              'ADR 필터를 통과한 종목만 산업 종목 리스트에 보여줍니다.'
+            : 'RS 랭킹 파일을 올리면 사용할 수 있습니다.';
+          var filterCheckbox = document.createElement('input');
+          filterCheckbox.type = 'checkbox';
+          filterCheckbox.checked = industryViewState.applyFilter;
+          filterCheckbox.disabled = !available;
+          filterCheckbox.setAttribute('aria-label',
+            '산업 종목 리스트에 종목 필터 적용');
+          filterCheckbox.addEventListener('change', function () {
+            industryViewState.applyFilter = filterCheckbox.checked;
+            industryViewState.page = 1;
+            updateIndustryViewResult();
+          });
+          filterLabel.appendChild(filterCheckbox);
+          filterLabel.appendChild(el('span', null, '종목 필터 적용'));
+          head.appendChild(filterLabel);
           industryViewEl.appendChild(head);
           industryViewEl.appendChild(el('p', 'search-desc',
-            '산업을 선택하거나 검색하면 그 산업 종목 전부를 ' +
+            '산업을 검색하거나 아래 순위에서 고르면 그 산업 종목을 ' +
             'RS_Score(%) 내림차순으로 보여드립니다. ' +
             '입력칸을 누르면 전체 산업 목록이 열립니다.'));
 
@@ -5410,6 +5848,7 @@
             syncIndustryViewClear();
             updateIndustryViewResult();
             updateIndustryViewDropdown();
+            renderIndustryRanking();
             input.focus();
           });
           box.appendChild(clearBtn);
@@ -5710,6 +6149,7 @@
             value.textContent = adrThreshold.toFixed(1) + '% 이상';
             renderResults();
             updateSearchResult();
+            updateIndustryViewResult();
           });
           box.appendChild(slider);
           box.appendChild(value);
@@ -5763,6 +6203,7 @@
                 trendSelection[side][stage] = cb.checked;
                 renderResults();
                 updateSearchResult();
+                updateIndustryViewResult();
               });
               label.appendChild(cb);
               label.appendChild(el('span', null, stage));
@@ -6253,6 +6694,7 @@
           slotsEl.appendChild(buildSlot(1));
           renderStatus();
           renderSearch();
+          renderIndustryRanking();
           renderIndustryView();
           renderResults();
         }
