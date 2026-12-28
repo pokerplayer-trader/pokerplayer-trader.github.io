@@ -1497,6 +1497,9 @@
         .us-session-toast i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
         .us-session-toast small { display: block; font-size: 11px; font-weight: 600; opacity: .62; font-variant-numeric: tabular-nums; }
         @media (max-width: 640px) { .us-session-toast { right: 16px; bottom: 16px; } }
+        .us-notify-btn { position: fixed; right: 20px; bottom: 20px; z-index: 11001; padding: 10px 14px; border-radius: 999px; background: #2a2a32; color: #fff; border: 2px solid #60a5fa; box-shadow: 0 10px 28px rgba(0,0,0,.5); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+        .us-notify-btn:disabled { opacity: .65; cursor: default; }
+        @media (max-width: 640px) { .us-notify-btn { right: 16px; bottom: 16px; } }
         .us-cal-legend b { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; }
         .us-date-badges { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; margin-left: auto; max-width: 100%; }
         .us-date-badges .us-badge { font-size: 11px; padding: 3px 9px; }
@@ -5706,6 +5709,31 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     sessionToast.appendChild(sessionToastDot);
     sessionToast.appendChild(sessionToastText);
     document.body.appendChild(sessionToast);
+    // 브라우저 알림: 탭이 열려 있으면 페이지를 안 보고 있어도 울림 (탭 닫으면 불가)
+    const notifyBtn = document.createElement('button');
+    notifyBtn.className = 'us-notify-btn'; notifyBtn.type = 'button';
+    function refreshNotifyBtn() {
+        if (!('Notification' in window)) { notifyBtn.textContent = '브라우저 알림 지원 안 됨'; notifyBtn.disabled = true; notifyBtn.style.display = ''; return; }
+        if (Notification.permission === 'granted') { notifyBtn.style.display = 'none'; return; }
+        notifyBtn.style.display = '';
+        if (Notification.permission === 'denied') { notifyBtn.textContent = '브라우저 알림 차단됨 (주소창에서 허용)'; notifyBtn.disabled = true; }
+        else { notifyBtn.textContent = '🔔 알림 소리 켜기'; notifyBtn.disabled = false; }
+    }
+    notifyBtn.addEventListener('click', async () => {
+        unlockToastAudio(); // 이 클릭으로 딩 소리 재생 권한 확보 (숨긴 탭에서도 재생되게)
+        try { await Notification.requestPermission(); } catch (e) {}
+        refreshNotifyBtn();
+    });
+    document.body.appendChild(notifyBtn);
+    refreshNotifyBtn();
+    function showBrowserNotification(label, body) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        if (!document.hidden && document.hasFocus()) return; // 보고 있으면 토스트만
+        try {
+            const n = new Notification(label, { body, tag: 'us-session-alert', renotify: true, silent: true }); // 소리는 딩으로, 알림 창은 보조
+            n.onclick = () => { window.focus(); n.close(); };
+        } catch (e) { /* 무시 */ }
+    }
     const SESSION_LABEL = { '나이트': '나이트 시작', '프리': '프리장 시작', '정규': '정규장 시작', '애프터': '애프터장 시작', '휴식/휴장': '휴장' };
     const SESSION_COLOR = { '나이트': '#6366f1', '프리': '#f59e0b', '정규': '#22c55e', '애프터': '#0ea5e9', '휴식/휴장': '#94a3b8' };
     let lastSession = null, sessionToastTimer = null, liveRefreshDay = null;
@@ -5721,13 +5749,24 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
 
     // 알림음: Kim이 올린 ding 소리 원본 길이(2.95초)·울림 유지, 스펙트럼 게이트로 노이즈만 제거.
     // 브라우저 정책상 첫 클릭/키 입력 후에만 재생됨. 그 전엔 조용히 넘어감.
-    let toastAudioCtx = null, toastAudioUnlocked = false;
+    let toastAudioCtx = null, toastAudioUnlocked = false, toastAudioPrimed = false;
     function unlockToastAudio() {
         toastAudioUnlocked = true;
         try {
             if (!toastAudioCtx) toastAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (toastAudioCtx.state === 'suspended') toastAudioCtx.resume();
         } catch (e) { /* 소리 못 열면 무시 */ }
+        // 첫 클릭/키 입력 순간에 딩 오디오를 무음으로 한 번 재생해 두면,
+        // 이후 숨긴 탭에서 사용자 동작 없이 play() 해도 브라우저가 막지 않음
+        if (!toastAudioPrimed && typeof toastPing !== 'undefined') {
+            toastAudioPrimed = true;
+            try {
+                const v = toastPing.volume; toastPing.volume = 0;
+                const pr = toastPing.play();
+                const done = () => { toastPing.pause(); toastPing.currentTime = 0; toastPing.volume = v; };
+                if (pr) pr.then(done).catch(() => { toastPing.volume = v; }); else done();
+            } catch (e) { /* 무시 */ }
+        }
     }
     window.addEventListener('pointerdown', unlockToastAudio);
     window.addEventListener('keydown', unlockToastAudio);
@@ -5735,7 +5774,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     toastPing.preload = 'auto'; toastPing.volume = 0.7;
     function playToastBeep() {
         if (!toastAudioUnlocked) return;
-        try { toastPing.currentTime = 0; const pr = toastPing.play(); if (pr) pr.catch(() => {}); } catch (e) { /* 무시 */ }
+        // 숨긴 탭에서도 딩이 나도록: 오디오 컨텍스트가 잠들었으면 깨우고 재생
+        try { if (toastAudioCtx && toastAudioCtx.state === 'suspended') toastAudioCtx.resume(); } catch (e) {}
+        try { toastPing.volume = 0.7; toastPing.currentTime = 0; const pr = toastPing.play(); if (pr) pr.catch(() => {}); } catch (e) { /* 무시 */ }
     }
     function showSessionToast(label, color, now, t) {
         playToastBeep();
@@ -5746,6 +5787,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const sub = document.createElement('small');
         sub.textContent = '뉴욕 ' + P2(t.h) + ':' + P2(t.mi) + ' · 한국 ' + P2(+kp.hour % 24) + ':' + P2(kp.minute);
         sessionToastText.appendChild(sub);
+        showBrowserNotification(label, sub.textContent);
         sessionToast.classList.add('show');
         clearTimeout(sessionToastTimer);
         sessionToastTimer = setTimeout(() => sessionToast.classList.remove('show'), 5000);
@@ -5892,7 +5934,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }
     }
     render();
-    setInterval(() => { if (!document.hidden) render(); }, 1000);   // 숨겨진 탭에서는 쉼
+    // 숨긴 탭에서도 세션/개장 전 알림이 제때 울리도록 워커 타이머 사용 (브라우저 타이머 늦춤 회피)
+    let clockWorker = null;
+    try {
+        clockWorker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),1000)'], { type: 'text/javascript' })));
+        clockWorker.onmessage = () => render();
+    } catch (e) { clockWorker = null; }
+    if (!clockWorker) setInterval(render, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
     // 달력 Finnhub 키 모달 (window.prompt 대신 예쁜 UI, 점 표시 + 눈 버튼)
