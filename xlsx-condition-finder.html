@@ -849,6 +849,13 @@
       .alpaca-chart-wrap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
       .alpaca-chart-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: .75; padding: 24px; text-align: center; }
 .alpaca-chart-tools{position:absolute;top:6px;right:70px;display:flex;gap:4px;z-index:3}.alpaca-chart-tools button{height:24px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:6px;background:rgba(42,42,50,.88);color:#e5e7eb;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}.alpaca-chart-tools button.on{border-color:#f59e0b;color:#f59e0b}@media(max-width:640px){.alpaca-chart-tools{right:6px;top:38px}}
+      /* 차트 창은 index와 완전히 동일: 전역 button min-height(2.5rem)·body 글꼴/줄높이가 새어 들어오지 않게 고정 */
+      .stock-chart-modal { width: min(1500px, 100%); height: min(820px, 100%); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: normal; }
+      .stock-chart-modal button { min-height: 0; }
+      .stock-chart-head .stock-chart-key, .stock-chart-head .stock-chart-save, .stock-chart-head .stock-chart-close { height: 30px; min-height: 30px; }
+      .stock-chart-head .stock-chart-close { width: 30px; }
+      .stock-chart-keypanel button, .stock-chart-keypanel a, .stock-chart-keypanel input { height: 30px; min-height: 30px; }
+      .alpaca-chart-tools button { height: 24px; min-height: 24px; }
       @media (prefers-color-scheme: light) {
         .stock-chart-modal { background: #ffffff; color: #333333; border-color: #e5e7eb; }
         .stock-chart-head { border-bottom-color: #e5e7eb; }
@@ -7065,20 +7072,19 @@
                 }
                 ctx.stroke();
             });
+            // 가격 색깔 블록(마지막 가격·장외 가격·십자선)은 모아 뒀다가 서로 겹치지 않게 위치를 조정해 그림
+            var priceTags = [];
             // 마지막 가격 점선
             var last = bars[bars.length - 1];
             if (drawEnd === bars.length && last.c >= lo && last.c <= hi) {
                 ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath();
                 ctx.moveTo(0, y(last.c)); ctx.lineTo(plotW, y(last.c)); ctx.stroke(); ctx.setLineDash([]);
-                ctx.fillStyle = last.c >= last.o ? UP : DOWN;
-                ctx.fillRect(plotW + 2, y(last.c) - 9, axisW - 4, 18);
-                ctx.fillStyle = '#fff'; ctx.fillText(fmtP(last.c), plotW + 6, y(last.c) + 4);
+                priceTags.push({ y: y(last.c), bg: last.c >= last.o ? UP : DOWN, fg: '#fff', text: fmtP(last.c) });
             }
             if (extQuote && extQuote.p && drawEnd === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
                 ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([2, 3]); ctx.beginPath();
                 ctx.moveTo(0, y(extQuote.p)); ctx.lineTo(plotW, y(extQuote.p)); ctx.stroke(); ctx.setLineDash([]);
-                ctx.fillStyle = '#f59e0b'; ctx.fillRect(plotW + 2, y(extQuote.p) - 9, axisW - 4, 18);
-                ctx.fillStyle = '#111827'; ctx.fillText(fmtP(extQuote.p), plotW + 6, y(extQuote.p) + 4);
+                priceTags.push({ y: y(extQuote.p), bg: '#f59e0b', fg: '#111827', text: fmtP(extQuote.p) });
             }
             // 십자선
             var hiIdx = hover >= startIdx && hover < drawEnd ? hover : bars.length - 1;
@@ -7090,14 +7096,30 @@
                 ctx.stroke(); ctx.setLineDash([]);
                 if (hoverY != null && hoverY >= topPad && hoverY <= topPad + priceH) {
                     var hp = logScale ? Math.exp(Math.log(hi) - (hoverY - topPad) / priceH * (Math.log(hi) - Math.log(lo))) : hi - (hoverY - topPad) / priceH * (hi - lo);
-                    ctx.fillStyle = dark ? '#4b5563' : '#9ca3af'; ctx.fillRect(plotW + 2, hoverY - 9, axisW - 4, 18);
-                    ctx.fillStyle = '#fff'; ctx.fillText(fmtP(hp), plotW + 6, hoverY + 4);
+                    priceTags.push({ y: hoverY, bg: dark ? '#4b5563' : '#9ca3af', fg: '#fff', text: fmtP(hp) });
                 }
                 ctx.fillStyle = dark ? '#4b5563' : '#9ca3af';
                 var slotIdx = startIdx + Math.floor(crossX / plotW * slots);
                 var dt = slotIdx < bars.length ? bars[Math.max(startIdx, slotIdx)].t : futureDate(slotIdx), dw = ctx.measureText(dt).width + 12;
                 ctx.fillRect(Math.max(0, Math.min(plotW - dw, crossX - dw / 2)), topPad + plotH + 2, dw, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(dt, Math.max(0, Math.min(plotW - dw, crossX - dw / 2)) + 6, topPad + plotH + 15);
+            }
+            // 가격 블록 겹침 방지: 원래 선 위치에서 가장 가깝게, 블록끼리 최소 19px 간격으로 벌림
+            if (priceTags.length) {
+                var tagMinY = topPad + 9, tagMaxY = topPad + priceH - 9, tagGap = 19;
+                priceTags.sort(function (a, b) { return a.y - b.y; });
+                priceTags.forEach(function (t) { t.ty = Math.max(tagMinY, Math.min(tagMaxY, t.y)); });
+                for (var ti = 1; ti < priceTags.length; ti++) priceTags[ti].ty = Math.max(priceTags[ti].ty, priceTags[ti - 1].ty + tagGap);
+                for (var tj = priceTags.length - 1; tj >= 0; tj--) {
+                    var capY = tj === priceTags.length - 1 ? tagMaxY : priceTags[tj + 1].ty - tagGap;
+                    priceTags[tj].ty = Math.min(priceTags[tj].ty, capY);
+                }
+                for (var tk = 1; tk < priceTags.length; tk++) priceTags[tk].ty = Math.max(priceTags[tk].ty, priceTags[tk - 1].ty + tagGap);
+                ctx.font = '11px system-ui, sans-serif';
+                priceTags.forEach(function (t) {
+                    ctx.fillStyle = t.bg; ctx.fillRect(plotW + 2, t.ty - 9, axisW - 4, 18);
+                    ctx.fillStyle = t.fg; ctx.fillText(t.text, plotW + 6, t.ty + 4);
+                });
             }
             // 범례 (호버 봉 기준, 없으면 마지막 봉)
             var hb = bars[hiIdx], prevC = hiIdx > 0 ? bars[hiIdx - 1].c : hb.o;
@@ -7137,8 +7159,8 @@
             if (!g) return;
             if (dragX != null) {
                 var barsPerPx = (g.slots || g.n) / g.plotW;
-                var rb = g.rightBars || Math.max(8, Math.round(view * 0.10));
-                var minEnd = Math.max(view, bars.length - rb);
+                // 오른쪽 여백이 채워진 뒤에도 멈추지 않고, 첫 봉이 보일 때까지 과거로 계속 이동
+                var minEnd = view;
                 var maxEnd = bars.length + Math.max(0, view - 30);
                 endIdx = Math.max(minEnd, Math.min(maxEnd, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
@@ -7155,8 +7177,7 @@
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             view = Math.max(30, Math.min(bars.length, Math.round(view * (e.deltaY > 0 ? 1.15 : 0.87))));
-            var rb2 = Math.max(8, Math.round(view * 0.10));
-            endIdx = Math.max(Math.max(view, bars.length - rb2), Math.min(bars.length + Math.max(0, view - 30), endIdx));
+            endIdx = Math.max(view, Math.min(bars.length + Math.max(0, view - 30), endIdx));
             draw();
         }, { passive: false });
         canvas._redraw = function () { recompute(); draw(); };

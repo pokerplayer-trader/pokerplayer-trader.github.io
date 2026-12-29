@@ -1253,7 +1253,6 @@
         .hm-tile { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px; overflow: hidden; color: #fff; border-radius: 2px; cursor: default; transition: background-color .6s ease; }
         .hm-tile b { font-size: 12px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
         .hm-tile-chg { font-size: 11px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .hm-tile-live { outline: 1px solid rgba(255,255,255,.4); outline-offset: -1px; }
         .hm-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: var(--card-bg); }
         .hm-error b { font-size: 15px; }
         .hm-error span { font-size: 12.5px; line-height: 1.6; opacity: .7; max-width: 520px; }
@@ -4852,7 +4851,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     const showSym = tw > 30 && th > 16, showChg = tw > 40 && th > 32;
                     const symFs = Math.max(11, Math.min(24, Math.floor(Math.min(tw * 0.18, th * 0.45))));
                     const chgFs = Math.max(10, Math.min(20, Math.floor(symFs * 0.9)));
-                    html += '<div class="hm-tile' + (it.live && isRegularSession() ? ' hm-tile-live' : '') + '" data-sym="' + esc(it.symbol) + '" data-ex="' + esc(it.exchange || '') + '" data-chg="' + it.change.toFixed(2) + '"'
+                    html += '<div class="hm-tile" data-sym="' + esc(it.symbol) + '" data-ex="' + esc(it.exchange || '') + '" data-chg="' + it.change.toFixed(2) + '"'
                         + ' style="left:' + t.x0 + 'px;top:' + t.y0 + 'px;width:' + Math.max(tw, 0) + 'px;height:' + Math.max(th, 0) + 'px;background:' + colorFor(it.change) + '"'
                         + '">'
                         + (showSym ? '<b style="font-size:' + symFs + 'px">' + esc(it.symbol) + '</b>' : '')
@@ -5269,6 +5268,18 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
+        // 5분봉 역산은 무료 SIP라 최근 15분이 늦게 들어온다. 반면 시장 강도
+        // 신고가/신저가 수는 IEX 실시간이라, 현재 5분 구간 값을 차트 꼬리에
+        // 따로 얹어 매분 따라오게 한다. 과거 구간은 기존 역산 그대로다.
+        if (breadthAlpaca && heatmapSession() === 'regular' && nhnlLists && nhnlLists.date) {
+            const lp = nyClock();
+            if (lp && lp.min >= 570 && lp.min < 960) {
+                if (!nhnlLive || nhnlLive.date !== nhnlLists.date) nhnlLive = { date: nhnlLists.date, pts: new Map() };
+                const m = Math.floor(lp.min / 5) * 5;
+                nhnlLive.pts.set(m, { m, nh: nhnlLists.nhCount, nl: nhnlLists.nlCount });
+            }
+        }
+        if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
         // 신고가/신저가 창을 열어 둔 채로도 차트가 따라오게 한다.
         // 종목별 5분봉 역산은 무거우므로 4분에 한 번만 다시 받는다.
         if (nhnlPop && nhnlPop.classList.contains('show') && Date.now() - nhnlAutoAt >= 240000) {
@@ -5297,6 +5308,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let nhnlLists = null;          // {nh:[{sym,thr}], nl:[...], nhCount, nlCount, date}
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
+    let nhnlLive = null;             // {date, pts:Map(뉴욕 분 -> {m,nh,nl})} 정규장 실시간 꼬리
     function getAlpacaKeys() {
         try {
             const k = (localStorage.getItem(KEY_ALPACA) || '').trim();
@@ -5560,7 +5572,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const sess = p ? nhnlSession(p) : null;
         const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
         const pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl }));
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분 구간은 15분 뒤에 들어와요.' +
+        if (sess && nhnlLive && nhnlLive.date === sess.date) {
+            const lastM = pts.length ? pts[pts.length - 1].m : -Infinity;
+            [...nhnlLive.pts.values()].sort((a, b) => a.m - b.m).forEach(pt => {
+                if (pt.m > lastM) pts.push({ m: pt.m, up: pt.nh, down: pt.nl });
+            });
+        }
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 과거 구간은 무료 데이터라 최근 15분 구간이 15분 뒤에 들어오고, 맨 끝 현재 구간은 시장 강도 실시간 값으로 매분 갱신돼요.' +
             (raw.length && nhnlLists && nhnlLists.date === nhnlData.date && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
                 ? ' 도달 확인 종목은 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개예요.' : '');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
@@ -7711,20 +7729,19 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 }
                 ctx.stroke();
             });
+            // 가격 색깔 블록(마지막 가격·장외 가격·십자선)은 모아 뒀다가 서로 겹치지 않게 위치를 조정해 그림
+            var priceTags = [];
             // 마지막 가격 점선
             var last = bars[bars.length - 1];
             if (drawEnd === bars.length && last.c >= lo && last.c <= hi) {
                 ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath();
                 ctx.moveTo(0, y(last.c)); ctx.lineTo(plotW, y(last.c)); ctx.stroke(); ctx.setLineDash([]);
-                ctx.fillStyle = last.c >= last.o ? UP : DOWN;
-                ctx.fillRect(plotW + 2, y(last.c) - 9, axisW - 4, 18);
-                ctx.fillStyle = '#fff'; ctx.fillText(fmtP(last.c), plotW + 6, y(last.c) + 4);
+                priceTags.push({ y: y(last.c), bg: last.c >= last.o ? UP : DOWN, fg: '#fff', text: fmtP(last.c) });
             }
             if (extQuote && extQuote.p && drawEnd === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
                 ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([2, 3]); ctx.beginPath();
                 ctx.moveTo(0, y(extQuote.p)); ctx.lineTo(plotW, y(extQuote.p)); ctx.stroke(); ctx.setLineDash([]);
-                ctx.fillStyle = '#f59e0b'; ctx.fillRect(plotW + 2, y(extQuote.p) - 9, axisW - 4, 18);
-                ctx.fillStyle = '#111827'; ctx.fillText(fmtP(extQuote.p), plotW + 6, y(extQuote.p) + 4);
+                priceTags.push({ y: y(extQuote.p), bg: '#f59e0b', fg: '#111827', text: fmtP(extQuote.p) });
             }
             // 십자선
             var hiIdx = hover >= startIdx && hover < drawEnd ? hover : bars.length - 1;
@@ -7736,14 +7753,30 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 ctx.stroke(); ctx.setLineDash([]);
                 if (hoverY != null && hoverY >= topPad && hoverY <= topPad + priceH) {
                     var hp = logScale ? Math.exp(Math.log(hi) - (hoverY - topPad) / priceH * (Math.log(hi) - Math.log(lo))) : hi - (hoverY - topPad) / priceH * (hi - lo);
-                    ctx.fillStyle = dark ? '#4b5563' : '#9ca3af'; ctx.fillRect(plotW + 2, hoverY - 9, axisW - 4, 18);
-                    ctx.fillStyle = '#fff'; ctx.fillText(fmtP(hp), plotW + 6, hoverY + 4);
+                    priceTags.push({ y: hoverY, bg: dark ? '#4b5563' : '#9ca3af', fg: '#fff', text: fmtP(hp) });
                 }
                 ctx.fillStyle = dark ? '#4b5563' : '#9ca3af';
                 var slotIdx = startIdx + Math.floor(crossX / plotW * slots);
                 var dt = slotIdx < bars.length ? bars[Math.max(startIdx, slotIdx)].t : futureDate(slotIdx), dw = ctx.measureText(dt).width + 12;
                 ctx.fillRect(Math.max(0, Math.min(plotW - dw, crossX - dw / 2)), topPad + plotH + 2, dw, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(dt, Math.max(0, Math.min(plotW - dw, crossX - dw / 2)) + 6, topPad + plotH + 15);
+            }
+            // 가격 블록 겹침 방지: 원래 선 위치에서 가장 가깝게, 블록끼리 최소 19px 간격으로 벌림
+            if (priceTags.length) {
+                var tagMinY = topPad + 9, tagMaxY = topPad + priceH - 9, tagGap = 19;
+                priceTags.sort(function (a, b) { return a.y - b.y; });
+                priceTags.forEach(function (t) { t.ty = Math.max(tagMinY, Math.min(tagMaxY, t.y)); });
+                for (var ti = 1; ti < priceTags.length; ti++) priceTags[ti].ty = Math.max(priceTags[ti].ty, priceTags[ti - 1].ty + tagGap);
+                for (var tj = priceTags.length - 1; tj >= 0; tj--) {
+                    var capY = tj === priceTags.length - 1 ? tagMaxY : priceTags[tj + 1].ty - tagGap;
+                    priceTags[tj].ty = Math.min(priceTags[tj].ty, capY);
+                }
+                for (var tk = 1; tk < priceTags.length; tk++) priceTags[tk].ty = Math.max(priceTags[tk].ty, priceTags[tk - 1].ty + tagGap);
+                ctx.font = '11px system-ui, sans-serif';
+                priceTags.forEach(function (t) {
+                    ctx.fillStyle = t.bg; ctx.fillRect(plotW + 2, t.ty - 9, axisW - 4, 18);
+                    ctx.fillStyle = t.fg; ctx.fillText(t.text, plotW + 6, t.ty + 4);
+                });
             }
             // 범례 (호버 봉 기준, 없으면 마지막 봉)
             var hb = bars[hiIdx], prevC = hiIdx > 0 ? bars[hiIdx - 1].c : hb.o;
@@ -7783,8 +7816,8 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             if (!g) return;
             if (dragX != null) {
                 var barsPerPx = (g.slots || g.n) / g.plotW;
-                var rb = g.rightBars || Math.max(8, Math.round(view * 0.10));
-                var minEnd = Math.max(view, bars.length - rb);
+                // 오른쪽 여백이 채워진 뒤에도 멈추지 않고, 첫 봉이 보일 때까지 과거로 계속 이동
+                var minEnd = view;
                 var maxEnd = bars.length + Math.max(0, view - 30);
                 endIdx = Math.max(minEnd, Math.min(maxEnd, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
@@ -7801,8 +7834,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             view = Math.max(30, Math.min(bars.length, Math.round(view * (e.deltaY > 0 ? 1.15 : 0.87))));
-            var rb2 = Math.max(8, Math.round(view * 0.10));
-            endIdx = Math.max(Math.max(view, bars.length - rb2), Math.min(bars.length + Math.max(0, view - 30), endIdx));
+            endIdx = Math.max(view, Math.min(bars.length + Math.max(0, view - 30), endIdx));
             draw();
         }, { passive: false });
         canvas._redraw = function () { recompute(); draw(); };
