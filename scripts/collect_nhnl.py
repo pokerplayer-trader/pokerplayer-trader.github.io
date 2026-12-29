@@ -27,10 +27,11 @@ ALPACA_API = "https://api.alpaca.markets"  # Paper 키는 https://paper-api.alpa
 COLUMNS = [
     "change", "high", "low", "price_52_week_high", "price_52_week_low",
     "close", "volume", "premarket_close", "premarket_volume",
-    "type", "typespecs",
+    "type", "typespecs", "time",
 ]
 # d 인덱스: 0 change, 1 high, 2 low, 3 52주고가, 4 52주저가, 5 close,
-#           6 volume, 7 premarket_close, 8 premarket_volume, 9 type, 10 typespecs
+#           6 volume, 7 premarket_close, 8 premarket_volume, 9 type, 10 typespecs,
+#           11 time(마지막 일봉 시작 시각, epoch초)
 EXCLUDE_SYM = re.compile(r"/(P[A-Z]?|U|W|WS|R|RT)$|\.(U|W|WS|R|RT)$|\.P[A-Z]?$")
 
 
@@ -142,7 +143,7 @@ def overlay_alpaca(rows, headers, session, today_key):
     return applied
 
 
-def count_nhnl(rows, session, phase, alpaca_applied):
+def count_nhnl(rows, session, phase, alpaca_applied, today_key):
     nh = nl = 0
     for r in rows:
         d = r["d"]
@@ -159,7 +160,12 @@ def count_nhnl(rows, session, phase, alpaca_applied):
                 nl += 1
             continue
         # 정규장: 당일 거래 데이터가 없는 종목은 뺀다.
-        scanner_today = (d[6] or 0) > 0
+        # 스캐너 volume/high/low는 오늘 거래가 없으면 마지막 거래일 값이
+        # 그대로 남으므로 volume>0만으로는 부족하다. 마지막 일봉 날짜
+        # (time)가 오늘인 종목만 스캐너 값을 오늘 값으로 쓴다.
+        bar_date = (datetime.fromtimestamp(d[11], ET).date().isoformat()
+                    if d[11] else None)
+        scanner_today = (d[6] or 0) > 0 and bar_date == today_key
         if r["ap_price"] is not None:
             # 09:45 ET 전 스캐너 고가/저가는 전일 값이라 Alpaca 오늘 값만 쓴다.
             use_scanner = phase == "late" and scanner_today
@@ -214,7 +220,7 @@ def main():
 
     rows = fetch_universe()
     applied = overlay_alpaca(rows, headers, session, today_key) if headers else 0
-    nh, nl = count_nhnl(rows, session, phase, applied > 0)
+    nh, nl = count_nhnl(rows, session, phase, applied > 0, today_key)
     bucket = minute - (minute % 5)
     point = {
         "t": f"{bucket // 60:02d}:{bucket % 60:02d}",
