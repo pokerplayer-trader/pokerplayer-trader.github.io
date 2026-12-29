@@ -1181,6 +1181,15 @@
         .hm-breadth-bar .b-flat { background: #6b7280; }
         .hm-breadth-bar .b-down { background: #f23645; }
         .hm-breadth-time { text-align: right; font-size: 10px; line-height: 14px; min-height: 14px; opacity: .5; padding: 0 10px 6px; }
+        /* 시장 강도 동향: 칸에 마우스 대면 위에 뜨는 창 */
+        .hm-breadth-card { cursor: default; }
+        .hm-nhnl-pop { position: fixed; z-index: 60; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
+        .hm-nhnl-pop.show { display: block; }
+        .hm-nhnl-head { display: flex; align-items: baseline; gap: 12px; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
+        .hm-nhnl-head .nh { color: #00a182; } .hm-nhnl-head .nl { color: #f23645; }
+        .hm-nhnl-head .sub { margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .55; }
+        .hm-nhnl-pop canvas { display: block; width: 100%; height: 180px; }
+        .hm-nhnl-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; }
         @media (max-width: 640px) { .hm-breadth { grid-template-columns: repeat(2, 1fr); } }
         .hm-body { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
         .hm-body::before { content: '히트맵 불러오는 중…'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; opacity: .5; }
@@ -2105,20 +2114,30 @@
             <label for="hmColorScheme">색상</label>
             <select id="hmColorScheme"><option value="icon">아이콘 톤 (틸·빨강)</option><option value="classic">클래식 (초록·빨강)</option></select>
         </div>
+        <div class="hm-settings-row">
+            <label for="hmAlpacaKey">Alpaca 키</label>
+            <span class="fh-key-wrap"><input type="password" id="hmAlpacaKey" placeholder="API Key ID" autocomplete="off"></span>
+            <label for="hmAlpacaSecret">시크릿</label>
+            <span class="fh-key-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"></span>
+            <button type="button" class="primary" id="hmAlpacaSave">저장</button>
+            <button type="button" id="hmAlpacaClear">지우기</button>
+            <span class="hm-note" id="hmAlpacaStatus"></span>
+        </div>
+        <div class="hm-note">Alpaca 키·시크릿은 신고가/신저가 5분 동향 차트에만 써요 (종목별 5분봉 역산). 이 브라우저에만 저장돼요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요.</div>
         <div class="hm-note">키가 없으면 TradingView 스캐너만으로 표시해요 (무료 데이터라 약 15분 지연). 키가 있으면 정규장 중에만 시총 상위 50개를 Finnhub 웹소켓 틱으로 실시간 갱신하고, 나머지와 정규장 밖에서는 스캐너 종가로 표시해요. 키는 로그인한 계정에만 저장돼요. 각자 finnhub.io에서 무료로 발급받은 자기 키를 입력하면, 그 계정으로 로그인했을 때만 기억되고 다른 계정에는 공유되지 않아요. 휴장 정보도 같은 키를 써요. 무료 키 발급: finnhub.io → 무료 가입 → 대시보드에서 API Key 복사.</div>
     </div>
     <div class="hm-body" id="hmBody"></div>
     <div class="hm-breadth-wrap"><div class="hm-breadth" id="hmBreadth" aria-label="시장 강도">
-        <div class="hm-breadth-card"><div class="hm-breadth-title">상승 / 하락</div>
+        <div class="hm-breadth-card" id="mbAdvCard"><div class="hm-breadth-title">상승 / 하락</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbAdvUp">–</span><span class="hm-breadth-down" id="mbAdvDown">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbAdvBarUp"></i><i class="b-flat" id="mbAdvBarFlat"></i><i class="b-down" id="mbAdvBarDown"></i></div></div>
-        <div class="hm-breadth-card"><div class="hm-breadth-title">신고가 / 신저가</div>
+        <div class="hm-breadth-card" id="mbNhCard"><div class="hm-breadth-title">신고가 / 신저가</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbNhUp">–</span><span class="hm-breadth-down" id="mbNhDown">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbNhBarUp"></i><i class="b-down" id="mbNhBarDown"></i></div></div>
-        <div class="hm-breadth-card"><div class="hm-breadth-title">50일선 위 / 아래</div>
+        <div class="hm-breadth-card" id="mbS50Card"><div class="hm-breadth-title">50일선 위 / 아래</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS50Up">–</span><span class="hm-breadth-down" id="mbS50Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS50BarUp"></i><i class="b-down" id="mbS50BarDown"></i></div></div>
-        <div class="hm-breadth-card"><div class="hm-breadth-title">200일선 위 / 아래</div>
+        <div class="hm-breadth-card" id="mbS200Card"><div class="hm-breadth-title">200일선 위 / 아래</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS200Up">–</span><span class="hm-breadth-down" id="mbS200Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS200BarUp"></i><i class="b-down" id="mbS200BarDown"></i></div></div>
     </div><div class="hm-breadth-time" id="mbTime"></div></div>
@@ -4998,16 +5017,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const j = await scan('america', {
                 symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
                 markets: ['america'],
-                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype'],
+                columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'price_52_week_high[1]', 'price_52_week_low[1]'],
                 sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 6000],
             });
             let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0;
             const rows = j.data || [];
+            const nhList = [], nlList = [];
             for (const r of rows) {
                 const d = r.d;
                 if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
-                if (d[1] != null && d[1] === d[3]) nh++;
-                if (d[2] != null && d[2] === d[4]) nl++;
+                // 문턱값 = 어제까지의 52주 고가/저가. 오늘 5분봉이 이 값을 처음
+                // 넘은(밑돈) 시각이 그 종목이 신고가/신저가가 된 시각이다.
+                if (d[1] != null && d[1] === d[3]) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: d[13] != null ? d[13] : d[3] }); }
+                if (d[2] != null && d[2] === d[4]) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: d[14] != null ? d[14] : d[4] }); }
                 if (d[5] != null && d[6] != null) { if (d[5] > d[6]) a50++; else if (d[5] < d[6]) b50++; }
                 if (d[5] != null && d[7] != null) { if (d[5] > d[7]) a200++; else if (d[5] < d[7]) b200++; }
             }
@@ -5019,6 +5041,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             } else {
                 setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
                 setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
+                nhnlLists = { nh: nhList, nl: nlList, nhCount: nh, nlCount: nl };
             }
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
@@ -5037,6 +5060,248 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const wait = Math.max(10000, breadthLastAt + 60000 - Date.now());
         breadthTimer = setTimeout(() => { breadthTimer = null; refreshBreadth(); }, wait);
     }
+    // ---- 신고가/신저가 5분 동향 (역산 방식) ----
+    // 켜 두고 쌓는 방식이 아니다. 지금 신고가/신저가인 종목 목록과 어제까지의
+    // 52주 고가/저가(문턱값)를 스캐너에서 받고, 종목별 오늘 5분봉(Alpaca SIP,
+    // 무료 Basic은 15분 지연까지)을 받아 문턱값을 처음 넘은 5분 구간을 찾아
+    // 시간대별 누적 개수를 역산한다. 그래서 페이지를 방금 켜도 개장부터 그려진다.
+    // 무료 대안은 없다: Yahoo 5분봉은 브라우저 CORS 차단, Stooq도 CORS 없음,
+    // Finnhub 캔들은 유료, 스캐너는 직전 5분봉 1개까지만 준다.
+    const KEY_ALPACA = 'atrPositionSizing_alpacaKey';
+    const KEY_ALPACA_SECRET = 'atrPositionSizing_alpacaSecret';
+    let nhnlLists = null;          // {nh:[{sym,thr}], nl:[...], nhCount, nlCount}
+    let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
+    let nhnlBusy = false, nhnlMsg = '';
+    function getAlpacaKeys() {
+        try {
+            const k = (localStorage.getItem(KEY_ALPACA) || '').trim();
+            const sec = (localStorage.getItem(KEY_ALPACA_SECRET) || '').trim();
+            return (k && sec) ? { k, sec } : null;
+        } catch (e) { return null; }
+    }
+    // 뉴욕 날짜의 특정 시각(분)을 UTC Date로. 서머타임은 Intl로 계산한다.
+    function nyTimeToUtc(dateStr, minutes) {
+        const [y, mo, d] = dateStr.split('-').map(Number);
+        const guess = Date.UTC(y, mo - 1, d, 12, 0);
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(guess));
+        const g = t => Number(parts.find(x => x.type === t).value);
+        const nyAsUtc = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'));
+        const offset = nyAsUtc - guess;   // 뉴욕 = UTC + offset (예: -4시간)
+        return new Date(Date.UTC(y, mo - 1, d, 0, minutes) - offset);
+    }
+    async function fetchNhNlLists() {
+        const j = await scan('america', {
+            symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
+            markets: ['america'],
+            columns: ['high', 'low', 'price_52_week_high', 'price_52_week_low', 'price_52_week_high[1]', 'price_52_week_low[1]'],
+            range: [0, 6000],
+        });
+        const nh = [], nl = [];
+        for (const r of (j.data || [])) {
+            const d = r.d, sym = r.s.split(':').pop();
+            if (d[0] != null && d[0] === d[2]) nh.push({ sym, thr: d[4] != null ? d[4] : d[2] });
+            if (d[1] != null && d[1] === d[3]) nl.push({ sym, thr: d[5] != null ? d[5] : d[3] });
+        }
+        nhnlLists = { nh, nl, nhCount: nh.length, nlCount: nl.length };
+        return nhnlLists;
+    }
+    async function buildNhNl() {
+        if (nhnlBusy) return;
+        const keys = getAlpacaKeys();
+        if (!keys) { nhnlMsg = 'Alpaca 키가 필요해요. ⚙ 설정에서 Alpaca 키·시크릿을 넣으면, 신고가/신저가 종목의 5분봉을 확인해 개장부터 역산해 그려요. (무료로 브라우저에서 받을 수 있는 다른 5분봉 소스가 없어요.)'; drawNhNl(); return; }
+        const p = nyClock(); if (!p) return;
+        const date = p.year + '-' + p.month + '-' + p.day;
+        const sig = date + '|' + (nhnlLists ? nhnlLists.nhCount + '/' + nhnlLists.nlCount : '?');
+        if (nhnlData && nhnlData.sig === sig && Date.now() - nhnlData.at < 300000) return;   // 5분 캐시
+        nhnlBusy = true; nhnlMsg = '종목별 5분봉을 받아 역산하는 중…'; drawNhNl();
+        try {
+            const lists = nhnlLists || await fetchNhNlLists();
+            const start = nyTimeToUtc(date, 570), close = nyTimeToUtc(date, 960);
+            // 무료 Basic SIP는 최근 15분을 못 받으므로 끝을 16분 전까지로 자른다.
+            const end = new Date(Math.min(close.getTime(), Date.now() - 16 * 60000));
+            if (end <= start) { nhnlMsg = '아직 역산할 5분봉이 없어요. 개장 15분 뒤부터 그려져요 (무료 데이터 15분 지연).'; return; }
+            const all = [...lists.nh.map(x => ({ ...x, side: 0 })), ...lists.nl.map(x => ({ ...x, side: 1 }))];
+            const firstAt = new Map();   // sym+side -> 처음 도달한 구간(뉴욕 분)
+            // TradingView 우선주 표기(BAC/PB, TFIN/P)를 Alpaca 표기(BAC.PRB, TFIN.PR)로 바꾼다.
+            // 예전 코드는 BAC-PB로 보내서, 잘못된 종목 하나 때문에 요청 전체가 400으로 실패했다.
+            const toAlpaca = sym => {
+                const m = sym.match(/^(.+)\/P([A-Z]?)$/);
+                return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.');
+            };
+            for (let i = 0; i < all.length; i += 80) {
+                const chunk = all.slice(i, i + 80);
+                let syms = [...new Set(chunk.map(x => toAlpaca(x.sym)))];
+                let token = '';
+                for (;;) {
+                    const url = 'https://data.alpaca.markets/v2/stocks/bars?symbols=' + encodeURIComponent(syms.join(',')) +
+                        '&timeframe=5Min&start=' + encodeURIComponent(start.toISOString()) + '&end=' + encodeURIComponent(end.toISOString()) +
+                        '&limit=10000&feed=sip&adjustment=raw&sort=asc' + (token ? '&page_token=' + encodeURIComponent(token) : '');
+                    const res = await alpacaFetch(url, keys);
+                    if (!res.ok) {
+                        // 에러 본문을 그대로 보여준다. 잘못된 종목 하나가 섞이면 Alpaca가
+                        // 요청 전체를 400으로 거절하므로, 그 종목만 빼고 다시 보낸다.
+                        const body = await res.text().catch(() => '');
+                        let detail = body;
+                        try { const ej = JSON.parse(body); detail = (ej.message || body) + (ej.code ? ' (code ' + ej.code + ')' : ''); } catch (e) {}
+                        const bad = res.status === 400 && /invalid symbol/i.test(detail)
+                            ? syms.find(x => detail.includes(x)) : null;
+                        if (bad && syms.length > 1) { syms = syms.filter(x => x !== bad); token = ''; continue; }
+                        throw new Error('Alpaca ' + res.status + (detail ? ': ' + detail : '') +
+                            (res.status === 401 || res.status === 403 ? ' — 키·시크릿을 확인해 주세요' : ''));
+                    }
+                    const j = await res.json();
+                    const bars = j.bars || {};
+                    for (const x of chunk) {
+                        const id = x.sym + '|' + x.side;
+                        if (firstAt.has(id)) continue;
+                        const arr = bars[toAlpaca(x.sym)] || bars[x.sym] || [];
+                        for (const b of arr) {
+                            const hit = x.side === 0 ? b.h >= x.thr - 1e-6 : b.l <= x.thr + 1e-6;
+                            if (hit) {
+                                const t = new Date(b.t);
+                                const mins = Math.round((t.getTime() - start.getTime()) / 60000) + 570;
+                                firstAt.set(id, Math.max(570, Math.min(955, Math.floor(mins / 5) * 5)));
+                                break;
+                            }
+                        }
+                    }
+                    token = j.next_page_token || '';
+                    if (!token) break;
+                }
+            }
+            const pts = [];
+            let matchedNh = 0, matchedNl = 0;
+            for (let m = 570; m <= 955; m += 5) {
+                let nh = 0, nl = 0;
+                for (const x of lists.nh) { const f = firstAt.get(x.sym + '|0'); if (f != null && f <= m) nh++; }
+                for (const x of lists.nl) { const f = firstAt.get(x.sym + '|1'); if (f != null && f <= m) nl++; }
+                pts.push({ m, nh, nl });
+            }
+            matchedNh = lists.nh.filter(x => firstAt.has(x.sym + '|0')).length;
+            matchedNl = lists.nl.filter(x => firstAt.has(x.sym + '|1')).length;
+            nhnlData = { date, pts, matchedNh, matchedNl, at: Date.now(), sig: date + '|' + lists.nhCount + '/' + lists.nlCount };
+            nhnlMsg = '';
+        } catch (e) {
+            nhnlMsg = '역산 실패: ' + e.message;
+        } finally {
+            nhnlBusy = false;
+            if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
+        }
+    }
+    // ---- 신고가/신저가 5분 동향 창 (호버 전용) ----
+    // 나머지 breadth 차트와 일봉 토글은 렉 때문에 삭제했다. 신고가/신저가
+    // 칸에 마우스를 대면 히스토그램(신고가 플러스·신저가 마이너스 막대와
+    // 순값 선)만 뜬다. 클릭 토글은 없다.
+    let nhnlPop = null, nhnlHideT = null;
+    // Alpaca 요청 제한(429)에 걸리면 전체를 실패시키지 않고 쉬었다가 같은 요청을 다시 보낸다.
+    async function alpacaFetch(url, keys) {
+        let res = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+            res = await fetch(url, { headers: { 'APCA-API-KEY-ID': keys.k, 'APCA-API-SECRET-KEY': keys.sec } });
+            if (res.status !== 429 || attempt === 5) return res;
+            const ra = parseInt(res.headers.get('Retry-After') || '', 10);
+            const wait = Math.min(30000, Math.max(2000, (isNaN(ra) ? (attempt + 1) * 3 : ra) * 1000));
+            await new Promise(r => setTimeout(r, wait));
+        }
+        return res;
+    }
+    function ensureNhNlPop() {
+        if (nhnlPop) return nhnlPop;
+        nhnlPop = document.createElement('div');
+        nhnlPop.className = 'hm-nhnl-pop';
+        nhnlPop.innerHTML = '<div class="hm-nhnl-head"><span>신고가 / 신저가 5분 동향</span>' +
+            '<span class="nh" id="nhnlPopUp"></span><span class="nl" id="nhnlPopDown"></span></div>' +
+            '<canvas id="nhnlPopCanvas"></canvas>' +
+            '<div class="hm-nhnl-foot" id="nhnlPopFoot"></div>';
+        ov.appendChild(nhnlPop);   // 전체화면에서도 보이게 오버레이 안에 둔다
+        nhnlPop.addEventListener('mouseenter', () => clearTimeout(nhnlHideT));
+        nhnlPop.addEventListener('mouseleave', () => { nhnlHideT = setTimeout(hideNhNlPop, 200); });
+        return nhnlPop;
+    }
+    function drawNhNl() {
+        const pop = ensureNhNlPop();
+        const p = nyClock();
+        const today = p ? (p.year + '-' + p.month + '-' + p.day) : '';
+        const raw = (nhnlData && nhnlData.date === today) ? nhnlData.pts : [];
+        const pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl }));
+        const foot = '지금 신고가/신저가인 종목의 5분봉으로, 어제까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
+            (raw.length && nhnlLists && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
+                ? ' 도달 확인 종목은 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개예요.' : '');
+        const last = pts.length ? pts[pts.length - 1] : null;
+        pop.querySelector('#nhnlPopUp').textContent = last ? '신고가 ' + last.up.toLocaleString('en-US') : '';
+        pop.querySelector('#nhnlPopDown').textContent = last ? '신저가 ' + last.down.toLocaleString('en-US') : '';
+        pop.querySelector('#nhnlPopFoot').textContent = nhnlMsg || (pts.length ? foot : '신고가/신저가 칸에 마우스를 대면 종목별 5분봉으로 역산해 그려요.');
+        const cv = pop.querySelector('#nhnlPopCanvas');
+        const W = cv.clientWidth || 536, H = 180, dpr = window.devicePixelRatio || 1;
+        cv.width = W * dpr; cv.height = H * dpr;
+        const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+        const padL = 40, padR = 8, padT = 8, padB = 20;
+        const iw = W - padL - padR, ih = H - padT - padB;
+        // 히스토그램: 위쪽은 플러스 막대, 아래쪽은 마이너스 막대, 순값(위-아래)은 선.
+        let ymax = 10;
+        pts.forEach(pt => { ymax = Math.max(ymax, pt.up, pt.down, Math.abs(pt.up - pt.down)); });
+        const step = ymax > 2000 ? 500 : ymax > 500 ? 100 : 10;
+        ymax = Math.ceil(ymax * 1.12 / step) * step;
+        const y0 = padT + ih / 2;
+        const y = v => y0 - v / ymax * (ih / 2);
+        ctx.font = '10px sans-serif';
+        for (let i = -2; i <= 2; i++) {
+            const v = ymax * i / 2, yy = y(v);
+            ctx.strokeStyle = i === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+            ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'right';
+            ctx.fillText(String(Math.round(v)), padL - 5, yy + 3);
+        }
+        ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'center';
+        // 뉴욕 시간 축 (09:30~16:00 고정 위치에 눈금)
+        [570, 660, 750, 840, 960].forEach(m => {
+            const xx = padL + (m - 570) / (960 - 570) * iw;
+            const hh = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0');
+            ctx.fillText(hh + ':' + mm, Math.min(Math.max(xx, padL + 14), W - padR - 14), H - 6);
+        });
+        if (pts.length) {
+            // 하루 전체 폭에 맞춰 그리고, 아직 안 온 시간은 빈칸으로 둔다.
+            const xOf = i => padL + ((pts[i].m - 570) / (960 - 570)) * iw + (iw / ((960 - 570) / 5)) / 2;
+            const barW = Math.max(1, (iw / ((960 - 570) / 5)) * 0.8);
+            pts.forEach((pt, i) => {
+                const xx = xOf(i) - barW / 2;
+                if (pt.up > 0) { ctx.fillStyle = 'rgba(0,161,130,.85)'; ctx.fillRect(xx, y(pt.up), barW, y0 - y(pt.up)); }
+                if (pt.down > 0) { ctx.fillStyle = 'rgba(242,54,69,.85)'; ctx.fillRect(xx, y0, barW, y(-pt.down) - y0); }
+            });
+            ctx.strokeStyle = '#f3f4f6'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            pts.forEach((pt, i) => { const xx = xOf(i), yy = y(pt.up - pt.down); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
+            ctx.stroke();
+            const lp = pts[pts.length - 1];
+            ctx.fillStyle = '#f3f4f6'; ctx.beginPath(); ctx.arc(xOf(pts.length - 1), y(lp.up - lp.down), 3, 0, 7); ctx.fill();
+        }
+        if (pop.classList.contains('show')) positionNhNlPop();
+    }
+    function positionNhNlPop() {
+        const card = document.getElementById('mbNhCard');
+        if (!nhnlPop || !card) return;
+        const r = card.getBoundingClientRect(), pw = nhnlPop.offsetWidth, ph = nhnlPop.offsetHeight;
+        let left = r.left + r.width / 2 - pw / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - pw - 8));
+        let top = r.top - ph - 8;
+        if (top < 8) top = Math.min(r.bottom + 8, window.innerHeight - ph - 8);
+        nhnlPop.style.left = left + 'px'; nhnlPop.style.top = top + 'px';
+    }
+    function showNhNlPop() {
+        const pop = ensureNhNlPop();
+        pop.classList.add('show');
+        drawNhNl();
+        buildNhNl();
+    }
+    function hideNhNlPop() { if (nhnlPop) nhnlPop.classList.remove('show'); }
+    (function wireNhNlPop() {
+        const card = document.getElementById('mbNhCard');
+        if (!card) return;
+        card.addEventListener('mouseenter', () => { clearTimeout(nhnlHideT); showNhNlPop(); });
+        card.addEventListener('mouseleave', () => { nhnlHideT = setTimeout(hideNhNlPop, 250); });
+        // 클릭 토글 없음: 마우스 호버일 때만 뜨고 벗어나면 사라진다.
+    })();
     function startPoll() {
         stopPoll();
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
@@ -5170,7 +5435,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             settingsEl.style.display = openPanel ? 'block' : 'none';
             settingsBtn.setAttribute('aria-expanded', openPanel ? 'true' : 'false');
             // 패널을 열 때마다 저장된 키를 다시 읽어요. 달력에서 바꾼 키도 바로 보여요.
-            if (openPanel) { const k = document.getElementById('hmFinnhubKey'); if (k) { k.value = getFhKey(); k.type = 'password'; } const eb = document.getElementById('hmFinnhubEye'); if (eb) { eb.classList.remove('show'); eb.title = '키 보기'; eb.setAttribute('aria-label', '키 보기'); } }
+            if (openPanel) { if (typeof syncAlpacaInputs === 'function') syncAlpacaInputs(); const k = document.getElementById('hmFinnhubKey'); if (k) { k.value = getFhKey(); k.type = 'password'; } const eb = document.getElementById('hmFinnhubEye'); if (eb) { eb.classList.remove('show'); eb.title = '키 보기'; eb.setAttribute('aria-label', '키 보기'); } }
         });
     }
     const keyInput = $('hmFinnhubKey'), countSel = $('hmCount'), intervalSel = $('hmInterval');
@@ -5206,6 +5471,27 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {}
         setFhStatus('키를 지웠어요.');
         if (isOpen()) { disconnectFh(); refresh(true); }
+    });
+    const alpacaKeyInput = $('hmAlpacaKey'), alpacaSecretInput = $('hmAlpacaSecret'), alpacaStatus = $('hmAlpacaStatus');
+    const syncAlpacaInputs = () => {
+        const keys = getAlpacaKeys();
+        if (alpacaKeyInput) alpacaKeyInput.value = keys ? keys.k : '';
+        if (alpacaSecretInput) alpacaSecretInput.value = keys ? keys.sec : '';
+        if (alpacaStatus) alpacaStatus.textContent = keys ? '저장되어 있어요.' : '키가 없어요. 시장 강도 동향 차트에 필요해요.';
+    };
+    syncAlpacaInputs();
+    if ($('hmAlpacaSave')) $('hmAlpacaSave').addEventListener('click', () => {
+        try {
+            const k = (alpacaKeyInput.value || '').trim(), sec = (alpacaSecretInput.value || '').trim();
+            if (k && sec) { localStorage.setItem(KEY_ALPACA, k); localStorage.setItem(KEY_ALPACA_SECRET, sec); }
+            else if (!k && !sec) { localStorage.removeItem(KEY_ALPACA); localStorage.removeItem(KEY_ALPACA_SECRET); }
+            else { if (alpacaStatus) alpacaStatus.textContent = '키와 시크릿을 둘 다 넣어야 저장돼요.'; return; }
+        } catch (e) {}
+        nhnlData = null; nhnlMsg = ''; syncAlpacaInputs();
+    });
+    if ($('hmAlpacaClear')) $('hmAlpacaClear').addEventListener('click', () => {
+        try { localStorage.removeItem(KEY_ALPACA); localStorage.removeItem(KEY_ALPACA_SECRET); } catch (e) {}
+        nhnlData = null; syncAlpacaInputs();
     });
     if (countSel) countSel.addEventListener('change', () => {
         limit = countSel.value === 'all' ? 'all' : parseInt(countSel.value, 10);
