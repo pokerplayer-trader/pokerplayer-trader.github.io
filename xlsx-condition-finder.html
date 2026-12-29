@@ -3076,9 +3076,9 @@
             side: 'long',
             title: '롱 마이너리스트',
             sourceSlot: 1,
-            limit: 5,
+            limit: 10,
             definition: 'Perf Half 내림차순 순위에서 Perf Half 양수, ' +
-              'Perf Quart·Perf Month 중 하나라도 음수인 상위 5개 산업입니다. ' +
+              'Perf Quart·Perf Month 중 하나라도 음수인 상위 10개 산업입니다. ' +
               '종목은 롱 Trend 선택에서 체크한 단계만 들어갑니다.',
             emptyText: '산업 랭킹 파일을 올리면 롱 마이너리스트가 여기에 표시됩니다.',
             emptyConditionText: 'Perf Half가 양수인데 Perf Quart나 Perf Month 중 ' +
@@ -3115,10 +3115,10 @@
             side: 'short',
             title: '숏 마이너리스트',
             sourceSlot: 1,
-            limit: 5,
+            limit: 10,
             definition: 'Perf Half 오름차순 순위(가장 음수인 산업이 1위)에서 ' +
               'Perf Half 음수, Perf Quart·Perf Month 중 하나라도 양수인 ' +
-              '상위 5개 산업입니다. 종목은 숏 Trend 선택에서 체크한 단계만 ' +
+              '상위 10개 산업입니다. 종목은 숏 Trend 선택에서 체크한 단계만 ' +
               '들어갑니다.',
             emptyText: '산업 랭킹 파일을 올리면 숏 마이너리스트가 여기에 표시됩니다.',
             emptyConditionText: 'Perf Half가 음수인데 Perf Quart나 Perf Month 중 ' +
@@ -6406,8 +6406,8 @@
           toggle.setAttribute('role', 'group');
           toggle.setAttribute('aria-label', '롱 리스트와 숏 리스트 전환');
           [
-            { side: 'long', name: '롱 리스트', sub: '메이저 10개 · 마이너 5개 · RS 90~99' },
-            { side: 'short', name: '숏 리스트', sub: '메이저 10개 · 마이너 5개 · RS 1~10' }
+            { side: 'long', name: '롱 리스트', sub: '메이저 10개 · 마이너 10개 · RS 90~99' },
+            { side: 'short', name: '숏 리스트', sub: '메이저 10개 · 마이너 10개 · RS 1~10' }
           ].forEach(function (opt) {
             var selected = state.side === opt.side;
             var btn = el('button',
@@ -6827,7 +6827,7 @@
                 var ra = parseInt(res.headers.get('Retry-After') || '', 10);
                 await new Promise(function (r) { setTimeout(r, Math.min(30000, Math.max(2000, (isNaN(ra) ? (attempt + 1) * 3 : ra) * 1000))); });
             }
-            if (!res.ok) throw new Error('Alpaca ' + res.status);
+            if (!res.ok) { var _b = await res.text().catch(function () { return ''; }); var _m = _b; try { _m = JSON.parse(_b).message || _b; } catch (e) {} throw new Error('Alpaca ' + res.status + (_m ? ': ' + _m : '')); }
             return res.json();
         } };
         function saveChartWindowImage() {
@@ -6923,7 +6923,7 @@
         var start = new Date(Date.now() - 800 * 86400000).toISOString().slice(0, 10);
         var end = new Date(Date.now() - 20 * 60000).toISOString();
         var path = '/v2/stocks/' + encodeURIComponent(ticker) + '/bars?timeframe=1Day&start=' + start
-            + '&end=' + encodeURIComponent(end) + '&limit=10000&adjustment=all&sort=asc&feed=delayed_sip';
+            + '&end=' + encodeURIComponent(end) + '&limit=10000&adjustment=all&sort=asc&feed=sip';
         var bars = [], token = null, guard = 0;
         do {
             var j = await window.__alpaca.fetch(path + (token ? '&page_token=' + encodeURIComponent(token) : ''));

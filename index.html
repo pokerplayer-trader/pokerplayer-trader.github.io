@@ -5531,7 +5531,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     window.__alpaca = { has: () => !!getAlpacaKeys(), fetch: async (path) => {
         const res = await alpacaFetch('https://data.alpaca.markets' + path, getAlpacaKeys());
-        if (!res.ok) throw new Error('Alpaca ' + res.status);
+        if (!res.ok) { var _b = await res.text().catch(function () { return ''; }); var _m = _b; try { _m = JSON.parse(_b).message || _b; } catch (e) {} throw new Error('Alpaca ' + res.status + (_m ? ': ' + _m : '')); }
         return res.json();
     } };
     function ensureNhNlPop() {
@@ -7522,7 +7522,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             if (!k || !sec) return null;
             return { has: function () { return true; }, fetch: async function (path) {
                 var res = await fetch('https://data.alpaca.markets' + path, { headers: { 'APCA-API-KEY-ID': k, 'APCA-API-SECRET-KEY': sec } });
-                if (!res.ok) throw new Error('Alpaca ' + res.status);
+                if (!res.ok) { var _b = await res.text().catch(function () { return ''; }); var _m = _b; try { _m = JSON.parse(_b).message || _b; } catch (e) {} throw new Error('Alpaca ' + res.status + (_m ? ': ' + _m : '')); }
                 return res.json();
             } };
         } catch (e) { return null; }
@@ -7623,7 +7623,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         var start = new Date(Date.now() - 800 * 86400000).toISOString().slice(0, 10);
         var end = new Date(Date.now() - 20 * 60000).toISOString();
         var path = '/v2/stocks/' + encodeURIComponent(ticker) + '/bars?timeframe=1Day&start=' + start
-            + '&end=' + encodeURIComponent(end) + '&limit=10000&adjustment=all&sort=asc&feed=delayed_sip';
+            + '&end=' + encodeURIComponent(end) + '&limit=10000&adjustment=all&sort=asc&feed=sip';
         var bars = [], token = null, guard = 0;
         do {
             var j = await alpacaApi().fetch(path + (token ? '&page_token=' + encodeURIComponent(token) : ''));
