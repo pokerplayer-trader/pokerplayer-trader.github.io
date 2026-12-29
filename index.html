@@ -1186,10 +1186,14 @@
         .hm-breadth-card { cursor: default; }
         .hm-nhnl-pop { position: fixed; z-index: 60; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
         .hm-nhnl-pop.show { display: block; }
-        .hm-nhnl-head { display: flex; align-items: baseline; gap: 12px; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
+        .hm-nhnl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
         .hm-nhnl-head .nh { color: #00a182; } .hm-nhnl-head .nl { color: #f23645; }
         .hm-nhnl-head .sub { margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .55; }
-        .hm-nhnl-pop canvas { display: block; width: 100%; height: 180px; }
+        .hm-nhnl-logbtn { margin-left: auto; font: inherit; font-size: 11px; font-weight: 700; color: inherit; background: rgba(128,128,140,.18); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+        .hm-nhnl-logbtn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; }
+        .hm-nhnl-pop canvas { display: block; width: 100%; height: 180px; cursor: crosshair; }
+        .hm-nhnl-head .tm { font-variant-numeric: tabular-nums; opacity: .75; min-width: 42px; }
+        .hm-nhnl-head .nh, .hm-nhnl-head .nl, .hm-nhnl-head .net { font-variant-numeric: tabular-nums; }
         .hm-nhnl-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; }
         @media (max-width: 640px) { .hm-breadth { grid-template-columns: repeat(2, 1fr); } }
         .hm-body { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
@@ -5303,7 +5307,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 나머지 breadth 차트와 일봉 토글은 렉 때문에 삭제했다. 신고가/신저가
     // 칸에 마우스를 대면 히스토그램(신고가 플러스·신저가 마이너스 막대와
     // 순값 선)만 뜬다. 클릭 토글은 없다.
-    let nhnlPop = null, nhnlHideT = null;
+    let nhnlPop = null, nhnlHideT = null, nhnlHoverIdx = null, nhnlGeom = null;
+    let nhnlLog = true;
+    try { nhnlLog = localStorage.getItem('nhnlLogScale') !== '0'; } catch (e) {}
     // Alpaca 요청 제한(429)에 걸리면 전체를 실패시키지 않고 쉬었다가 같은 요청을 다시 보낸다.
     async function alpacaFetch(url, keys) {
         let res = null;
@@ -5321,12 +5327,35 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         nhnlPop = document.createElement('div');
         nhnlPop.className = 'hm-nhnl-pop';
         nhnlPop.innerHTML = '<div class="hm-nhnl-head"><span>신고가 / 신저가 5분 동향</span>' +
-            '<span class="nh" id="nhnlPopUp"></span><span class="nl" id="nhnlPopDown"></span></div>' +
+            '<span class="tm" id="nhnlPopTime"></span><span class="nh" id="nhnlPopUp"></span><span class="nl" id="nhnlPopDown"></span><span class="net" id="nhnlPopNet"></span>' +
+            '<button type="button" class="hm-nhnl-logbtn" id="nhnlLogBtn"></button></div>' +
             '<canvas id="nhnlPopCanvas"></canvas>' +
             '<div class="hm-nhnl-foot" id="nhnlPopFoot"></div>';
         ov.appendChild(nhnlPop);   // 전체화면에서도 보이게 오버레이 안에 둔다
         nhnlPop.addEventListener('mouseenter', () => clearTimeout(nhnlHideT));
         nhnlPop.addEventListener('mouseleave', () => { nhnlHideT = setTimeout(hideNhNlPop, 200); });
+        nhnlPop.querySelector('#nhnlLogBtn').addEventListener('click', () => {
+            nhnlLog = !nhnlLog;
+            try { localStorage.setItem('nhnlLogScale', nhnlLog ? '1' : '0'); } catch (e) {}
+            drawNhNl();
+        });
+        const cv0 = nhnlPop.querySelector('#nhnlPopCanvas');
+        cv0.addEventListener('mousemove', e => {
+            if (!nhnlGeom || !nhnlGeom.pts.length) return;
+            const r = cv0.getBoundingClientRect();
+            const x = e.clientX - r.left;
+            if (x < nhnlGeom.padL || x > nhnlGeom.W - nhnlGeom.padR) {
+                if (nhnlHoverIdx !== null) { nhnlHoverIdx = null; drawNhNl(); }
+                return;
+            }
+            const minute = 240 + (x - nhnlGeom.padL) / nhnlGeom.iw * (960 - 240);
+            let best = 0, bd = Infinity;
+            nhnlGeom.pts.forEach((pt, i) => { const d = Math.abs(pt.m + 2.5 - minute); if (d < bd) { bd = d; best = i; } });
+            if (best !== nhnlHoverIdx) { nhnlHoverIdx = best; drawNhNl(); }
+        });
+        cv0.addEventListener('mouseleave', () => {
+            if (nhnlHoverIdx !== null) { nhnlHoverIdx = null; drawNhNl(); }
+        });
         return nhnlPop;
     }
     function drawNhNl() {
@@ -5338,9 +5367,16 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
             (raw.length && nhnlLists && nhnlLists.date === nhnlData.date && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
                 ? ' 도달 확인 종목은 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개예요.' : '');
-        const last = pts.length ? pts[pts.length - 1] : null;
-        pop.querySelector('#nhnlPopUp').textContent = last ? '신고가 ' + last.up.toLocaleString('en-US') : '';
-        pop.querySelector('#nhnlPopDown').textContent = last ? '신저가 ' + last.down.toLocaleString('en-US') : '';
+        if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
+        const shown = pts.length ? pts[nhnlHoverIdx !== null ? nhnlHoverIdx : pts.length - 1] : null;
+        const fmtM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+        pop.querySelector('#nhnlPopTime').textContent = shown ? fmtM(shown.m) : '';
+        pop.querySelector('#nhnlPopUp').textContent = shown ? '신고가 ' + shown.up.toLocaleString('en-US') : '';
+        pop.querySelector('#nhnlPopDown').textContent = shown ? '신저가 ' + shown.down.toLocaleString('en-US') : '';
+        pop.querySelector('#nhnlPopNet').textContent = shown ? '순값 ' + (shown.up - shown.down > 0 ? '+' : '') + (shown.up - shown.down).toLocaleString('en-US') : '';
+        const logBtn = pop.querySelector('#nhnlLogBtn');
+        logBtn.textContent = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
+        logBtn.classList.toggle('on', nhnlLog);
         pop.querySelector('#nhnlPopFoot').textContent = nhnlMsg || (pts.length ? foot : '신고가/신저가 칸에 마우스를 대면 종목별 5분봉으로 역산해 그려요.');
         const cv = pop.querySelector('#nhnlPopCanvas');
         const W = cv.clientWidth || 536, H = 180, dpr = window.devicePixelRatio || 1;
@@ -5348,22 +5384,36 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
         const padL = 40, padR = 8, padT = 8, padB = 20;
         const iw = W - padL - padR, ih = H - padT - padB;
+        nhnlGeom = { pts, W, padL, padR, iw };
         // 히스토그램: 위쪽은 플러스 막대, 아래쪽은 마이너스 막대, 순값(위-아래)은 선.
+        // 로그 스케일(대칭): 0을 중심으로 위아래 모두 log(1+|값|)로 눌러,
+        // 작은 개수 변화도 보이고 큰 개수가 차트를 다 차지하지 않게 한다.
         let ymax = 10;
         pts.forEach(pt => { ymax = Math.max(ymax, pt.up, pt.down, Math.abs(pt.up - pt.down)); });
-        const step = ymax > 2000 ? 500 : ymax > 500 ? 100 : 10;
-        ymax = Math.ceil(ymax * 1.12 / step) * step;
+        const logMax = Math.log1p(ymax);
         const y0 = padT + ih / 2;
-        const y = v => y0 - v / ymax * (ih / 2);
+        const y = nhnlLog
+            ? (v => y0 - Math.sign(v) * Math.log1p(Math.abs(v)) / logMax * (ih / 2))
+            : (v => y0 - v / ymax * (ih / 2));
         ctx.font = '10px sans-serif';
-        for (let i = -2; i <= 2; i++) {
-            const v = ymax * i / 2, yy = y(v);
-            ctx.strokeStyle = i === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.25)';
+        const ticks = [0];
+        if (nhnlLog) {
+            for (let t = 1; t <= ymax; t *= 10) { ticks.push(t, -t); }
+            if (ticks[ticks.length - 2] < ymax) ticks.push(ymax, -ymax);
+        } else {
+            const rawStep = ymax / 3, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+            const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= rawStep) || mag * 10;
+            for (let t = step; t < ymax; t += step) { ticks.push(t, -t); }
+            ticks.push(ymax, -ymax);
+        }
+        ticks.forEach(v => {
+            const yy = y(v);
+            ctx.strokeStyle = v === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.25)';
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
             ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'right';
             ctx.fillText(String(Math.round(v)), padL - 5, yy + 3);
-        }
+        });
         ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'center';
         // 뉴욕 시간 축 (프리장 04:00~16:00 고정 위치에 눈금)
         [240, 360, 480, 570, 660, 780, 960].forEach(m => {
@@ -5391,6 +5441,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             ctx.stroke();
             const lp = pts[pts.length - 1];
             ctx.fillStyle = '#f3f4f6'; ctx.beginPath(); ctx.arc(xOf(pts.length - 1), y(lp.up - lp.down), 3, 0, 7); ctx.fill();
+            if (nhnlHoverIdx !== null && pts[nhnlHoverIdx]) {
+                const hp = pts[nhnlHoverIdx], hx = xOf(nhnlHoverIdx);
+                ctx.strokeStyle = 'rgba(220,220,230,.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ih); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#00a182'; ctx.beginPath(); ctx.arc(hx, y(hp.up), 3, 0, 7); ctx.fill();
+                ctx.fillStyle = '#f23645'; ctx.beginPath(); ctx.arc(hx, y(-hp.down), 3, 0, 7); ctx.fill();
+                ctx.fillStyle = '#f3f4f6'; ctx.beginPath(); ctx.arc(hx, y(hp.up - hp.down), 3.5, 0, 7); ctx.fill();
+            }
         }
         if (pop.classList.contains('show')) positionNhNlPop();
     }
@@ -5410,7 +5469,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         drawNhNl();
         buildNhNl();
     }
-    function hideNhNlPop() { if (nhnlPop) nhnlPop.classList.remove('show'); }
+    function hideNhNlPop() { nhnlHoverIdx = null; if (nhnlPop) nhnlPop.classList.remove('show'); }
     (function wireNhNlPop() {
         const card = document.getElementById('mbNhCard');
         if (!card) return;
