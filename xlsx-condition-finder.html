@@ -10,7 +10,6 @@
       * { box-sizing: border-box; }
       :root {
         --bg: #1e1e24;
-        --bg-soft: #232329;
         --card: #2a2a32;
         --card-2: #31313a;
         --line: #3f3f46;
@@ -849,7 +848,7 @@
       .alpaca-chart-wrap { position: absolute; inset: 0; }
       .alpaca-chart-wrap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
       .alpaca-chart-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: .75; padding: 24px; text-align: center; }
-.alpaca-chart-tools{position:absolute;top:6px;right:70px;display:flex;gap:4px;z-index:3}.alpaca-chart-tools button,.alpaca-chart-return{height:24px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:6px;background:rgba(42,42,50,.88);color:#e5e7eb;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}.alpaca-chart-tools button.on{border-color:#f59e0b;color:#f59e0b}.alpaca-chart-return{position:absolute;top:8px;right:8px;z-index:5}@media(max-width:640px){.alpaca-chart-tools{right:6px;top:38px}}
+.alpaca-chart-tools{position:absolute;top:6px;right:70px;display:flex;gap:4px;z-index:3}.alpaca-chart-tools button{height:24px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:6px;background:rgba(42,42,50,.88);color:#e5e7eb;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}.alpaca-chart-tools button.on{border-color:#f59e0b;color:#f59e0b}@media(max-width:640px){.alpaca-chart-tools{right:6px;top:38px}}
       @media (prefers-color-scheme: light) {
         .stock-chart-modal { background: #ffffff; color: #333333; border-color: #e5e7eb; }
         .stock-chart-head { border-bottom-color: #e5e7eb; }
@@ -6850,7 +6849,8 @@
             octx.strokeStyle = cs.borderTopColor || 'rgba(128,128,128,.4)';
             octx.beginPath(); octx.moveTo(0, headH - 0.5); octx.lineTo(mr.width, headH - 0.5); octx.stroke();
             octx.drawImage(chartCanvas, cr.left - mr.left, cr.top - mr.top, cr.width, cr.height);
-            out.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = chartSymbol + '-daily.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
+            var now = new Date(), fileDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            out.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileDate + '-' + chartSymbol + '.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
         }
         if (saveBtn) saveBtn.addEventListener('click', saveChartWindowImage);
 
@@ -6989,14 +6989,15 @@
             var volH = Math.round(plotH * 0.16), priceH = plotH - volH - 8;
             var startIdx = Math.max(0, endIdx - view);
             var n = endIdx - startIdx;
+            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
+            var drawEnd = Math.min(bars.length, startIdx + slots);
             var lo = Infinity, hi = -Infinity, vMax = 0;
-            for (var i = startIdx; i < endIdx; i++) {
+            for (var i = startIdx; i < drawEnd; i++) {
                 lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h);
                 vMax = Math.max(vMax, bars[i].v);
             }
             if (extQuote && extQuote.p) { lo = Math.min(lo, extQuote.p); hi = Math.max(hi, extQuote.p); }
             var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad; if (logScale) lo = Math.max(lo, 0.01);
-            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
             var x = function (i) { return (i - startIdx + 0.5) * plotW / slots; };
             var y = function (v) { return logScale ? topPad + (Math.log(hi) - Math.log(Math.max(v, 0.01))) / (Math.log(hi) - Math.log(lo)) * priceH : topPad + (hi - v) / (hi - lo) * priceH; };
             var bw = Math.max(1, Math.min(14, plotW / slots * 0.68));
@@ -7017,7 +7018,7 @@
                 return d.toISOString().slice(0, 10);
             }
             for (var i2 = startIdx; i2 < startIdx + slots; i2++) {
-                var dateStr = i2 < endIdx ? bars[i2].t : futureDate(i2);
+                var dateStr = i2 < bars.length ? bars[i2].t : futureDate(i2);
                 var m = dateStr.slice(0, 7);
                 if (m !== lastMonth) {
                     lastMonth = m;
@@ -7031,7 +7032,7 @@
             ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(plotW + 0.5, topPad); ctx.lineTo(plotW + 0.5, topPad + plotH); ctx.stroke();
             // 거래량
             var volTop = topPad + priceH + 8;
-            for (var i3 = startIdx; i3 < endIdx; i3++) {
+            for (var i3 = startIdx; i3 < drawEnd; i3++) {
                 var b = bars[i3];
                 ctx.fillStyle = b.c >= b.o ? 'rgba(0,161,130,.55)' : 'rgba(242,54,69,.55)';
                 var vh = vMax ? b.v / vMax * volH : 0;
@@ -7039,14 +7040,14 @@
             }
             ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.beginPath();
             var started = false;
-            for (var i4 = startIdx; i4 < endIdx; i4++) {
+            for (var i4 = startIdx; i4 < drawEnd; i4++) {
                 if (volMa[i4] == null || !vMax) continue;
                 var vy = volTop + volH - volMa[i4] / vMax * volH;
                 if (!started) { ctx.moveTo(x(i4), vy); started = true; } else ctx.lineTo(x(i4), vy);
             }
             ctx.stroke();
             // 캔들
-            for (var i5 = startIdx; i5 < endIdx; i5++) {
+            for (var i5 = startIdx; i5 < drawEnd; i5++) {
                 var c = bars[i5], col = c.c >= c.o ? UP : DOWN;
                 ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(x(i5), y(c.h)); ctx.lineTo(x(i5), y(c.l)); ctx.stroke();
@@ -7057,7 +7058,7 @@
             lines.forEach(function (ln) {
                 ctx.strokeStyle = ln.color; ctx.lineWidth = 1.4; ctx.beginPath();
                 var st = false;
-                for (var i6 = startIdx; i6 < endIdx; i6++) {
+                for (var i6 = startIdx; i6 < drawEnd; i6++) {
                     var v = ln.data[i6];
                     if (v == null) continue;
                     if (!st) { ctx.moveTo(x(i6), y(v)); st = true; } else ctx.lineTo(x(i6), y(v));
@@ -7066,23 +7067,23 @@
             });
             // 마지막 가격 점선
             var last = bars[bars.length - 1];
-            if (endIdx === bars.length && last.c >= lo && last.c <= hi) {
+            if (drawEnd === bars.length && last.c >= lo && last.c <= hi) {
                 ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath();
                 ctx.moveTo(0, y(last.c)); ctx.lineTo(plotW, y(last.c)); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = last.c >= last.o ? UP : DOWN;
                 ctx.fillRect(plotW + 2, y(last.c) - 9, axisW - 4, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(fmtP(last.c), plotW + 6, y(last.c) + 4);
             }
-            if (extQuote && extQuote.p && endIdx === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
+            if (extQuote && extQuote.p && drawEnd === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
                 ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([2, 3]); ctx.beginPath();
                 ctx.moveTo(0, y(extQuote.p)); ctx.lineTo(plotW, y(extQuote.p)); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = '#f59e0b'; ctx.fillRect(plotW + 2, y(extQuote.p) - 9, axisW - 4, 18);
                 ctx.fillStyle = '#111827'; ctx.fillText(fmtP(extQuote.p), plotW + 6, y(extQuote.p) + 4);
             }
             // 십자선
-            var hiIdx = hover >= startIdx && hover < endIdx ? hover : bars.length - 1;
+            var hiIdx = hover >= startIdx && hover < drawEnd ? hover : bars.length - 1;
             if (hoverX != null && hoverX >= 0 && hoverX <= plotW) {
-                var crossX = hover >= startIdx && hover < endIdx ? x(hover) : hoverX;
+                var crossX = hover >= startIdx && hover < drawEnd ? x(hover) : hoverX;
                 ctx.strokeStyle = muted; ctx.setLineDash([3, 3]); ctx.beginPath();
                 ctx.moveTo(crossX, topPad); ctx.lineTo(crossX, topPad + plotH);
                 if (hoverY != null && hoverY >= topPad && hoverY <= topPad + priceH) { ctx.moveTo(0, hoverY); ctx.lineTo(plotW, hoverY); }
@@ -7094,7 +7095,7 @@
                 }
                 ctx.fillStyle = dark ? '#4b5563' : '#9ca3af';
                 var slotIdx = startIdx + Math.floor(crossX / plotW * slots);
-                var dt = slotIdx < endIdx ? bars[Math.max(startIdx, slotIdx)].t : futureDate(slotIdx), dw = ctx.measureText(dt).width + 12;
+                var dt = slotIdx < bars.length ? bars[Math.max(startIdx, slotIdx)].t : futureDate(slotIdx), dw = ctx.measureText(dt).width + 12;
                 ctx.fillRect(Math.max(0, Math.min(plotW - dw, crossX - dw / 2)), topPad + plotH + 2, dw, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(dt, Math.max(0, Math.min(plotW - dw, crossX - dw / 2)) + 6, topPad + plotH + 15);
             }
@@ -7124,7 +7125,7 @@
                 ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#f59e0b';
                 ctx.fillText(extQuote.label + ' ' + fmtP(extQuote.p) + ' (' + (echg >= 0 ? '+' : '') + echg.toFixed(2) + '%)' + (extQuote.time ? ' · ' + extQuote.time + ' ET' : '') + ' · 15분 지연', 8, 34);
             }
-            canvas._geom = { startIdx: startIdx, n: n, slots: slots, plotW: plotW };
+            canvas._geom = { startIdx: startIdx, n: n, slots: slots, plotW: plotW, rightBars: rightBars, drawEnd: drawEnd };
         }
         draw();
         if (chartRO) chartRO.disconnect();
@@ -7136,13 +7137,16 @@
             if (!g) return;
             if (dragX != null) {
                 var barsPerPx = (g.slots || g.n) / g.plotW;
-                endIdx = Math.max(view, Math.min(bars.length, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
+                var rb = g.rightBars || Math.max(8, Math.round(view * 0.10));
+                var minEnd = Math.max(view, bars.length - rb);
+                var maxEnd = bars.length + Math.max(0, view - 30);
+                endIdx = Math.max(minEnd, Math.min(maxEnd, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
             }
             hoverY = e.clientY - r.top;
             hoverX = e.clientX - r.left;
             var idx = g.startIdx + Math.floor(hoverX / g.plotW * (g.slots || g.n));
-            hover = idx >= g.startIdx && idx < g.startIdx + g.n ? idx : -1;
+            hover = idx >= g.startIdx && idx < (g.drawEnd != null ? g.drawEnd : g.startIdx + g.n) ? idx : -1;
             draw();
         });
         canvas.addEventListener('pointerdown', function (e) { dragX = e.clientX; dragEnd = endIdx; canvas.setPointerCapture(e.pointerId); });
@@ -7151,7 +7155,8 @@
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             view = Math.max(30, Math.min(bars.length, Math.round(view * (e.deltaY > 0 ? 1.15 : 0.87))));
-            endIdx = Math.max(view, Math.min(bars.length, endIdx));
+            var rb2 = Math.max(8, Math.round(view * 0.10));
+            endIdx = Math.max(Math.max(view, bars.length - rb2), Math.min(bars.length + Math.max(0, view - 30), endIdx));
             draw();
         }, { passive: false });
         canvas._redraw = function () { recompute(); draw(); };

@@ -544,13 +544,6 @@
             flex: 1 1 auto;
         }
 
-        .stock-main-info {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-            gap: 2px;
-        }
-
         .stock-name {
             font-weight: 700;
             white-space: nowrap;
@@ -851,7 +844,6 @@
         .edit-modal-cancel { border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-color); }
         .edit-modal-save { border:1px solid var(--primary-color); background:var(--primary-color); color:#fff; }
         .edit-modal-delete { border:1px solid #dc2626; background:#dc2626; color:#fff; }
-        .delete-modal-icon { width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:14px; background:rgba(220,38,38,.10); color:#dc2626; font-size:23px; margin-bottom:16px; }
         .delete-modal-stock { margin:14px 0 18px; padding:12px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-color); min-width:0; box-sizing:border-box; }
         .delete-modal-warning { font-size:12px; line-height:1.6; opacity:.68; margin-top:-7px; margin-bottom:18px; }
         @keyframes editFadeIn { from { opacity:0; } to { opacity:1; } }
@@ -892,25 +884,6 @@
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
             overflow: hidden;
         }
-        .market-head {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 12px 8px 14px;
-            border-bottom: 1px solid var(--border-color);
-            font-size: 13px;
-            flex: none;
-        }
-        .market-name { font-weight: 700; }
-        .market-sym { font-size: 11px; opacity: 0.5; }
-        .market-change {
-            margin-left: auto;
-            font-size: 12px;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
-        .market-change.up { color: #089981; }    /* TradingView 기본 상승봉 색 */
-        .market-change.down { color: #f23645; }  /* TradingView 기본 하락봉 색 */
         .market-status {
             margin-left: auto;
             display: flex;
@@ -947,23 +920,6 @@
         }
         .tf-menu button:hover { background: var(--bg-color); }
         .tf-menu button.active { background: var(--primary-color); color: #fff; }
-        .market-reset {
-            width: 26px;
-            height: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            background: var(--bg-color);
-            color: var(--text-color);
-            font-size: 17px;
-            line-height: 1;
-            cursor: pointer;
-            padding: 0;
-            transition: background 0.15s, border-color 0.15s;
-        }
-        .market-reset:hover { border-color: var(--primary-color); color: var(--primary-color); }
         .market-body { flex: 1 1 0; min-height: 0; position: relative; }
         .market-body .tradingview-widget-container { width: 100%; height: 100%; }
         /* 위쪽 시세 띠: [TradingView Single Quote 위젯 | 오른쪽 끝에 세로로 장 상태(OPEN/CLOSE)·기간(분봉) 버튼]
@@ -1346,7 +1302,6 @@
             .hm-overlay { left: 10px; right: 10px; top: 10px; bottom: 10px; }
             .hm-tabs { margin-left: 0; order: 5; width: 100%; box-sizing: border-box; }
             .hm-tab { flex: 1; }
-            .hm-head .hm-spacer { flex: 1; }
         }
 
         /* ===== 미국 거래소(뉴욕) 전자시계 (오른쪽 위) ===== */
@@ -1503,18 +1458,10 @@
 
         /* 포지션 사이징 도움말 아이콘: 라벨 오른쪽, 고정 크기라 레이아웃을 밀지 않음 */
         .pos-help-label { display: inline-block; width: fit-content; }
-        .pos-help-btn { position: relative; z-index: 5; margin-bottom: 8px; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 8px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #93c5fd; font-size: 15px; line-height: 1; vertical-align: 1px; cursor: pointer; opacity: .85; }
-        .pos-help-btn:hover, .pos-help-btn:focus-visible { opacity: 1; outline: none; }
-        
-        .pos-help-btn::after { content: attr(data-help); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 11001; display: none; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 12px; background: #2a2a32; color: #fff; border: 1px solid #93c5fd; box-shadow: 0 10px 24px rgba(0,0,0,.35); font-size: 12.5px; font-weight: 600; line-height: 1.55; letter-spacing: .02em; white-space: normal; pointer-events: none; box-sizing: border-box; }
-        .pos-help-btn:hover::after, .pos-help-btn:focus-visible::after { display: block; }
-        
         .pos-help-wrap { pointer-events: auto; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 8px; margin-bottom: 8px; color: #93c5fd; font-size: 15px; line-height: 1; vertical-align: 1px; cursor: pointer; opacity: .85; }
         .pos-help-wrap:hover, .pos-help-wrap:focus-visible { opacity: 1; outline: none; }
         .pos-help-pop { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); z-index: 11001; display: none; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 12px; background: #2a2a32; color: #fff; border: 1px solid #93c5fd; box-shadow: 0 10px 24px rgba(0,0,0,.35); font-size: 12.5px; font-weight: 600; line-height: 1.55; letter-spacing: .02em; white-space: normal; pointer-events: none; box-sizing: border-box; }
         .pos-help-wrap:hover .pos-help-pop, .pos-help-wrap:focus-visible .pos-help-pop { display: block; }
-        .pos-help-tip { position: fixed; z-index: 11001; display: none; max-width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 12px; background: #2a2a32; color: #fff; border: 1px solid #93c5fd; box-shadow: 0 10px 24px rgba(0,0,0,.35); font-size: 12.5px; font-weight: 600; line-height: 1.55; letter-spacing: .02em; pointer-events: none; box-sizing: border-box; overflow-wrap: anywhere; }
-        .pos-help-tip.show { display: block; }
         /* 장 세션 전환 토스트: 오른쪽 아래 고정, 레이아웃을 밀지 않음 */
         .us-session-toast { position: fixed; right: 20px; bottom: 20px; z-index: 11000; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 20px 26px 20px 14px; border-radius: 12px; background: #2a2a32; color: #fff; border: 2px solid #60a5fa; box-shadow: 0 18px 44px rgba(0,0,0,.65), 0 0 24px rgba(59,130,246,.45); font-size: 17px; font-weight: 800; line-height: 1.5; letter-spacing: .04em; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .25s ease, transform .25s ease; }
         .us-session-toast.show { opacity: 1; transform: translateY(0); }
@@ -1525,11 +1472,9 @@
         .us-date-badges { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; margin-left: auto; max-width: 100%; }
         .us-date-badges .us-badge { font-size: 11px; padding: 3px 9px; }
         .us-date .us-wd { font-size: 12px; font-weight: 700; opacity: .6; margin-left: 2px; }
-        .us-badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .us-badge { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; color: #fff; background: #94a3b8; }
         .us-badge.open { background: #22c55e; }
         .us-badge.closed { background: #ef4444; }
-        .us-badge.ext { background: #f59e0b; }
         .us-badge.early { background: #f59e0b; }
         /* 장 시간 바 상태 배지 (세션별 색상, 바 색상과 동일) */
         .us-badge.s-night { background: #6366f1; color: #fff; }
@@ -1893,7 +1838,7 @@
 
 .alpaca-chart-wrap{position:absolute;inset:0}.alpaca-chart-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .alpaca-chart-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;padding:24px;text-align:center}
-.alpaca-chart-tools{position:absolute;top:6px;right:70px;display:flex;gap:4px;z-index:3}.alpaca-chart-tools button,.alpaca-chart-return{height:24px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:6px;background:rgba(42,42,50,.88);color:#e5e7eb;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}.alpaca-chart-tools button.on{border-color:#f59e0b;color:#f59e0b}.alpaca-chart-return{position:absolute;top:8px;right:8px;z-index:5}@media(max-width:640px){.alpaca-chart-tools{right:6px;top:38px}}
+.alpaca-chart-tools{position:absolute;top:6px;right:70px;display:flex;gap:4px;z-index:3}.alpaca-chart-tools button{height:24px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:6px;background:rgba(42,42,50,.88);color:#e5e7eb;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}.alpaca-chart-tools button.on{border-color:#f59e0b;color:#f59e0b}@media(max-width:640px){.alpaca-chart-tools{right:6px;top:38px}}
 
 .stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
 @media (max-width: 640px) {
@@ -7547,7 +7492,8 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             octx.strokeStyle = cs.borderTopColor || 'rgba(128,128,128,.4)';
             octx.beginPath(); octx.moveTo(0, headH - 0.5); octx.lineTo(mr.width, headH - 0.5); octx.stroke();
             octx.drawImage(chartCanvas, cr.left - mr.left, cr.top - mr.top, cr.width, cr.height);
-            out.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = chartSymbol + '-daily.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
+            var now = new Date(), fileDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            out.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileDate + '-' + chartSymbol + '.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
         }
         if (saveBtn) saveBtn.addEventListener('click', saveChartWindowImage);
     var head = backdrop.querySelector('.stock-chart-head');
@@ -7689,14 +7635,15 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             var volH = Math.round(plotH * 0.16), priceH = plotH - volH - 8;
             var startIdx = Math.max(0, endIdx - view);
             var n = endIdx - startIdx;
+            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
+            var drawEnd = Math.min(bars.length, startIdx + slots);
             var lo = Infinity, hi = -Infinity, vMax = 0;
-            for (var i = startIdx; i < endIdx; i++) {
+            for (var i = startIdx; i < drawEnd; i++) {
                 lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h);
                 vMax = Math.max(vMax, bars[i].v);
             }
             if (extQuote && extQuote.p) { lo = Math.min(lo, extQuote.p); hi = Math.max(hi, extQuote.p); }
             var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad; if (logScale) lo = Math.max(lo, 0.01);
-            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
             var x = function (i) { return (i - startIdx + 0.5) * plotW / slots; };
             var y = function (v) { return logScale ? topPad + (Math.log(hi) - Math.log(Math.max(v, 0.01))) / (Math.log(hi) - Math.log(lo)) * priceH : topPad + (hi - v) / (hi - lo) * priceH; };
             var bw = Math.max(1, Math.min(14, plotW / slots * 0.68));
@@ -7717,7 +7664,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 return d.toISOString().slice(0, 10);
             }
             for (var i2 = startIdx; i2 < startIdx + slots; i2++) {
-                var dateStr = i2 < endIdx ? bars[i2].t : futureDate(i2);
+                var dateStr = i2 < bars.length ? bars[i2].t : futureDate(i2);
                 var m = dateStr.slice(0, 7);
                 if (m !== lastMonth) {
                     lastMonth = m;
@@ -7731,7 +7678,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(plotW + 0.5, topPad); ctx.lineTo(plotW + 0.5, topPad + plotH); ctx.stroke();
             // 거래량
             var volTop = topPad + priceH + 8;
-            for (var i3 = startIdx; i3 < endIdx; i3++) {
+            for (var i3 = startIdx; i3 < drawEnd; i3++) {
                 var b = bars[i3];
                 ctx.fillStyle = b.c >= b.o ? 'rgba(0,161,130,.55)' : 'rgba(242,54,69,.55)';
                 var vh = vMax ? b.v / vMax * volH : 0;
@@ -7739,14 +7686,14 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             }
             ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.beginPath();
             var started = false;
-            for (var i4 = startIdx; i4 < endIdx; i4++) {
+            for (var i4 = startIdx; i4 < drawEnd; i4++) {
                 if (volMa[i4] == null || !vMax) continue;
                 var vy = volTop + volH - volMa[i4] / vMax * volH;
                 if (!started) { ctx.moveTo(x(i4), vy); started = true; } else ctx.lineTo(x(i4), vy);
             }
             ctx.stroke();
             // 캔들
-            for (var i5 = startIdx; i5 < endIdx; i5++) {
+            for (var i5 = startIdx; i5 < drawEnd; i5++) {
                 var c = bars[i5], col = c.c >= c.o ? UP : DOWN;
                 ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(x(i5), y(c.h)); ctx.lineTo(x(i5), y(c.l)); ctx.stroke();
@@ -7757,7 +7704,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             lines.forEach(function (ln) {
                 ctx.strokeStyle = ln.color; ctx.lineWidth = 1.4; ctx.beginPath();
                 var st = false;
-                for (var i6 = startIdx; i6 < endIdx; i6++) {
+                for (var i6 = startIdx; i6 < drawEnd; i6++) {
                     var v = ln.data[i6];
                     if (v == null) continue;
                     if (!st) { ctx.moveTo(x(i6), y(v)); st = true; } else ctx.lineTo(x(i6), y(v));
@@ -7766,23 +7713,23 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             });
             // 마지막 가격 점선
             var last = bars[bars.length - 1];
-            if (endIdx === bars.length && last.c >= lo && last.c <= hi) {
+            if (drawEnd === bars.length && last.c >= lo && last.c <= hi) {
                 ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath();
                 ctx.moveTo(0, y(last.c)); ctx.lineTo(plotW, y(last.c)); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = last.c >= last.o ? UP : DOWN;
                 ctx.fillRect(plotW + 2, y(last.c) - 9, axisW - 4, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(fmtP(last.c), plotW + 6, y(last.c) + 4);
             }
-            if (extQuote && extQuote.p && endIdx === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
+            if (extQuote && extQuote.p && drawEnd === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
                 ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([2, 3]); ctx.beginPath();
                 ctx.moveTo(0, y(extQuote.p)); ctx.lineTo(plotW, y(extQuote.p)); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = '#f59e0b'; ctx.fillRect(plotW + 2, y(extQuote.p) - 9, axisW - 4, 18);
                 ctx.fillStyle = '#111827'; ctx.fillText(fmtP(extQuote.p), plotW + 6, y(extQuote.p) + 4);
             }
             // 십자선
-            var hiIdx = hover >= startIdx && hover < endIdx ? hover : bars.length - 1;
+            var hiIdx = hover >= startIdx && hover < drawEnd ? hover : bars.length - 1;
             if (hoverX != null && hoverX >= 0 && hoverX <= plotW) {
-                var crossX = hover >= startIdx && hover < endIdx ? x(hover) : hoverX;
+                var crossX = hover >= startIdx && hover < drawEnd ? x(hover) : hoverX;
                 ctx.strokeStyle = muted; ctx.setLineDash([3, 3]); ctx.beginPath();
                 ctx.moveTo(crossX, topPad); ctx.lineTo(crossX, topPad + plotH);
                 if (hoverY != null && hoverY >= topPad && hoverY <= topPad + priceH) { ctx.moveTo(0, hoverY); ctx.lineTo(plotW, hoverY); }
@@ -7794,7 +7741,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 }
                 ctx.fillStyle = dark ? '#4b5563' : '#9ca3af';
                 var slotIdx = startIdx + Math.floor(crossX / plotW * slots);
-                var dt = slotIdx < endIdx ? bars[Math.max(startIdx, slotIdx)].t : futureDate(slotIdx), dw = ctx.measureText(dt).width + 12;
+                var dt = slotIdx < bars.length ? bars[Math.max(startIdx, slotIdx)].t : futureDate(slotIdx), dw = ctx.measureText(dt).width + 12;
                 ctx.fillRect(Math.max(0, Math.min(plotW - dw, crossX - dw / 2)), topPad + plotH + 2, dw, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(dt, Math.max(0, Math.min(plotW - dw, crossX - dw / 2)) + 6, topPad + plotH + 15);
             }
@@ -7824,7 +7771,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#f59e0b';
                 ctx.fillText(extQuote.label + ' ' + fmtP(extQuote.p) + ' (' + (echg >= 0 ? '+' : '') + echg.toFixed(2) + '%)' + (extQuote.time ? ' · ' + extQuote.time + ' ET' : '') + ' · 15분 지연', 8, 34);
             }
-            canvas._geom = { startIdx: startIdx, n: n, slots: slots, plotW: plotW };
+            canvas._geom = { startIdx: startIdx, n: n, slots: slots, plotW: plotW, rightBars: rightBars, drawEnd: drawEnd };
         }
         draw();
         if (chartRO) chartRO.disconnect();
@@ -7836,13 +7783,16 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             if (!g) return;
             if (dragX != null) {
                 var barsPerPx = (g.slots || g.n) / g.plotW;
-                endIdx = Math.max(view, Math.min(bars.length, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
+                var rb = g.rightBars || Math.max(8, Math.round(view * 0.10));
+                var minEnd = Math.max(view, bars.length - rb);
+                var maxEnd = bars.length + Math.max(0, view - 30);
+                endIdx = Math.max(minEnd, Math.min(maxEnd, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
             }
             hoverY = e.clientY - r.top;
             hoverX = e.clientX - r.left;
             var idx = g.startIdx + Math.floor(hoverX / g.plotW * (g.slots || g.n));
-            hover = idx >= g.startIdx && idx < g.startIdx + g.n ? idx : -1;
+            hover = idx >= g.startIdx && idx < (g.drawEnd != null ? g.drawEnd : g.startIdx + g.n) ? idx : -1;
             draw();
         });
         canvas.addEventListener('pointerdown', function (e) { dragX = e.clientX; dragEnd = endIdx; canvas.setPointerCapture(e.pointerId); });
@@ -7851,7 +7801,8 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             view = Math.max(30, Math.min(bars.length, Math.round(view * (e.deltaY > 0 ? 1.15 : 0.87))));
-            endIdx = Math.max(view, Math.min(bars.length, endIdx));
+            var rb2 = Math.max(8, Math.round(view * 0.10));
+            endIdx = Math.max(Math.max(view, bars.length - rb2), Math.min(bars.length + Math.max(0, view - 30), endIdx));
             draw();
         }, { passive: false });
         canvas._redraw = function () { recompute(); draw(); };
