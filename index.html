@@ -5136,8 +5136,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 전 종목 구조·기준값(SMA·52주 문턱)은 5분 캐시로 재사용해 렉을 줄이고,
             // 가격만 Alpaca 스냅샷으로 매분 덮어 실시간으로 센다.
             const preNow = isPremarketSession();
+            // 09:45 ET 전 스캐너 행은 전일 값, 후에는 오늘 지연 값이다.
+            // 경계를 넘으면 5분 캐시를 버리고 다시 받아야 전일 고가/저가가
+            // 오늘 값으로 섞이지 않는다.
+            const phaseNow = preNow ? 'pre' : ((nyClock() || {}).min >= 585 ? 'late' : 'early');
             let rows;
-            if (breadthRowsCache && breadthRowsPre === preNow && Date.now() - breadthRowsAt < 300000) {
+            if (breadthRowsCache && breadthRowsPre === phaseNow && Date.now() - breadthRowsAt < 300000) {
                 rows = breadthRowsCache;
             } else {
                 const j = await scan('america', {
@@ -5147,7 +5151,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 6000],
                 });
                 rows = j.data || [];
-                breadthRowsCache = rows; breadthRowsAt = Date.now(); breadthRowsPre = preNow;
+                breadthRowsCache = rows; breadthRowsAt = Date.now(); breadthRowsPre = phaseNow;
             }
             // Alpaca 실시간 오버레이: 500종목씩 순서대로, 덩어리마다 한 프레임 쉬어 렉 방지.
             // 정규장 IEX 실시간, 프리장 delayed_sip(15분 지연). 실패하면 스캐너 값으로 센다.
@@ -5192,7 +5196,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     breadthAlpaca = applied > 0;
                 } catch (e) { breadthAlpaca = false; }
             }
-            let adv = 0, dec = 0, flat = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0;
+            let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0, advDecCounted = 0;
             const nhList = [], nlList = [];
             // 프리장(04:00~09:30 ET)에는 정규장 필드(change/high/low/close)가
             // 전일 값이라 그대로 세면 어제 숫자가 고정된다. 프리장 체결이 있는
@@ -5208,13 +5212,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const preHold = isPremarketSession() && !!nyNow
                 && (nyNow.min < 256 || preTradedCount === 0);
             const pre = isPremarketSession() && !preHold;
+            // 정규장 개장 직후(09:45 ET 전)에는 스캐너 고가/저가·등락률이
+            // 아직 전일 값이다. 오늘 IEX 체결이 없는 종목(_ap 없음)이 아래
+            // 스캐너 분기로 떨어지면 어제 신고가/신저가가 오늘 개수로 다시
+            // 세어져 폭등하므로, 그 종목은 오늘 데이터가 올 때까지 세지 않는다.
+            const skipScanner = breadthAlpaca && bSession === 'regular' && phaseNow === 'early';
             for (const r of rows) {
                 const d = r.d;
                 let price = d[5];
                 if (breadthAlpaca && r._ap != null) {
                     price = r._ap;
                     const chg = (r._ap - r._apPrev) / r._apPrev * 100;
-                    if (chg > 0) adv++; else if (chg < 0) dec++; else flat++;
+                    advDecCounted++;
+                    if (chg > 0) adv++; else if (chg < 0) dec++;
                     // 개수는 현재 52주 고가/저가(d[3]/d[4]) 기준으로 센다.
                     // [1] 문턱값(d[13]/d[14])은 실제 값이 검증되지 않아 개수
                     // 기준으로는 쓰지 않고, 차트 역산용 문턱으로만 sanity
@@ -5225,7 +5235,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     // 오늘 고가/저가: 스캐너(전 거래소·지연)와 Alpaca(최근)를 합친 최대/최소.
                     // 단 09:45 ET 전에는 스캐너 고가/저가가 아직 전날 값이라 빼고
                     // Alpaca 오늘 값만으로 센다(전날 범위가 오늘로 세어지는 것 방지).
-                    const scannerToday = !pre && nyNow && nyNow.min >= 585;
+                    const scannerToday = phaseNow === 'late';
                     const hi = Math.max(d[1] != null && scannerToday ? d[1] : -Infinity, r._apHigh != null ? r._apHigh : -Infinity, r._ap);
                     const lo = Math.min(d[2] != null && scannerToday ? d[2] : Infinity, r._apLow != null ? r._apLow : Infinity, r._ap);
                     if (thrH != null && hi >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
@@ -5236,7 +5246,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         price = pc;
                         const pchg = d[16] != null ? d[16]
                             : (d[5] > 0 ? (pc - d[5]) / d[5] * 100 : null);
-                        if (pchg > 0) adv++; else if (pchg < 0) dec++; else if (pchg != null) flat++;
+                        if (pchg != null) advDecCounted++;
+                        if (pchg > 0) adv++; else if (pchg < 0) dec++;
                         // 프리장 신고가/신저가: 프리장 현재가가 52주 고가/저가에
                         // 닿았는지 본다. 프리장 고가/저가 필드는 쓰지 않으므로,
                         // 닿았다가 되돌린 종목은 빠진다.
@@ -5245,7 +5256,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         if (d[3] != null && pc >= d[3]) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
                         if (d[4] != null && pc <= d[4]) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: listThrL }); }
                     }
-                } else {
+                } else if (!skipScanner) {
+                    if (d[0] != null) advDecCounted++;
                     if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
                     // 문턱값 = 어제까지의 52주 고가/저가. 오늘 5분봉이 이 값을 처음
                     // 넘은(밑돈) 시각이 그 종목이 신고가/신저가가 된 시각이다.
@@ -5263,7 +5275,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             } else {
                 // 프리장 상승/하락 비율은 체결 있는 종목끼리만 나눈다.
                 // 체결 없는 종목까지 분모에 넣으면 개장 전 내내 비율이 0에 붙는다.
-                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, pre ? flat : Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
+                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, advDecCounted - adv - dec), 'mbAdvBarFlat');
                 setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
                 // 호버 5분 동향 차트도 프리장(04:00 ET)부터 이어지므로
                 // 프리장 목록을 오늘 날짜와 함께 저장한다. 날짜가 다른
