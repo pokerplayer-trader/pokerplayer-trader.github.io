@@ -1246,6 +1246,8 @@
         .hm-settings input[type="password"], .hm-settings input[type="text"] { flex: 1 1 180px; min-width: 140px; text-align: left; }
         .hm-settings button { padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
         .hm-settings button.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .hm-settings a.hm-link-btn { padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .hm-settings a.hm-link-btn:hover { background: var(--bg-color); }
         .hm-settings .hm-note { font-size: 11px; line-height: 1.55; opacity: .65; }
         /* Finnhub 키 입력: 점 표시 + 눈 버튼 (달력 전용) */
         .fh-key-wrap { position: relative; flex: 1 1 220px; min-width: 160px; display: flex; align-items: center; }
@@ -1731,6 +1733,7 @@
     .hm-legend-cell { flex: 1; min-width: 0; }
     .hm-settings { padding: 10px; }
     .hm-settings button { flex: 1; padding: 9px 8px; }
+    .hm-settings a.hm-link-btn { flex: 1; padding: 9px 8px; text-align: center; }
     .hm-settings button.fh-eye-btn { flex: none; }
     .hm-breadth { gap: 8px 12px; padding: 9px 10px 2px; }
     .hm-breadth-nums { font-size: 11.5px; gap: 4px; white-space: nowrap; }
@@ -2121,6 +2124,7 @@
             <span class="fh-key-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"></span>
             <button type="button" class="primary" id="hmAlpacaSave">저장·연결</button>
             <button type="button" id="hmAlpacaClear">지우기</button>
+            <a class="hm-link-btn" href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener noreferrer" title="Alpaca 대시보드에서 API 키 받기 (새 창)">Alpaca API 받기 ↗</a>
             <span class="hm-note" id="hmAlpacaStatus"></span>
         </div>
         <div class="hm-note">Alpaca 키·시크릿이 있으면 히트맵 가격·등락률(무료 Basic: 프리장 04:00~09:30 ET는 전 거래소 SIP 15분 지연, 정규장은 IEX 실시간, 그 밖의 시간은 SIP 15분 지연 종가)과 신고가/신저가 5분 동향 차트를 Alpaca로 받아요. 섹터·산업·시가총액 같은 구조 정보는 Alpaca에 없어서 기존 스캐너에서 가져와요. 키가 없으면 스캐너의 프리장·정규장 값으로 표시해요 (약 15분 지연). 키는 로그인한 계정에만 저장되고 다른 계정에는 공유되지 않아요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요. Finnhub 키는 달력 휴장 정보에만 써요 (달력에서 입력).</div>
@@ -5308,6 +5312,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 칸에 마우스를 대면 히스토그램(신고가 플러스·신저가 마이너스 막대와
     // 순값 선)만 뜬다. 클릭 토글은 없다.
     let nhnlPop = null, nhnlHideT = null, nhnlHoverIdx = null, nhnlGeom = null;
+    let nhnlView = { start: 240, end: 960 };   // 휠 확대/축소 구간 (뉴욕 분)
     let nhnlLog = true;
     try { nhnlLog = localStorage.getItem('nhnlLogScale') !== '0'; } catch (e) {}
     // Alpaca 요청 제한(429)에 걸리면 전체를 실패시키지 않고 쉬었다가 같은 요청을 다시 보낸다.
@@ -5348,7 +5353,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (nhnlHoverIdx !== null) { nhnlHoverIdx = null; drawNhNl(); }
                 return;
             }
-            const minute = 240 + (x - nhnlGeom.padL) / nhnlGeom.iw * (960 - 240);
+            const minute = nhnlView.start + (x - nhnlGeom.padL) / nhnlGeom.iw * (nhnlView.end - nhnlView.start);
             let best = 0, bd = Infinity;
             nhnlGeom.pts.forEach((pt, i) => { const d = Math.abs(pt.m + 2.5 - minute); if (d < bd) { bd = d; best = i; } });
             if (best !== nhnlHoverIdx) { nhnlHoverIdx = best; drawNhNl(); }
@@ -5356,6 +5361,38 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         cv0.addEventListener('mouseleave', () => {
             if (nhnlHoverIdx !== null) { nhnlHoverIdx = null; drawNhNl(); }
         });
+        // 휠 확대/축소: 마우스 위치를 중심으로 구간을 줄이고 늘린다.
+        cv0.addEventListener('wheel', e => {
+            if (!nhnlGeom) return;
+            e.preventDefault();
+            const r = cv0.getBoundingClientRect();
+            const x = Math.min(Math.max(e.clientX - r.left, nhnlGeom.padL), nhnlGeom.W - nhnlGeom.padR);
+            const span = nhnlView.end - nhnlView.start;
+            const center = nhnlView.start + (x - nhnlGeom.padL) / nhnlGeom.iw * span;
+            const next = Math.min(720, Math.max(30, span * (e.deltaY < 0 ? 0.75 : 1.3333)));
+            if (Math.abs(next - span) < 0.5) return;
+            const ratio = (center - nhnlView.start) / span;
+            nhnlView.start = center - next * ratio;
+            nhnlView.end = nhnlView.start + next;
+            if (nhnlView.start < 240) { nhnlView.end += 240 - nhnlView.start; nhnlView.start = 240; }
+            if (nhnlView.end > 960) { nhnlView.start -= nhnlView.end - 960; nhnlView.end = 960; }
+            nhnlView.start = Math.max(240, nhnlView.start);
+            drawNhNl();
+        }, { passive: false });
+        // 확대한 뒤에는 끌어서 이동, 더블클릭하면 전체 구간으로 복귀.
+        let nhnlDrag = null;
+        cv0.addEventListener('mousedown', e => { nhnlDrag = { x: e.clientX, start: nhnlView.start, end: nhnlView.end }; });
+        window.addEventListener('mousemove', e => {
+            if (!nhnlDrag || !nhnlGeom) return;
+            const span = nhnlDrag.end - nhnlDrag.start;
+            if (span >= 720) return;
+            const dm = (e.clientX - nhnlDrag.x) / nhnlGeom.iw * span;
+            nhnlView.start = Math.min(960 - span, Math.max(240, nhnlDrag.start - dm));
+            nhnlView.end = nhnlView.start + span;
+            drawNhNl();
+        });
+        window.addEventListener('mouseup', () => { nhnlDrag = null; });
+        cv0.addEventListener('dblclick', () => { nhnlView = { start: 240, end: 960 }; drawNhNl(); });
         return nhnlPop;
     }
     function drawNhNl() {
@@ -5364,7 +5401,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const sess = p ? nhnlSession(p) : null;
         const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
         const pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl }));
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
             (raw.length && nhnlLists && nhnlLists.date === nhnlData.date && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
                 ? ' 도달 확인 종목은 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개예요.' : '');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
@@ -5415,18 +5452,23 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             ctx.fillText(String(Math.round(v)), padL - 5, yy + 3);
         });
         ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'center';
-        // 뉴욕 시간 축 (프리장 04:00~16:00 고정 위치에 눈금)
-        [240, 360, 480, 570, 660, 780, 960].forEach(m => {
-            const xx = padL + (m - 240) / (960 - 240) * iw;
+        // 뉴욕 시간 축 (보이는 구간에 맞춰 눈금 간격 조절)
+        const spanM = nhnlView.end - nhnlView.start;
+        const tickStep = spanM > 480 ? 120 : spanM > 240 ? 60 : spanM > 120 ? 30 : 15;
+        const tickList = [];
+        for (let m = Math.ceil(nhnlView.start / tickStep) * tickStep; m <= nhnlView.end; m += tickStep) tickList.push(m);
+        tickList.forEach(m => {
+            const xx = padL + (m - nhnlView.start) / spanM * iw;
             const hh = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0');
             ctx.fillText(hh + ':' + mm, Math.min(Math.max(xx, padL + 14), W - padR - 14), H - 6);
         });
         if (pts.length) {
             // 하루 전체 폭에 맞춰 그리고, 아직 안 온 시간은 빈칸으로 둔다.
-            const xOf = i => padL + ((pts[i].m - 240) / (960 - 240)) * iw + (iw / ((960 - 240) / 5)) / 2;
-            const barW = Math.max(1, (iw / ((960 - 240) / 5)) * 0.8);
+            const xOf = i => padL + ((pts[i].m - nhnlView.start) / spanM) * iw + (iw / (spanM / 5)) / 2;
+            const barW = Math.max(1, (iw / (spanM / 5)) * 0.8);
+            ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, iw, ih); ctx.clip();
             // 정규장 개장(09:30) 경계선
-            const openX = padL + (570 - 240) / (960 - 240) * iw;
+            const openX = padL + (570 - nhnlView.start) / spanM * iw;
             ctx.strokeStyle = 'rgba(180,180,190,.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
             ctx.beginPath(); ctx.moveTo(openX, padT); ctx.lineTo(openX, padT + ih); ctx.stroke();
             ctx.setLineDash([]);
@@ -5450,6 +5492,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 ctx.fillStyle = '#f23645'; ctx.beginPath(); ctx.arc(hx, y(-hp.down), 3, 0, 7); ctx.fill();
                 ctx.fillStyle = '#f3f4f6'; ctx.beginPath(); ctx.arc(hx, y(hp.up - hp.down), 3.5, 0, 7); ctx.fill();
             }
+            ctx.restore();
         }
         if (pop.classList.contains('show')) positionNhNlPop();
     }
