@@ -5107,6 +5107,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
 // ---- 시장 강도 (Market Breadth): 히트맵 아래 4칸, 60초마다 갱신 ----
     let breadthBusy = false, breadthLastAt = 0, breadthTimer = null, nhnlAutoAt = 0;
+    // Finviz 시장 강도와 같은 종목 범위: NYSE·NASDAQ·AMEX의 보통주 + ADR + 리츠.
+    // 우선주·ETF·폐쇄형 펀드·워런트·유닛은 뺀다. 행의 d 끝 두 칸은 type, typespecs.
+    function finvizUniverse(data) {
+        return (data || []).filter(r => {
+            const type = r.d[r.d.length - 2], specs = r.d[r.d.length - 1] || [];
+            const sym = String(r.s).split(':').pop();
+            if (specs.includes('preferred') || /\/(P[A-Z]?|U|W|WS|R|RT)$|\.(U|W|WS|R|RT)$|\.P[A-Z]?$/.test(sym)) return false;
+            if (type === 'fund') return specs.includes('reit');
+            return type === 'stock' || type === 'dr';
+        });
+    }
     let breadthRowsCache = null, breadthRowsAt = 0, breadthRowsPre = null, breadthAlpaca = false;
     function setBreadth(upId, downId, upBarId, downBarId, up, down, flat, flatBarId) {
         const total = up + down + (flat || 0);
@@ -5145,12 +5156,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 rows = breadthRowsCache;
             } else {
                 const j = await scan('america', {
-                    symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
+                    symbols: { query: { types: ['stock', 'dr', 'fund'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
                     markets: ['america'],
-                    columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preNow ? ['premarket_close', 'premarket_change', 'premarket_volume'] : []),
-                    sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 6000],
+                    columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preNow ? ['premarket_close', 'premarket_change', 'premarket_volume'] : [], ['type', 'typespecs']),
+                    sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 20000],
                 });
-                rows = j.data || [];
+                rows = finvizUniverse(j.data);
                 breadthRowsCache = rows; breadthRowsAt = Date.now(); breadthRowsPre = phaseNow;
             }
             // Alpaca 실시간 오버레이: 500종목씩 순서대로, 덩어리마다 한 프레임 쉬어 렉 방지.
@@ -5195,6 +5206,27 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     }
                     breadthAlpaca = applied > 0;
                 } catch (e) { breadthAlpaca = false; }
+            }
+            // 스캐너는 오늘 거래가 없는 종목에 마지막 거래일의 고가/저가를 그대로 준다.
+            // 신고가/신저가 후보 중 IEX 체결이 없는 종목은 전 거래소(15분 지연) 일봉 날짜를 확인한다.
+            rows.forEach(r => { r._stale = false; });
+            const cn = nyClock(), target = cn ? nhnlSession(cn) : null;
+            if (bKeys && target && bSession !== 'pre' && Date.now() >= alpacaBlockedUntil) {
+                try {
+                    const toS = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.'); };
+                    const cand = rows.filter(r => r._ap == null && ((r.d[1] != null && r.d[3] != null && r.d[1] >= r.d[3]) || (r.d[2] != null && r.d[4] != null && r.d[2] <= r.d[4])));
+                    for (let i = 0; i < cand.length; i += 500) {
+                        const part = cand.slice(i, i + 500), syms = part.map(r => toS(r.s.split(':').pop()));
+                        const j = await alpacaSnapshot(syms, 'delayed_sip', bKeys);
+                        const snaps = (j && j.snapshots) || j;
+                        if (!snaps) continue;
+                        part.forEach((r, k) => {
+                            const bar = snaps[syms[k]] && snaps[syms[k]].dailyBar;
+                            const at = bar && bar.t ? nyClock(new Date(bar.t)) : null;
+                            r._stale = !!at && nyDateKey(at) !== nyDateKey({ year: +target.date.slice(0, 4), month: +target.date.slice(5, 7), day: +target.date.slice(8) });
+                        });
+                    }
+                } catch (e) { /* 확인 실패 시 스캐너 값 유지 */ }
             }
             let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0, advDecCounted = 0;
             const nhList = [], nlList = [];
@@ -5253,16 +5285,16 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         // 닿았다가 되돌린 종목은 빠진다.
                         const listThrH = (d[13] > 0 && d[3] > 0 && d[13] <= d[3] * 1.001 && d[13] >= d[3] * 0.8) ? d[13] : d[3];
                         const listThrL = (d[14] > 0 && d[4] > 0 && d[14] >= d[4] * 0.999 && d[14] <= d[4] * 1.25) ? d[14] : d[4];
-                        if (d[3] != null && pc >= d[3]) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
-                        if (d[4] != null && pc <= d[4]) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: listThrL }); }
+                        if (!breadthAlpaca && d[3] != null && pc >= d[3]) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
+                        if (!breadthAlpaca && d[4] != null && pc <= d[4]) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: listThrL }); }
                     }
                 } else if (!skipScanner) {
                     if (d[0] != null) advDecCounted++;
                     if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
                     // 문턱값 = 어제까지의 52주 고가/저가. 오늘 5분봉이 이 값을 처음
                     // 넘은(밑돈) 시각이 그 종목이 신고가/신저가가 된 시각이다.
-                    if (d[1] != null && d[1] === d[3]) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: (d[13] > 0 && d[3] > 0 && d[13] <= d[3] * 1.001 && d[13] >= d[3] * 0.8) ? d[13] : d[3] }); }
-                    if (d[2] != null && d[2] === d[4]) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: (d[14] > 0 && d[4] > 0 && d[14] >= d[4] * 0.999 && d[14] <= d[4] * 1.25) ? d[14] : d[4] }); }
+                    if (!r._stale && d[1] != null && d[1] >= d[3]) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: (d[13] > 0 && d[3] > 0 && d[13] <= d[3] * 1.001 && d[13] >= d[3] * 0.8) ? d[13] : d[3] }); }
+                    if (!r._stale && d[2] != null && d[2] <= d[4]) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: (d[14] > 0 && d[4] > 0 && d[14] >= d[4] * 0.999 && d[14] <= d[4] * 1.25) ? d[14] : d[4] }); }
                 }
                 if (price != null && d[6] != null) { if (price > d[6]) a50++; else if (price < d[6]) b50++; }
                 if (price != null && d[7] != null) { if (price > d[7]) a200++; else if (price < d[7]) b200++; }
@@ -5273,9 +5305,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, rows.length || 1, 'mbAdvBarFlat');
                 setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
             } else {
-                // 프리장 상승/하락 비율은 체결 있는 종목끼리만 나눈다.
-                // 체결 없는 종목까지 분모에 넣으면 개장 전 내내 비율이 0에 붙는다.
-                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, advDecCounted - adv - dec), 'mbAdvBarFlat');
+                // Finviz처럼 상승/하락 비율의 분모는 보합·미체결을 포함한 전체 종목이다.
+                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
                 setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
                 // 호버 5분 동향 차트도 프리장(04:00 ET)부터 이어지므로
                 // 프리장 목록을 오늘 날짜와 함께 저장한다. 날짜가 다른
@@ -5290,6 +5321,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 // 않고, 차트 쪽이 필요할 때 오늘 목록을 직접 받게 둔다.
                 if (!(preHold && nyNow && nyNow.min >= 256)) {
                     nhnlLists = { nh: nhList, nl: nlList, nhCount: nh, nlCount: nl, date: listDate };
+                    // 카드에 표시한 값을 5분 구간별로 그대로 저장 (차트는 이 값을 우선 사용)
+                    const today = lp ? lp.year + '-' + String(lp.month).padStart(2, '0') + '-' + String(lp.day).padStart(2, '0') : null;
+                    if (listDate && listDate === today && lp.min >= 240 && lp.min < 960 && heatmapSession() !== 'closed' && !preHold) {
+                        const rec = readNhNlRec(listDate);
+                        rec[Math.floor(lp.min / 5) * 5] = [nh, nl];
+                        try { localStorage.setItem('nhnlCardRec3', JSON.stringify({ date: listDate, rec })); } catch (e) {}
+                    }
                 }
             }
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
@@ -5299,16 +5337,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
-        // 시장 강도 신고가/신저가 수는 IEX 실시간이라, 현재 5분 구간 값을
-        // 차트 꼬리에 얹어 매분 따라오게 한다. 최근 구간 역산은 IEX 5분봉으로 채운다.
-        if (breadthAlpaca && heatmapSession() === 'regular' && nhnlLists && nhnlLists.date) {
-            const lp = nyClock();
-            if (lp && lp.min >= 570 && lp.min < 960) {
-                if (!nhnlLive || nhnlLive.date !== nhnlLists.date) nhnlLive = { date: nhnlLists.date, pts: new Map() };
-                const m = Math.floor(lp.min / 5) * 5;
-                nhnlLive.pts.set(m, { m, nh: nhnlLists.nhCount, nl: nhnlLists.nlCount });
-            }
-        }
         if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
         // 신고가/신저가 창을 열어 둔 채로도 차트가 따라오게 한다.
         // 종목별 5분봉 역산은 무거우므로 4분에 한 번만 다시 받는다.
@@ -5338,7 +5366,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let nhnlLists = null;          // {nh:[{sym,thr}], nl:[...], nhCount, nlCount, date}
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
-    let nhnlLive = null;             // {date, pts:Map(뉴욕 분 -> {m,nh,nl})} 정규장 실시간 꼬리
+    function readNhNlRec(date) {
+        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec3') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
+    }
     function getAlpacaKeys() {
         try {
             const k = (localStorage.getItem(KEY_ALPACA) || '').trim();
@@ -5362,13 +5392,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const today = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
         const preMode = date === today && p && p.min >= 240 && p.min < 585;
         const j = await scan('america', {
-            symbols: { query: { types: ['stock'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
+            symbols: { query: { types: ['stock', 'dr', 'fund'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
             markets: ['america'],
-            columns: ['high', 'low', 'price_52_week_high', 'price_52_week_low', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preMode ? ['premarket_close', 'premarket_volume'] : []),
-            range: [0, 6000],
+            columns: ['high', 'low', 'price_52_week_high', 'price_52_week_low', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preMode ? ['premarket_close', 'premarket_volume'] : [], ['type', 'typespecs']),
+            range: [0, 20000],
         });
         const nh = [], nl = [];
-        for (const r of (j.data || [])) {
+        for (const r of finvizUniverse(j.data)) {
             const d = r.d, sym = r.s.split(':').pop();
             const listThrH = (d[4] > 0 && d[2] > 0 && d[4] <= d[2] * 1.001 && d[4] >= d[2] * 0.8) ? d[4] : d[2];
             const listThrL = (d[5] > 0 && d[3] > 0 && d[5] >= d[3] * 0.999 && d[5] <= d[3] * 1.25) ? d[5] : d[3];
@@ -5378,8 +5408,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (d[2] != null && pc >= d[2]) nh.push({ sym, thr: listThrH });
                 if (d[3] != null && pc <= d[3]) nl.push({ sym, thr: listThrL });
             } else {
-                if (d[0] != null && d[0] === d[2]) nh.push({ sym, thr: listThrH });
-                if (d[1] != null && d[1] === d[3]) nl.push({ sym, thr: listThrL });
+                if (d[0] != null && d[0] >= d[2]) nh.push({ sym, thr: listThrH });
+                if (d[1] != null && d[1] <= d[3]) nl.push({ sym, thr: listThrL });
             }
         }
         nhnlLists = { nh, nl, nhCount: nh.length, nlCount: nl.length, date };
@@ -5403,6 +5433,38 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             dt -= 86400000;
         }
         return null;
+    }
+    // 기준선은 '전일까지 52주 고가/저가'. 5분봉과 같은 Alpaca 일봉(분할 반영)으로 계산한다.
+    const nhnlThr = new Map();   // 거래일|종목 -> {h, l}
+    async function loadThresholds(date, syms, keys) {
+        const need = [...new Set(syms)].filter(s => !nhnlThr.has(date + '|' + s));
+        const dayStart = nyTimeToUtc(date, 0).getTime();
+        const from = new Date(dayStart - 365 * 86400000).toISOString(), to = new Date(dayStart - 1000).toISOString();
+        const chunkFetch = async chunk => {
+            const got = {};
+            let token = '';
+            do {
+                const res = await alpacaFetch('https://data.alpaca.markets/v2/stocks/bars?symbols=' + encodeURIComponent(chunk.join(',')) +
+                    '&timeframe=1Day&start=' + encodeURIComponent(from) + '&end=' + encodeURIComponent(to) +
+                    '&limit=10000&feed=sip&adjustment=split' + (token ? '&page_token=' + encodeURIComponent(token) : ''), keys);
+                if (!res.ok) {
+                    if (res.status !== 400 && res.status !== 422) throw new Error('Alpaca 일봉 ' + res.status);
+                    if (chunk.length > 1) {   // 잘못된 종목이 섞였으면 반으로 나눠 다시
+                        const half = Math.ceil(chunk.length / 2);
+                        await chunkFetch(chunk.slice(0, half)); await chunkFetch(chunk.slice(half));
+                    }
+                    return;
+                }
+                const j = await res.json();
+                for (const [sym, arr] of Object.entries(j.bars || {})) {
+                    const t = got[sym] || (got[sym] = { h: -Infinity, l: Infinity });
+                    for (const b of arr) { t.h = Math.max(t.h, b.h); t.l = Math.min(t.l, b.l); }
+                }
+                token = j.next_page_token || '';
+            } while (token);
+            for (const sym in got) nhnlThr.set(date + '|' + sym, got[sym]);
+        };
+        for (let i = 0; i < need.length; i += 30) await chunkFetch(need.slice(i, i + 30));
     }
     async function buildNhNl() {
         if (nhnlBusy) return;
@@ -5428,69 +5490,78 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (end <= start) { nhnlMsg = '아직 역산할 5분봉이 없어요. 프리장 시작 15분 뒤부터 그려져요 (무료 데이터 15분 지연).'; return; }
             const all = [...lists.nh.map(x => ({ ...x, side: 0 })), ...lists.nl.map(x => ({ ...x, side: 1 }))];
             const firstAt = new Map();   // sym+side -> 처음 도달한 구간(뉴욕 분)
-            const bestAt = new Map();    // sym+side -> {m, v} 고가 최대/저가 최소 봉 (문턱 도달 봉을 못 찾은 종목 배치용)
+            const seen = new Set();      // 5분봉을 받은 종목
+            const best = new Map();      // 당일 최고/최저 봉 (추정 배치용)
             // TradingView 우선주 표기(BAC/PB, TFIN/P)를 Alpaca 표기(BAC.PRB, TFIN.PR)로 바꾼다.
             // 예전 코드는 BAC-PB로 보내서, 잘못된 종목 하나 때문에 요청 전체가 400으로 실패했다.
             const toAlpaca = sym => {
                 const m = sym.match(/^(.+)\/P([A-Z]?)$/);
                 return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.');
             };
+            await loadThresholds(date, all.map(x => toAlpaca(x.sym)), keys);
+            for (const x of all) {
+                const t = nhnlThr.get(date + '|' + toAlpaca(x.sym));
+                x.thr = t ? (x.side === 0 ? t.h : t.l) : null;
+            }
             // 구간별 5분봉 조회. SIP(전 거래소)는 무료라 최근 15분이 늦게 오므로
             // 그 구간은 IEX 실시간 5분봉으로 따로 받아 처음부터 빈틈없이 채운다.
             // IEX에 체결이 없는 종목은 SIP가 들어올 때 보정된다.
-            const fetchBars = async (feed, from, to) => {
-            for (let i = 0; i < all.length; i += 60) {
-                const chunk = all.slice(i, i + 60);   // 60종목×144봉(04:00~16:00)이 limit 10000 안에 들어간다
-                let syms = [...new Set(chunk.map(x => toAlpaca(x.sym)))];
-                let token = '';
-                for (;;) {
-                    const url = 'https://data.alpaca.markets/v2/stocks/bars?symbols=' + encodeURIComponent(syms.join(',')) +
-                        '&timeframe=5Min&start=' + encodeURIComponent(from.toISOString()) + '&end=' + encodeURIComponent(to.toISOString()) +
-                        '&limit=10000&feed=' + feed + '&adjustment=raw&sort=asc' + (token ? '&page_token=' + encodeURIComponent(token) : '');
-                    const res = await alpacaFetch(url, keys);
-                    if (!res.ok) {
-                        // 에러 본문을 그대로 보여준다. 잘못된 종목 하나가 섞이면 Alpaca가
-                        // 요청 전체를 400으로 거절하므로, 그 종목만 빼고 다시 보낸다.
-                        const body = await res.text().catch(() => '');
-                        let detail = body;
-                        try { const ej = JSON.parse(body); detail = (ej.message || body) + (ej.code ? ' (code ' + ej.code + ')' : ''); } catch (e) {}
-                        const bad = res.status === 400 && /invalid symbol/i.test(detail)
-                            ? syms.find(x => detail.includes(x)) : null;
-                        if (bad && syms.length > 1) { syms = syms.filter(x => x !== bad); token = ''; continue; }
-                        throw new Error('Alpaca ' + res.status + (detail ? ': ' + detail : '') +
-                            (res.status === 401 || res.status === 403 ? ' — 키·시크릿을 확인해 주세요' : ''));
-                    }
-                    const j = await res.json();
-                    const bars = j.bars || {};
-                    for (const x of chunk) {
-                        const id = x.sym + '|' + x.side;
-                        if (firstAt.has(id)) continue;
-                        const arr = bars[toAlpaca(x.sym)] || bars[x.sym] || [];
-                        // 스캐너 문턱값과 Alpaca 봉 고가/저가는 벤더가 달라 정확히
-                        // 일치하지 않는 종목이 많다. 허용 오차(0.05% 또는 1틱) 안에서
-                        // 닿은 것으로 보고, 그래도 못 찾으면 아래에서 고가 최대/
-                        // 저가 최소 봉 위치에 배치한다. 안 그러면 누적 개수가 실제
-                        // 총합보다 훨씬 작게 쌓이다가 맨 끝 실시간 값에서 튄다.
-                        const tol = Math.max(0.01, x.thr * 0.0005);
-                        for (const b of arr) {
-                            const t = new Date(b.t);
-                            const mins = Math.round((t.getTime() - start.getTime()) / 60000) + 240;
-                            const m5 = Math.max(240, Math.min(sess.closeMin - 5, Math.floor(mins / 5) * 5));
-                            const v = x.side === 0 ? b.h : b.l;
-                            const prevBest = bestAt.get(id);
-                            if (v != null && (!prevBest || (x.side === 0 ? v > prevBest.v : v < prevBest.v))) {
-                                bestAt.set(id, { m: m5, v });
+            // 잘못된 종목 하나가 섞이면 Alpaca가 요청 전체를 400으로 거절한다.
+            // 예전 코드는 에러 문구에서 그 종목을 못 찾으면 역산 전체를 던져서,
+            // 옛 차트(적은 개수)가 고정된 채 맨 끝 실시간 값만 튀었다. 이제는
+            // 실패한 덩어리를 반으로 쪼개 다시 보내고, 종목 하나만 남으면 그
+            // 종목만 빼고 나머지는 계속 받는다. 덩어리 하나의 실패로 전체
+            // 역산을 버리지 않는다.
+            const fetchBars = async (feed, from, to, items, chunkSize) => {
+                const list = items || all, size = chunkSize || 60;
+                const fetchChunk = async (chunk) => {
+                    const syms = [...new Set(chunk.map(x => toAlpaca(x.sym)))];
+                    let token = '';
+                    for (;;) {
+                        const url = 'https://data.alpaca.markets/v2/stocks/bars?symbols=' + encodeURIComponent(syms.join(',')) +
+                            '&timeframe=5Min&start=' + encodeURIComponent(from.toISOString()) + '&end=' + encodeURIComponent(to.toISOString()) +
+                            '&limit=10000&feed=' + feed + '&adjustment=raw&sort=asc' + (token ? '&page_token=' + encodeURIComponent(token) : '');
+                        const res = await alpacaFetch(url, keys);
+                        if (!res.ok) {
+                            const body = await res.text().catch(() => '');
+                            let detail = body;
+                            try { const ej = JSON.parse(body); detail = (ej.message || body) + (ej.code ? ' (code ' + ej.code + ')' : ''); } catch (e) {}
+                            if (res.status === 401 || res.status === 403) {
+                                throw new Error('Alpaca ' + res.status + (detail ? ': ' + detail : '') + ' — 키·시크릿을 확인해 주세요');
                             }
-                            if (!firstAt.has(id)) {
-                                const hit = x.side === 0 ? b.h >= x.thr - tol : b.l <= x.thr + tol;
-                                if (hit) firstAt.set(id, m5);
+                            if (chunk.length > 1) {
+                                const half = Math.ceil(chunk.length / 2);
+                                await fetchChunk(chunk.slice(0, half));
+                                await fetchChunk(chunk.slice(half));
+                            }
+                            return;   // 종목 하나짜리 실패는 그 종목만 빠진다
+                        }
+                        const j = await res.json();
+                        const bars = j.bars || {};
+                        for (const x of chunk) {
+                            const id = x.sym + '|' + x.side;
+                            if (firstAt.has(id)) continue;
+                            const arr = bars[toAlpaca(x.sym)] || bars[x.sym] || [];
+                            if (arr.length) seen.add(id);
+                            for (const b of arr) {
+                                const v = x.side === 0 ? b.h : b.l, old = best.get(id);
+                                if (!old || (x.side === 0 ? v > old.v : v < old.v)) best.set(id, { v, t: b.t });
+                            }
+                            if (x.thr == null) continue;
+                            for (const b of arr) {
+                                if (!(x.side === 0 ? b.h >= x.thr : b.l <= x.thr)) continue;
+                                const mins = Math.round((new Date(b.t).getTime() - start.getTime()) / 60000) + 240;
+                                firstAt.set(id, Math.max(240, Math.min(sess.closeMin - 5, Math.floor(mins / 5) * 5)));
+                                break;
                             }
                         }
+                        token = j.next_page_token || '';
+                        if (!token) break;
                     }
-                    token = j.next_page_token || '';
-                    if (!token) break;
+                };
+                for (let i = 0; i < list.length; i += size) {
+                    await fetchChunk(list.slice(i, i + size));
                 }
-            }
             };
             await fetchBars('sip', start, end);
             // 최근 구간(무료 SIP가 아직 못 주는 약 15분)은 IEX 실시간 5분봉으로 채운다.
@@ -5505,14 +5576,30 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     try { await fetchBars('iex', recentFrom, recentTo); } catch (e) { /* IEX 실패해도 SIP 구간은 그린다 */ }
                 }
             }
-            // 지금 신고가/신저가 목록에 있는 종목은 오늘 중 문턱에 닿은 것이므로,
-            // 도달 봉을 못 찾았으면 고가 최대/저가 최소 봉 시각에 닿은 것으로
-            // 배치한다. 누적 개수가 실제 총합까지 차올라 맨 끝에서 튀지 않는다.
+            // 봉이 하나도 안 온 종목은 작은 덩어리로 한 번 더 받아 본다.
+            // 큰 덩어리 응답에서 빠졌거나 잘못된 종목과 섞여 거절됐을 수 있다.
+            const missing = all.filter(x => !seen.has(x.sym + '|' + x.side));
+            if (missing.length) {
+                try { await fetchBars('sip', start, end, missing, 10); } catch (e) { /* 아래 비례 보정으로 메운다 */ }
+                const stillMissing = missing.filter(x => !seen.has(x.sym + '|' + x.side));
+                if (stillMissing.length && isToday && end < close) {
+                    const recentFrom2 = nyTimeToUtc(date, Math.max(240, sipLastM));
+                    const recentTo2 = new Date(Math.min(close.getTime(), Date.now()));
+                    if (recentTo2 > recentFrom2) {
+                        try { await fetchBars('iex', recentFrom2, recentTo2, stillMissing, 10); } catch (e) { /* 비례 보정 */ }
+                    }
+                }
+            }
             let exactNh = 0, exactNl = 0;
+            const samples = [];
             for (const x of all) {
-                const id = x.sym + '|' + x.side;
-                if (firstAt.has(id)) { if (x.side === 0) exactNh++; else exactNl++; }
-                else if (bestAt.has(id)) firstAt.set(id, bestAt.get(id).m);
+                const id = x.sym + '|' + x.side, top = best.get(id);
+                if (firstAt.has(id)) { if (x.side === 0) exactNh++; else exactNl++; continue; }
+                if (samples.length < 3) samples.push(x.sym + (x.side === 0 ? ' 고' : ' 저') + ' 기준 ' + (x.thr == null ? '없음' : x.thr) + '/당일 ' + (top ? top.v : '봉 없음'));
+                if (top) {
+                    const mins = Math.round((new Date(top.t).getTime() - start.getTime()) / 60000) + 240;
+                    firstAt.set(id, Math.max(240, Math.min(sess.closeMin - 5, Math.floor(mins / 5) * 5)));
+                }
             }
             const pts = [];
             let matchedNh = 0, matchedNl = 0;
@@ -5529,7 +5616,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             }
             matchedNh = lists.nh.filter(x => firstAt.has(x.sym + '|0')).length;
             matchedNl = lists.nl.filter(x => firstAt.has(x.sym + '|1')).length;
-            nhnlData = { date, pts, matchedNh, matchedNl, exactNh, exactNl, at: Date.now(), sig: date + '|' + lists.nhCount + '/' + lists.nlCount };
+            nhnlData = { date, pts, matchedNh, matchedNl, totalNh: lists.nhCount, totalNl: lists.nlCount, exactNh, exactNl, samples, at: Date.now(), sig: date + '|' + lists.nhCount + '/' + lists.nlCount };
             nhnlMsg = '';
         } catch (e) {
             nhnlMsg = '역산 실패: ' + e.message;
@@ -5643,34 +5730,20 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const p = nyClock();
         const sess = p ? nhnlSession(p) : null;
         const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
-        const pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl }));
-        if (sess && nhnlLive && nhnlLive.date === sess.date) {
-            // 실시간 값은 역산 마지막 구간 이후만 얹는다. 과거 구간을 실시간
-            // 기록으로 덮으면, 그때 숫자가 잘못 컸던 구간만 튀어 보인다.
-            const rawLastM = pts.length ? pts[pts.length - 1].m : -Infinity;
-            [...nhnlLive.pts.values()].sort((a, b) => a.m - b.m).forEach(pt => {
-                if (pt.m < rawLastM) return;
-                const idx = pts.findIndex(q => q.m === pt.m);
-                if (idx >= 0) { pts[idx] = { m: pt.m, up: pt.nh, down: pt.nl }; return; }
-                // 역산 구간과 실시간 구간 사이가 비면 직전 누적값으로 이어 채운다.
-                let last = pts.length ? pts[pts.length - 1] : null;
-                if (last && pt.m > last.m) {
-                    for (let m = last.m + 5; m < pt.m; m += 5) pts.push({ m, up: last.up, down: last.down });
-                }
-                pts.push({ m: pt.m, up: pt.nh, down: pt.nl });
-                pts.sort((a, b) => a.m - b.m);
-            });
+        let pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl, est: true }));
+        const rec = sess ? readNhNlRec(sess.date) : {};
+        const recM = Object.keys(rec).map(Number).sort((a, b) => a - b);
+        if (recM.length) {
+            pts = pts.filter(q => q.m < recM[0]);
+            let cur = rec[recM[0]];
+            for (let m = recM[0]; m <= recM[recM.length - 1]; m += 5) {
+                cur = rec[m] || cur;
+                pts.push({ m, up: cur[0], down: cur[1] });
+            }
         }
-        // 누적 개수는 줄어들 수 없다(오늘 닿은 종목은 닿은 채로 남는다).
-        for (let i = 1; i < pts.length; i++) {
-            pts[i].up = Math.max(pts[i].up, pts[i - 1].up);
-            pts[i].down = Math.max(pts[i].down, pts[i - 1].down);
-        }
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 최근 약 15분 구간은 IEX 실시간 5분봉으로 채우고, 전 거래소 데이터가 15분 뒤에 들어오면 그 값으로 보정돼요. 맨 끝 현재 구간은 시장 강도 실시간 값으로 매분 갱신돼요.' +
-            (raw.length && nhnlLists && nhnlLists.date === nhnlData.date && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
-                ? ' 봉이 없는 종목은 빠져서 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개만 그렸어요.' : '')
-            + (raw.length && nhnlData.exactNh != null && (nhnlData.exactNh < nhnlData.matchedNh || nhnlData.exactNl < nhnlData.matchedNl)
-                ? ' 문턱 도달 봉을 정확히 못 찾은 종목은 고가/저가가 가장 컸던 봉 위치에 배치했어요.' : '');
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 전일까지의 52주 고가/저가에 처음 닿은 시각을 계산했어요. 최근 약 15분은 IEX 5분봉이며 4분마다 다시 계산해요.' +
+            (recM.length ? ' 진한 막대는 시장 강도 카드에 실제 표시된 값(빈 구간은 직전 값), 흐린 막대는 추정값이에요.' : ' 지금 보이는 값은 모두 추정값이에요.') +
+            (raw.length ? ' 추정 중 돌파 시각 확인: 신고가 ' + nhnlData.exactNh + '/' + nhnlData.totalNh + ', 신저가 ' + nhnlData.exactNl + '/' + nhnlData.totalNl + '. 추정 구간은 실제보다 적게 나올 수 있어요.' + (nhnlData.samples.length ? ' [미확인 예: ' + nhnlData.samples.join(', ') + ']' : '') : '');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
         const shown = pts.length ? pts[nhnlHoverIdx !== null ? nhnlHoverIdx : pts.length - 1] : null;
         const fmtM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -5682,7 +5755,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         logBtn.textContent = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
         logBtn.classList.toggle('on', nhnlLog);
         // 데이터가 받아진 상태에서는 역산 중/실패 문구가 안내문을 번갈아 덮지 않게 고정한다.
-        pop.querySelector('#nhnlPopFoot').textContent = pts.length ? foot : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
+        pop.querySelector('#nhnlPopFoot').textContent = pts.length ? (foot + (nhnlMsg ? ' (' + nhnlMsg + ')' : '')) : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
         const cv = pop.querySelector('#nhnlPopCanvas');
         const W = cv.clientWidth || 536, H = 180, dpr = window.devicePixelRatio || 1;
         cv.width = W * dpr; cv.height = H * dpr;
@@ -5742,9 +5815,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             ctx.setLineDash([]);
             pts.forEach((pt, i) => {
                 const xx = xOf(i) - barW / 2;
+                ctx.globalAlpha = pt.est ? 0.35 : 1;
                 if (pt.up > 0) { ctx.fillStyle = 'rgba(0,161,130,.85)'; ctx.fillRect(xx, y(pt.up), barW, y0 - y(pt.up)); }
                 if (pt.down > 0) { ctx.fillStyle = 'rgba(242,54,69,.85)'; ctx.fillRect(xx, y0, barW, y(-pt.down) - y0); }
             });
+            ctx.globalAlpha = 1;
             ctx.strokeStyle = '#f3f4f6'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
             ctx.beginPath();
             pts.forEach((pt, i) => { const xx = xOf(i), yy = y(pt.up - pt.down); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
