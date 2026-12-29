@@ -1884,6 +1884,7 @@
 .stock-chart-save.show{display:inline-flex}.stock-chart-save.show + .stock-chart-close{margin-left:0}
 .alpaca-chart-wrap{position:absolute;inset:0}.alpaca-chart-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .alpaca-chart-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;padding:24px;text-align:center}
+.alpaca-chart-tools{position:absolute;top:6px;right:70px;display:flex;gap:4px;z-index:3}.alpaca-chart-tools button,.alpaca-chart-return{height:24px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:6px;background:rgba(42,42,50,.88);color:#e5e7eb;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}.alpaca-chart-tools button.on{border-color:#f59e0b;color:#f59e0b}.alpaca-chart-return{position:absolute;top:8px;right:8px;z-index:5}@media(max-width:640px){.alpaca-chart-tools{right:6px;top:38px}}
 
 .stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
 @media (max-width: 640px) {
@@ -7456,7 +7457,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     var modal = backdrop.querySelector('.stock-chart-modal');
     var sub = document.getElementById('stockChartSub');
     var saveBtn = document.getElementById('stockChartSave');
-    var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null;
+    var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '';
     if (saveBtn) saveBtn.addEventListener('click', function () { if (!chartCanvas) return; chartCanvas.toBlob(function (blob) { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=chartSymbol+'-daily.png'; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},4000); }); });
     var head = backdrop.querySelector('.stock-chart-head');
     if (!form || !input || !backdrop || !body || !modal || !head) return;
@@ -7561,11 +7562,21 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         volMa = smaArr(vols, 20);
         }
         recompute();
-        var view = Math.min(180, bars.length), endIdx = bars.length, hover = -1;
+        var view = Math.min(180, bars.length), endIdx = bars.length, hover = -1, hoverY = null, logScale = false, extQuote = null;
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var fg = dark ? '#e5e7eb' : '#1f2937', muted = dark ? 'rgba(229,231,235,.55)' : 'rgba(31,41,55,.55)';
         var grid = dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.09)';
         var UP = '#00a182', DOWN = '#f23645';
+        var tools = document.createElement('div'); tools.className = 'alpaca-chart-tools';
+        tools.innerHTML = '<button type="button" data-range="22">1M</button><button type="button" data-range="66">3M</button><button type="button" data-range="132">6M</button><button type="button" data-range="252">1Y</button><button type="button" data-range="0">전체</button><button type="button" data-log="1">로그</button><button type="button" data-tv="1">TradingView</button>';
+        wrap.appendChild(tools);
+        tools.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            if (b.dataset.range != null) { view = b.dataset.range === '0' ? bars.length : Math.min(bars.length, Number(b.dataset.range)); endIdx = bars.length; }
+            else if (b.dataset.log) { logScale = !logScale; b.classList.toggle('on', logScale); }
+            else if (b.dataset.tv) { if (chartTimer) { clearInterval(chartTimer); chartTimer = null; } chartSeq++; if (saveBtn) saveBtn.classList.remove('show'); if (sub) sub.textContent = '일봉 · TradingView'; mountTVChart(typeof chartFullSymbol !== 'undefined' && chartFullSymbol ? chartFullSymbol : ticker); return; }
+            draw();
+        });
         function fmtP(v) { return v == null ? '-' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
         function fmtV(v) {
             if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
@@ -7581,7 +7592,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             var ctx = canvas.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, r.width, r.height);
-            var axisW = 64, dateH = 22, topPad = 26;
+            var axisW = 64, dateH = 22, topPad = 46;
             var plotW = r.width - axisW, plotH = r.height - dateH - topPad;
             var volH = Math.round(plotH * 0.16), priceH = plotH - volH - 8;
             var startIdx = Math.max(0, endIdx - view);
@@ -7591,15 +7602,16 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 lo = Math.min(lo, bars[i].l); hi = Math.max(hi, bars[i].h);
                 vMax = Math.max(vMax, bars[i].v);
             }
-            var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+            if (extQuote && extQuote.p) { lo = Math.min(lo, extQuote.p); hi = Math.max(hi, extQuote.p); }
+            var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad; if (logScale) lo = Math.max(lo, 0.01);
             var x = function (i) { return (i - startIdx + 0.5) * plotW / n; };
-            var y = function (v) { return topPad + (hi - v) / (hi - lo) * priceH; };
+            var y = function (v) { return logScale ? topPad + (Math.log(hi) - Math.log(Math.max(v, 0.01))) / (Math.log(hi) - Math.log(lo)) * priceH : topPad + (hi - v) / (hi - lo) * priceH; };
             var bw = Math.max(1, Math.min(14, plotW / n * 0.68));
             ctx.font = '11px system-ui, sans-serif';
             // 가로 그리드 + 가격 축
             ctx.strokeStyle = grid; ctx.fillStyle = muted; ctx.lineWidth = 1;
             for (var g = 0; g <= 5; g++) {
-                var gv = lo + (hi - lo) * g / 5, gy = y(gv);
+                var gv = logScale ? Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * g / 5) : lo + (hi - lo) * g / 5, gy = y(gv);
                 ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(plotW, gy); ctx.stroke();
                 ctx.fillText(fmtP(gv), plotW + 6, gy + 4);
             }
@@ -7657,11 +7669,28 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 ctx.fillRect(plotW + 2, y(last.c) - 9, axisW - 4, 18);
                 ctx.fillStyle = '#fff'; ctx.fillText(fmtP(last.c), plotW + 6, y(last.c) + 4);
             }
+            if (extQuote && extQuote.p && endIdx === bars.length && extQuote.p >= lo && extQuote.p <= hi) {
+                ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([2, 3]); ctx.beginPath();
+                ctx.moveTo(0, y(extQuote.p)); ctx.lineTo(plotW, y(extQuote.p)); ctx.stroke(); ctx.setLineDash([]);
+                ctx.fillStyle = '#f59e0b'; ctx.fillRect(plotW + 2, y(extQuote.p) - 9, axisW - 4, 18);
+                ctx.fillStyle = '#111827'; ctx.fillText(fmtP(extQuote.p), plotW + 6, y(extQuote.p) + 4);
+            }
             // 십자선
             var hiIdx = hover >= startIdx && hover < endIdx ? hover : bars.length - 1;
             if (hover >= startIdx && hover < endIdx) {
                 ctx.strokeStyle = muted; ctx.setLineDash([3, 3]); ctx.beginPath();
-                ctx.moveTo(x(hover), topPad); ctx.lineTo(x(hover), topPad + plotH); ctx.stroke(); ctx.setLineDash([]);
+                ctx.moveTo(x(hover), topPad); ctx.lineTo(x(hover), topPad + plotH);
+                if (hoverY != null && hoverY >= topPad && hoverY <= topPad + priceH) { ctx.moveTo(0, hoverY); ctx.lineTo(plotW, hoverY); }
+                ctx.stroke(); ctx.setLineDash([]);
+                if (hoverY != null && hoverY >= topPad && hoverY <= topPad + priceH) {
+                    var hp = logScale ? Math.exp(Math.log(hi) - (hoverY - topPad) / priceH * (Math.log(hi) - Math.log(lo))) : hi - (hoverY - topPad) / priceH * (hi - lo);
+                    ctx.fillStyle = dark ? '#4b5563' : '#9ca3af'; ctx.fillRect(plotW + 2, hoverY - 9, axisW - 4, 18);
+                    ctx.fillStyle = '#fff'; ctx.fillText(fmtP(hp), plotW + 6, hoverY + 4);
+                }
+                ctx.fillStyle = dark ? '#4b5563' : '#9ca3af';
+                var dt = bars[hover].t, dw = ctx.measureText(dt).width + 12;
+                ctx.fillRect(Math.max(0, Math.min(plotW - dw, x(hover) - dw / 2)), topPad + plotH + 2, dw, 18);
+                ctx.fillStyle = '#fff'; ctx.fillText(dt, Math.max(0, Math.min(plotW - dw, x(hover) - dw / 2)) + 6, topPad + plotH + 15);
             }
             // 범례 (호버 봉 기준, 없으면 마지막 봉)
             var hb = bars[hiIdx], prevC = hiIdx > 0 ? bars[hiIdx - 1].c : hb.o;
@@ -7684,6 +7713,11 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 if (lx + ctx.measureText(t).width < plotW) ctx.fillText(t, lx, 16);
                 lx += ctx.measureText(t).width + 10;
             });
+            if (extQuote && extQuote.p) {
+                var echg = extQuote.ref ? (extQuote.p - extQuote.ref) / extQuote.ref * 100 : 0;
+                ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#f59e0b';
+                ctx.fillText(extQuote.label + ' ' + fmtP(extQuote.p) + ' (' + (echg >= 0 ? '+' : '') + echg.toFixed(2) + '%)' + (extQuote.time ? ' · ' + extQuote.time + ' ET' : '') + ' · 15분 지연', 8, 34);
+            }
             canvas._geom = { startIdx: startIdx, n: n, plotW: plotW };
         }
         draw();
@@ -7699,13 +7733,14 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 endIdx = Math.max(view, Math.min(bars.length, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
             }
+            hoverY = e.clientY - r.top;
             var idx = g.startIdx + Math.floor((e.clientX - r.left) / g.plotW * g.n);
             idx = Math.max(g.startIdx, Math.min(g.startIdx + g.n - 1, idx));
-            if (idx !== hover) { hover = idx; draw(); }
+            hover = idx; draw();
         });
         canvas.addEventListener('pointerdown', function (e) { dragX = e.clientX; dragEnd = endIdx; canvas.setPointerCapture(e.pointerId); });
         canvas.addEventListener('pointerup', function () { dragX = null; });
-        canvas.addEventListener('pointerleave', function () { if (dragX == null && hover !== -1) { hover = -1; draw(); } });
+        canvas.addEventListener('pointerleave', function () { if (dragX == null && hover !== -1) { hover = -1; hoverY = null; draw(); } });
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             view = Math.max(30, Math.min(bars.length, Math.round(view * (e.deltaY > 0 ? 1.15 : 0.87))));
@@ -7713,29 +7748,54 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             draw();
         }, { passive: false });
         canvas._redraw = function () { recompute(); draw(); };
+        canvas._setExt = function (q) { extQuote = q; draw(); };
         canvas.addEventListener('dblclick', function () { view = Math.min(180, bars.length); endIdx = bars.length; draw(); });
     }
 
     function nyDateStr() { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+    function nyParts() {
+        var parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+        var o = {}; parts.forEach(function (x) { o[x.type] = x.value; });
+        return { day: o.weekday, min: (Number(o.hour) % 24) * 60 + Number(o.minute) };
+    }
+    function etTimeStr(iso) {
+        try { return new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)); } catch (e) { return ''; }
+    }
+    function etDateStr(iso) {
+        try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso)); } catch (e) { return ''; }
+    }
     async function pollRealtime(ticker, bars, seq) {
         try {
-            var j = await window.__alpaca.fetch('/v2/stocks/' + encodeURIComponent(ticker) + '/snapshot?feed=iex');
+            var np = nyParts();
+            var regular = ['Mon','Tue','Wed','Thu','Fri'].indexOf(np.day) >= 0 && np.min >= 570 && np.min < 960;
+            var feed = regular ? 'iex' : 'delayed_sip';
+            var j = await window.__alpaca.fetch('/v2/stocks/' + encodeURIComponent(ticker) + '/snapshot?feed=' + feed);
             if (seq !== chartSeq || !backdrop.classList.contains('open')) return;
             var lt = j.latestTrade, db = j.dailyBar;
             if (!lt || lt.p == null) return;
             var today = nyDateStr(), last = bars[bars.length - 1];
-            if (last.t === today) {
-                last.c = lt.p; last.h = Math.max(last.h, lt.p); last.l = Math.min(last.l, lt.p);
-                if (db && db.v != null) last.v = Math.max(last.v, db.v);
-            } else if (db && String(db.t).slice(0,10) === today) {
-                bars.push({ t: today, o: db.o, h: Math.max(db.h, lt.p), l: Math.min(db.l, lt.p), c: lt.p, v: db.v || 0 });
-            } else return;
-            if (chartCanvas && chartCanvas._redraw) chartCanvas._redraw();
+            if (regular) {
+                if (sub) sub.textContent = '일봉 · Alpaca 실시간';
+                if (last.t === today) {
+                    last.c = lt.p; last.h = Math.max(last.h, lt.p); last.l = Math.min(last.l, lt.p);
+                    if (db && db.v != null) last.v = Math.max(last.v, db.v);
+                } else if (db && String(db.t).slice(0,10) === today) {
+                    bars.push({ t: today, o: db.o, h: Math.max(db.h, lt.p), l: Math.min(db.l, lt.p), c: lt.p, v: db.v || 0 });
+                } else return;
+                if (chartCanvas && chartCanvas._setExt) chartCanvas._setExt(null);
+                if (chartCanvas && chartCanvas._redraw) chartCanvas._redraw();
+            } else {
+                if (etDateStr(lt.t) !== today) { if (chartCanvas && chartCanvas._setExt) chartCanvas._setExt(null); return; }
+                var label = np.min < 570 ? '프리장' : '애프터장';
+                if (sub) sub.textContent = '일봉 · ' + label + ' 가격 표시';
+                if (chartCanvas && chartCanvas._setExt) chartCanvas._setExt({ p: lt.p, ref: last.c, label: label, time: etTimeStr(lt.t) });
+            }
         } catch (e) {}
     }
     function openChart(symbol) {
         modal.removeAttribute('style'); backdrop.classList.remove('dragging');
         title.textContent = symbol;
+        chartFullSymbol = symbol;
         chartSymbol = String(symbol).split(':').pop().replace('/', '.');
         var seq = ++chartSeq;
         if (chartTimer) { clearInterval(chartTimer); chartTimer = null; }
