@@ -4404,9 +4404,23 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const body = await res.text().catch(() => '');
             let detail = body;
             try { const ej = JSON.parse(body); detail = ej.message || body; } catch (e) {}
-            // 잘못된 종목 하나가 섞이면 Alpaca가 요청 전체를 400으로 거절하므로 그 종목만 빼고 다시 보낸다.
-            const bad = res.status === 400 && /invalid symbol/i.test(detail) ? syms.find(x => detail.includes(x)) : null;
+            // 잘못된 종목 하나가 섞이면 Alpaca가 요청 전체를 400으로 거절한다.
+            // 문구에 종목이 있으면 그 종목만 빼고, 없으면 반으로 쪼개 나쁜 종목을
+            // 격리한다. 덩어리 하나 때문에 히트맵 전체가 지연값으로 떨어지지 않게.
+            const bad = res.status === 400 && /invalid symbol/i.test(detail)
+                ? syms.find(x => new RegExp('(^|[^A-Z0-9.])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Z0-9.]|$)', 'i').test(detail)) : null;
             if (bad && syms.length > 1) { syms = syms.filter(x => x !== bad); continue; }
+            if (res.status === 400 && syms.length > 1) {
+                const half = Math.ceil(syms.length / 2);
+                const merged = {};
+                for (const part of [syms.slice(0, half), syms.slice(half)]) {
+                    try {
+                        const j = await alpacaSnapshot(part, feed, keys);
+                        Object.assign(merged, (j && j.snapshots) || j || {});
+                    } catch (e) { if (!/Alpaca 400/.test(e.message)) throw e; }
+                }
+                return { snapshots: merged };
+            }
             throw new Error('Alpaca ' + res.status + (res.status === 401 || res.status === 403 ? ' — 키·시크릿을 확인해 주세요' : ''));
         }
     }
@@ -4419,6 +4433,53 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (dailyAt && nyDateKey(dailyAt) < nyDateKey(today) && sn.dailyBar.c > 0) return sn.dailyBar.c;
         if (sn.prevDailyBar && sn.prevDailyBar.c > 0) return sn.prevDailyBar.c;
         return fallback > 0 ? fallback : null;
+    }
+    // 정규장 feed=iex 스냅샷의 prevDailyBar는 IEX 한 거래소의 전일 봉이라
+    // 그 종가가 공식 전일 종가와 다를 수 있다(MU처럼 변동이 크면 등락률이
+    // 0.3%p씩 어긋난다). 전일 종가는 전 거래소(delayed_sip) 값으로 하루 한 번만
+    // 받아 캐시하고, 실시간 가격은 IEX 체결가로 받는다.
+    let officialPrevCache = new Map(), officialPrevDate = 0;
+    async function ensureOfficialPrevCloses(syms, keys) {
+        const todayKey = nyDateKey(nyClock());
+        if (officialPrevDate !== todayKey) { officialPrevCache = new Map(); officialPrevDate = todayKey; }
+        const missing = [...new Set(syms)].filter(x => !officialPrevCache.has(x));
+        for (let i = 0; i < missing.length; i += 500) {
+            const chunk = missing.slice(i, i + 500);
+            const j = await alpacaSnapshot(chunk, 'delayed_sip', keys);
+            const snaps = (j && j.snapshots) || j || {};
+            chunk.forEach(sym => {
+                const prev = snaps[sym] ? snapshotPrevClose(snaps[sym], null) : null;
+                if (prev > 0) officialPrevCache.set(sym, prev);
+            });
+        }
+        return officialPrevCache;
+    }
+    function snapshotLivePrice(sn) {
+        // IEX 체결이 뜸한 종목은 latestTrade가 몇 분 전 가격일 수 있다.
+        // 체결이 20초 넘게 오래됐으면 더 새로운 분봉 종가·호가 중간값을 쓴다.
+        // 어제 체결·호가가 오늘 가격으로 새지 않게 날짜도 확인한다.
+        const todayKey = nyDateKey(nyClock());
+        const cand = [];
+        const push = (price, t, kind) => {
+            if (!(price > 0) || !t) return;
+            const at = Date.parse(t); if (!at) return;
+            const ny = nyClock(new Date(at));
+            if (ny && nyDateKey(ny) === todayKey) cand.push({ price, at, kind });
+        };
+        if (sn.latestTrade) push(sn.latestTrade.p, sn.latestTrade.t, 'trade');
+        if (sn.minuteBar) push(sn.minuteBar.c, sn.minuteBar.t ? new Date(Date.parse(sn.minuteBar.t) + 59999).toISOString() : null, 'minute');
+        const q = sn.latestQuote;
+        if (q && q.bp > 0 && q.ap > 0 && q.ap >= q.bp && (q.ap - q.bp) / q.ap < 0.02) {
+            push((q.bp + q.ap) / 2, q.t, 'quote');
+        }
+        if (!cand.length) {
+            const dailyAt = sn.dailyBar && sn.dailyBar.t ? nyClock(new Date(sn.dailyBar.t)) : null;
+            return (dailyAt && nyDateKey(dailyAt) === todayKey && sn.dailyBar.c > 0) ? sn.dailyBar.c : null;
+        }
+        const trade = cand.find(c => c.kind === 'trade');
+        if (trade && Date.now() - trade.at <= 20000) return trade.price;
+        cand.sort((a, b) => b.at - a.at);
+        return cand[0].price;
     }
     function premarketSnapshotPrice(sn, prev) {
         // 어제 애프터장 체결이 최신으로 남아 있는 종목을 오늘 프리장 체결로 착각하지 않게
@@ -4457,18 +4518,28 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // TradingView 우선주 표기(BAC/PB)를 Alpaca 표기(BAC.PRB)로 바꾼다.
         const toAlpaca = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.'); };
         const bySym = new Map(rows.map(it => [toAlpaca(it.symbol), it]));
-        let applied = 0;
-        try {
+        let officialPrev = null;
+        if (regular) {
+            try { officialPrev = await ensureOfficialPrevCloses([...bySym.keys()], keys); }
+            catch (e) { officialPrev = null; }
+        }
+        const earlyScanner = ((nyClock() || {}).min < 585);
+        let applied = 0, chunkErr = null;
+        {
             for (let i = 0; i < rows.length; i += 200) {
                 const chunk = rows.slice(i, i + 200).map(it => toAlpaca(it.symbol));
-                const j = await alpacaSnapshot(chunk, feed, keys);
+                let j;
+                try { j = await alpacaSnapshot(chunk, feed, keys); }
+                catch (e) { chunkErr = e; if (/Alpaca 40[13]/.test(e.message)) break; continue; }
                 const snaps = (j && j.snapshots) || j || {};
                 chunk.forEach(sym => {
                     const sn = snaps[sym], it = bySym.get(sym);
                     if (!sn || !it) return;
                     const prev = premarket
                         ? snapshotPrevClose(sn, it.prevClose)
-                        : (sn.prevDailyBar && sn.prevDailyBar.c);
+                        : regular
+                            ? ((officialPrev && officialPrev.get(sym)) || (earlyScanner ? it.price : it.prevClose))
+                            : (sn.prevDailyBar && sn.prevDailyBar.c);
                     const prePrice = premarket && prev > 0 ? premarketSnapshotPrice(sn, prev) : null;
                     if (prePrice != null) alpacaPremarketTraded++;
                     // Alpaca 지연 데이터에 아직 체결이 없는데 스캐너 프리장 값이
@@ -4477,7 +4548,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     const price = premarket
                         ? (prePrice != null ? prePrice : prev)
                         : regular
-                            ? (sn.latestTrade && sn.latestTrade.p != null ? sn.latestTrade.p : (sn.dailyBar && sn.dailyBar.c))
+                            ? snapshotLivePrice(sn)
                             : (sn.dailyBar && sn.dailyBar.c != null ? sn.dailyBar.c : (sn.latestTrade && sn.latestTrade.p));
                     if (price == null || !(prev > 0)) return;
                     it.price = price;
@@ -4491,12 +4562,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     applied++;
                 });
             }
-        } catch (e) {
-            alpacaLastError = e.message;
-            if (/Alpaca 40[13]/.test(e.message)) alpacaBlockedUntil = Date.now() + 300000;
-            return false;
         }
-        alpacaLastError = '';
+        // 일부 덩어리만 실패했으면 성공한 종목은 실시간으로 유지한다.
+        alpacaLastError = chunkErr ? chunkErr.message : '';
+        if (chunkErr && /Alpaca 40[13]/.test(chunkErr.message)) alpacaBlockedUntil = Date.now() + 300000;
         alpacaActive = applied > 0;
         return alpacaActive;
     }
@@ -4624,10 +4693,22 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             volume: c.total_volume || null, high24: c.high_24h || null, low24: c.low_24h || null, rank: c.market_cap_rank || null, live: false,
         })).filter(x => x.price != null && x.change != null);
     }
+    // 종목 구성·섹터·시총(구조)은 5분 캐시한다. 갱신 때마다 스캐너 구조 조회를
+    // 먼저 기다리면, 시장 강도의 전 종목 조회와 같은 큐에서 밀려 Alpaca 실시간
+    // 가격 조회가 폴링 간격보다 늦어진다. 키가 있을 때만 캐시하고(가격은 매번
+    // Alpaca로 덮음), 키가 없으면 기존처럼 매번 스캐너 값을 받는다.
+    let hmStructCache = null;   // {key, at, rows}
     async function fetchTab() {
         if (cur === 'crypto') { alpacaActive = false; premarketHoldActive = false; return { rows: await fetchCrypto(), source: 'CoinGecko · 코인(24h 등락)' }; }
         const ix = INDEXES.find(x => x.id === curIndex) || INDEXES[0];
-        const rows = await fetchStock();
+        const structKey = curIndex + '|' + limit + '|' + heatmapSession() + '|' + (((nyClock() || {}).min >= 585) ? 'late' : 'early');
+        let rows;
+        if (getAlpacaKeys() && hmStructCache && hmStructCache.key === structKey && Date.now() - hmStructCache.at < 300000) {
+            rows = hmStructCache.rows.map(it => ({ ...it }));
+        } else {
+            rows = await fetchStock();
+            hmStructCache = { key: structKey, at: Date.now(), rows: rows.map(it => ({ ...it })) };
+        }
         const viaAlpaca = await overlayAlpacaPrices(rows);
         const session = heatmapSession();
         // 프리장 시작 직후에는 15분 지연 때문에 오늘 체결 데이터가 아직 없다.
@@ -5173,6 +5254,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 try {
                     const toA = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.'); };
                     const feed = bSession === 'regular' ? 'iex' : 'delayed_sip';
+                    let bOfficialPrev = null;
+                    if (bSession === 'regular') {
+                        try { bOfficialPrev = await ensureOfficialPrevCloses(rows.map(r => toA(r.s.split(':').pop())), bKeys); }
+                        catch (e) { bOfficialPrev = null; }
+                    }
                     // 행 캐시를 재사용하므로 지난 주기 Alpaca 값을 먼저 지운다.
                     // 이번 주기에 스냅샷이 없는 종목이 옛 값으로 세어지지 않게.
                     rows.forEach(r => { r._ap = null; r._apPrev = null; r._apHigh = null; r._apLow = null; });
@@ -5184,7 +5270,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         const snaps = (j && j.snapshots) || j || {};
                         chunkRows.forEach((r, idx) => {
                             const sn = snaps[chunk[idx]]; if (!sn) return;
-                            const prev = bSession === 'pre' ? snapshotPrevClose(sn, r.d[5]) : (sn.prevDailyBar && sn.prevDailyBar.c);
+                            const prev = bSession === 'pre' ? snapshotPrevClose(sn, r.d[5])
+                                : ((bOfficialPrev && bOfficialPrev.get(chunk[idx])) || (sn.prevDailyBar && sn.prevDailyBar.c));
                             // 오늘 IEX 체결이 없는 종목은 latestTrade·dailyBar가
                             // 전날 값으로 남아 있다. 전날 고가/저가를 오늘 값으로
                             // 세면 신고가/신저가가 폭등하므로 날짜를 확인한다.
@@ -5195,7 +5282,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                             const dailyToday = dailyAt && nyDateKey(dailyAt) === todayKey;
                             const price = bSession === 'pre'
                                 ? (prev > 0 ? premarketSnapshotPrice(sn, prev) : null)
-                                : (tradeToday && sn.latestTrade.p != null ? sn.latestTrade.p : (dailyToday ? sn.dailyBar.c : null));
+                                : snapshotLivePrice(sn);
                             r._ap = (price != null && prev > 0) ? price : null;
                             r._apPrev = prev > 0 ? prev : null;
                             r._apHigh = bSession === 'regular' && dailyToday && sn.dailyBar.h != null ? sn.dailyBar.h : null;
