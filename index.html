@@ -1182,7 +1182,14 @@
         .hm-breadth-bar .b-flat { background: #6b7280; }
         .hm-breadth-bar .b-down { background: #f23645; }
         .hm-breadth-time { text-align: right; font-size: 10px; line-height: 14px; min-height: 14px; opacity: .5; padding: 0 10px 6px; }
-        /* 시장 강도 동향: 칸에 마우스 대면 위에 뜨는 창 */
+        /* 시장 강도 동향: 신고가/신저가 제목 옆 화살표 버튼으로 여닫는 창 */
+        .hm-nhnl-title { display: flex; align-items: center; gap: 6px; }
+        .hm-nhnl-arrow { flex: none; width: 24px; height: 15px; padding: 0; border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; background: rgba(128,128,140,.18); color: inherit; font: inherit; font-size: 9px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .hm-nhnl-arrow:hover { background: rgba(128,128,140,.38); }
+        .hm-nhnl-arrow .arr { display: inline-block; transition: transform .15s; }
+        .hm-nhnl-arrow.open .arr { transform: rotate(180deg); }
+        .hm-nhnl-close { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; opacity: .75; }
+        .hm-nhnl-close:hover { background: rgba(128,128,140,.3); opacity: 1; }
         .hm-breadth-card { cursor: default; }
         .hm-nhnl-pop { position: fixed; z-index: 60; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
         .hm-nhnl-pop.show { display: block; }
@@ -2134,7 +2141,7 @@
         <div class="hm-breadth-card" id="mbAdvCard"><div class="hm-breadth-title">상승 / 하락</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbAdvUp">–</span><span class="hm-breadth-down" id="mbAdvDown">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbAdvBarUp"></i><i class="b-flat" id="mbAdvBarFlat"></i><i class="b-down" id="mbAdvBarDown"></i></div></div>
-        <div class="hm-breadth-card" id="mbNhCard"><div class="hm-breadth-title">신고가 / 신저가</div>
+        <div class="hm-breadth-card" id="mbNhCard"><div class="hm-breadth-title hm-nhnl-title"><span>신고가 / 신저가</span><button type="button" class="hm-nhnl-arrow" id="mbNhArrow" aria-label="신고가/신저가 5분 동향 창 열기/닫기" aria-expanded="false"><span class="arr">▲</span></button></div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbNhUp">–</span><span class="hm-breadth-down" id="mbNhDown">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbNhBarUp"></i><i class="b-down" id="mbNhBarDown"></i></div></div>
         <div class="hm-breadth-card" id="mbS50Card"><div class="hm-breadth-title">50일선 위 / 아래</div>
@@ -4188,6 +4195,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let alpacaBlockedUntil = 0, alpacaLastError = '';
     let openZeroActive = null;   // 개장 직후 15분(09:30~09:45 ET) 0% 표시 구간 여부
     let heatmapSessionActive = null;   // 프리장·정규장·휴장 전환 감지
+    let premarketHoldActive = false;   // 프리장 데이터가 오기 전이라 전날 값을 유지 중인지
+    let alpacaPremarketTraded = 0;     // 이번 Alpaca 조회에서 오늘 프리장 체결이 확인된 종목 수
 
     const $ = id => document.getElementById(id);
     // 개장 직후 15분 구간: 스캐너는 아직 전일 값이라 등락률을 0%로 두고
@@ -4336,7 +4345,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         liveEl.classList.toggle('off', offSession);
         liveEl.classList.toggle('delayed', session === 'pre');
         if (session === 'pre') {
-            liveEl.innerHTML = '<i></i>프리장 · ' + (alpacaActive ? 'SIP 15분 지연' : '스캐너 지연');
+            liveEl.innerHTML = '<i></i>' + (premarketHoldActive ? '프리장 데이터 대기 · 전날 값 표시' : '프리장 · ' + (alpacaActive ? 'SIP 15분 지연' : '스캐너 지연'));
             liveEl.style.color = '#f59e0b';
         } else if (offSession) {
             liveEl.innerHTML = '<i></i>정규장 아님 · 종가 표시';
@@ -4391,7 +4400,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     function premarketSnapshotPrice(sn, prev) {
         // 어제 애프터장 체결이 최신으로 남아 있는 종목을 오늘 프리장 체결로 착각하지 않게
-        // 오늘 04:00~09:30 ET 체결/분봉만 쓴다. 오늘 체결이 없으면 전일 종가·0%다.
+        // 오늘 04:00~09:30 ET 체결/분봉만 쓴다. 오늘 체결이 없으면 null을 돌려준다.
         const todayKey = nyDateKey(nyClock());
         const candidates = [];
         const trade = sn.latestTrade;
@@ -4409,12 +4418,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 candidates.push({ price: minute.c, at: (Date.parse(minute.t) || 0) + 59999 });
             }
         }
-        if (!candidates.length) return prev;
+        if (!candidates.length) return null;
         candidates.sort((a, b) => b.at - a.at);
         return candidates[0].price;
     }
     async function overlayAlpacaPrices(rows) {
         alpacaActive = false;
+        alpacaPremarketTraded = 0;
         const keys = getAlpacaKeys();
         if (!keys || !rows.length) return false;
         if (Date.now() < alpacaBlockedUntil) return false;
@@ -4437,8 +4447,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     const prev = premarket
                         ? snapshotPrevClose(sn, it.prevClose)
                         : (sn.prevDailyBar && sn.prevDailyBar.c);
+                    const prePrice = premarket && prev > 0 ? premarketSnapshotPrice(sn, prev) : null;
+                    if (prePrice != null) alpacaPremarketTraded++;
                     const price = premarket
-                        ? (prev > 0 ? premarketSnapshotPrice(sn, prev) : null)
+                        ? (prePrice != null ? prePrice : prev)
                         : regular
                             ? (sn.latestTrade && sn.latestTrade.p != null ? sn.latestTrade.p : (sn.dailyBar && sn.dailyBar.c))
                             : (sn.dailyBar && sn.dailyBar.c != null ? sn.dailyBar.c : (sn.latestTrade && sn.latestTrade.p));
@@ -4525,7 +4537,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const change = preChange != null ? preChange
                 : (prePrice != null && regularClose > 0 ? (prePrice - regularClose) / regularClose * 100 : 0);
             return { symbol: sym, exchange: String(r.s).split(':')[0], name: d[0] || sym, price, change,
-                prevClose: regularClose, size: (d[3] && d[3] > 0) ? d[3] : 1, sector: sectorKo(d[4]),
+                prevClose: regularClose, regularClose, regularChange,
+                preTraded: prePrice != null && d[9] > 0,
+                size: (d[3] && d[3] > 0) ? d[3] : 1, sector: sectorKo(d[4]),
                 industry: d[5] || '기타', volume: d[9] != null ? d[9] : null,
                 liquidityVolume: d[6] || null, live: false, premarket: true };
         }
@@ -4586,14 +4600,34 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         })).filter(x => x.price != null && x.change != null);
     }
     async function fetchTab() {
-        if (cur === 'crypto') { alpacaActive = false; return { rows: await fetchCrypto(), source: 'CoinGecko · 코인(24h 등락)' }; }
+        if (cur === 'crypto') { alpacaActive = false; premarketHoldActive = false; return { rows: await fetchCrypto(), source: 'CoinGecko · 코인(24h 등락)' }; }
         const ix = INDEXES.find(x => x.id === curIndex) || INDEXES[0];
         const rows = await fetchStock();
         const viaAlpaca = await overlayAlpacaPrices(rows);
         const session = heatmapSession();
-        const src = viaAlpaca
+        // 프리장 시작 직후에는 15분 지연 때문에 오늘 체결 데이터가 아직 없다.
+        // 그때 전부 0%로 초기화하지 않고, 프리장 체결이 실제로 확인될 때까지
+        // 전날 정규장 등락률을 그대로 보여준다. 04:16 ET 전에는 지연 데이터로
+        // 오늘 체결을 받을 수 없고, 그 뒤에도 체결 종목이 하나도 없으면 유지한다.
+        const nyNow = nyClock();
+        const scannerPreTraded = rows.filter(it => it.preTraded).length;
+        premarketHoldActive = session === 'pre' && !!nyNow
+            && (nyNow.min < 256 || (scannerPreTraded === 0 && alpacaPremarketTraded === 0));
+        if (premarketHoldActive) {
+            rows.forEach(it => {
+                if (it.regularClose != null) it.price = it.regularClose;
+                if (it.regularChange != null) it.change = it.regularChange;
+                it.prevClose = (it.regularClose != null && it.regularChange != null && it.regularChange > -100)
+                    ? it.regularClose / (1 + it.regularChange / 100) : it.prevClose;
+                it.volume = it.liquidityVolume;
+                it.live = false;
+                it.premarket = false;
+            });
+            alpacaActive = false;
+        }
+        const src = viaAlpaca && !premarketHoldActive
             ? 'Alpaca ' + (session === 'pre' ? '프리장 SIP 15분 지연' : session === 'regular' ? 'IEX 실시간' : 'SIP 지연 종가') + ' · ' + ix.label + (curIndex === 'RUT' ? ' (IWM 보유종목 기준)' : '')
-            : 'TradingView 스캐너' + (session === 'pre' ? ' 프리장' : '') + ' · ' + ix.label + (curIndex === 'RUT' ? ' (IWM 보유종목 기준)' : '') + (alpacaLastError ? ' · Alpaca 실패(' + alpacaLastError + ')' : '');
+            : 'TradingView 스캐너' + (premarketHoldActive ? ' · 프리장 데이터 대기, 전날 값 표시' : session === 'pre' ? ' 프리장' : '') + ' · ' + ix.label + (curIndex === 'RUT' ? ' (IWM 보유종목 기준)' : '') + (alpacaLastError ? ' · Alpaca 실패(' + alpacaLastError + ')' : '');
         return { rows, source: src };
     }
 
@@ -4849,7 +4883,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }
     }
     function fillIndustryTops(rows) {
-        const premarket = isPremarketSession();
+        const nyNow = nyClock();
+        const preTradedCount = rows.filter(r => r.d[15] != null && r.d[17] > 0).length;
+        // 히트맵·시장 강도와 같은 기준: 프리장 데이터가 오기 전에는 전날 값 유지
+        const premarket = isPremarketSession() && !!nyNow && nyNow.min >= 256 && preTradedCount > 0;
         const common = rows.map(r => {
             const d = r.d, sym = String(r.s).split(':').pop();
             return { symbol: sym, name: d[8] || sym,
@@ -5078,7 +5115,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 신고가/신저가에 넣지 않는다(전일 값을 오늘 값처럼 세지 않기 위해).
             // 50/200일선 위아래는 체결 없는 종목도 전일 종가 위치가 현재 위치라
             // 전 종목 기준으로 유지한다.
-            const pre = isPremarketSession();
+            const nyNow = nyClock();
+            const preTradedCount = rows.filter(r => r.d[15] != null && r.d[17] > 0).length;
+            // 프리장 시작 직후 15분 지연 구간에는 오늘 체결이 아직 없어
+            // 상승/하락·신고가/신저가가 전부 0이 된다. 프리장 체결이 실제로
+            // 확인될 때까지 전날 정규장 값으로 센다.
+            const preHold = isPremarketSession() && !!nyNow
+                && (nyNow.min < 256 || preTradedCount === 0);
+            const pre = isPremarketSession() && !preHold;
             for (const r of rows) {
                 const d = r.d;
                 let price = d[5];
@@ -5129,7 +5173,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
             const mbTime = document.getElementById('mbTime');
-            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (pre ? ' · 프리장 값 (스캐너 지연)' : '') + (isOpenZeroWindow() ? ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영' : ''); }
+            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (preHold ? ' · 프리장 데이터 대기, 전날 값 표시' : pre ? ' · 프리장 값 (스캐너 지연)' : '') + (isOpenZeroWindow() ? ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영' : ''); }
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
@@ -5229,7 +5273,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const date = sess.date;
         const sig = date + '|' + (nhnlLists && nhnlLists.date === date ? nhnlLists.nhCount + '/' + nhnlLists.nlCount : '?');
         if (nhnlData && nhnlData.sig === sig && Date.now() - nhnlData.at < 300000) return;   // 5분 캐시
-        nhnlBusy = true; nhnlMsg = '종목별 5분봉을 받아 역산하는 중…'; drawNhNl();
+        nhnlBusy = true;
+        // 이미 받아 둔 차트가 있으면 재역산 중에도 안내문을 바꾸지 않는다.
+        if (!(nhnlData && nhnlData.date === date && nhnlData.pts && nhnlData.pts.length)) {
+            nhnlMsg = '종목별 5분봉을 받아 역산하는 중…';
+        }
+        drawNhNl();
         try {
             const lists = (nhnlLists && nhnlLists.date === date) ? nhnlLists : await fetchNhNlLists(date, p);
             const start = nyTimeToUtc(date, 240), close = nyTimeToUtc(date, sess.closeMin);   // 프리장 04:00 ET부터
@@ -5307,11 +5356,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
         }
     }
-    // ---- 신고가/신저가 5분 동향 창 (호버 전용) ----
+    // ---- 신고가/신저가 5분 동향 창 (화살표 버튼 토글) ----
     // 나머지 breadth 차트와 일봉 토글은 렉 때문에 삭제했다. 신고가/신저가
-    // 칸에 마우스를 대면 히스토그램(신고가 플러스·신저가 마이너스 막대와
-    // 순값 선)만 뜬다. 클릭 토글은 없다.
-    let nhnlPop = null, nhnlHideT = null, nhnlHoverIdx = null, nhnlGeom = null;
+    // 제목 옆 화살표 버튼을 누르면 히스토그램(신고가 플러스·신저가 마이너스
+    // 막대와 순값 선)이 뜨고, X·화살표 다시 클릭·창 밖 클릭으로 닫힌다.
+    let nhnlPop = null, nhnlHoverIdx = null, nhnlGeom = null;
     let nhnlView = { start: 240, end: 960 };   // 휠 확대/축소 구간 (뉴욕 분)
     let nhnlLog = true;
     try { nhnlLog = localStorage.getItem('nhnlLogScale') !== '0'; } catch (e) {}
@@ -5333,12 +5382,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         nhnlPop.className = 'hm-nhnl-pop';
         nhnlPop.innerHTML = '<div class="hm-nhnl-head"><span>신고가 / 신저가 5분 동향</span>' +
             '<span class="tm" id="nhnlPopTime"></span><span class="nh" id="nhnlPopUp"></span><span class="nl" id="nhnlPopDown"></span><span class="net" id="nhnlPopNet"></span>' +
-            '<button type="button" class="hm-nhnl-logbtn" id="nhnlLogBtn"></button></div>' +
+            '<button type="button" class="hm-nhnl-logbtn" id="nhnlLogBtn"></button>' +
+            '<button type="button" class="hm-nhnl-close" id="nhnlCloseBtn" aria-label="닫기">×</button></div>' +
             '<canvas id="nhnlPopCanvas"></canvas>' +
             '<div class="hm-nhnl-foot" id="nhnlPopFoot"></div>';
         ov.appendChild(nhnlPop);   // 전체화면에서도 보이게 오버레이 안에 둔다
-        nhnlPop.addEventListener('mouseenter', () => clearTimeout(nhnlHideT));
-        nhnlPop.addEventListener('mouseleave', () => { nhnlHideT = setTimeout(hideNhNlPop, 200); });
+        nhnlPop.querySelector('#nhnlCloseBtn').addEventListener('click', hideNhNlPop);
         nhnlPop.querySelector('#nhnlLogBtn').addEventListener('click', () => {
             nhnlLog = !nhnlLog;
             try { localStorage.setItem('nhnlLogScale', nhnlLog ? '1' : '0'); } catch (e) {}
@@ -5401,7 +5450,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const sess = p ? nhnlSession(p) : null;
         const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
         const pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl }));
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분 구간은 15분 뒤에 들어와요.' +
             (raw.length && nhnlLists && nhnlLists.date === nhnlData.date && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
                 ? ' 도달 확인 종목은 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개예요.' : '');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
@@ -5414,7 +5463,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const logBtn = pop.querySelector('#nhnlLogBtn');
         logBtn.textContent = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
         logBtn.classList.toggle('on', nhnlLog);
-        pop.querySelector('#nhnlPopFoot').textContent = nhnlMsg || (pts.length ? foot : '신고가/신저가 칸에 마우스를 대면 종목별 5분봉으로 역산해 그려요.');
+        // 데이터가 받아진 상태에서는 역산 중/실패 문구가 안내문을 번갈아 덮지 않게 고정한다.
+        pop.querySelector('#nhnlPopFoot').textContent = pts.length ? foot : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
         const cv = pop.querySelector('#nhnlPopCanvas');
         const W = cv.clientWidth || 536, H = 180, dpr = window.devicePixelRatio || 1;
         cv.width = W * dpr; cv.height = H * dpr;
@@ -5506,19 +5556,42 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (top < 8) top = Math.min(r.bottom + 8, window.innerHeight - ph - 8);
         nhnlPop.style.left = left + 'px'; nhnlPop.style.top = top + 'px';
     }
+    function syncNhNlArrow() {
+        const btn = document.getElementById('mbNhArrow');
+        if (!btn) return;
+        const open = !!(nhnlPop && nhnlPop.classList.contains('show'));
+        btn.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
     function showNhNlPop() {
         const pop = ensureNhNlPop();
         pop.classList.add('show');
+        syncNhNlArrow();
         drawNhNl();
         buildNhNl();
     }
-    function hideNhNlPop() { nhnlHoverIdx = null; if (nhnlPop) nhnlPop.classList.remove('show'); }
+    function hideNhNlPop() {
+        nhnlHoverIdx = null;
+        if (nhnlPop) nhnlPop.classList.remove('show');
+        syncNhNlArrow();
+    }
     (function wireNhNlPop() {
-        const card = document.getElementById('mbNhCard');
-        if (!card) return;
-        card.addEventListener('mouseenter', () => { clearTimeout(nhnlHideT); showNhNlPop(); });
-        card.addEventListener('mouseleave', () => { nhnlHideT = setTimeout(hideNhNlPop, 250); });
-        // 클릭 토글 없음: 마우스 호버일 때만 뜨고 벗어나면 사라진다.
+        const btn = document.getElementById('mbNhArrow');
+        if (!btn) return;
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            if (nhnlPop && nhnlPop.classList.contains('show')) hideNhNlPop();
+            else showNhNlPop();
+        });
+        // 창 주변(밖)을 누르면 닫힌다. 창 안 클릭(로그 버튼·차트 드래그 등)은 유지.
+        document.addEventListener('click', e => {
+            if (!nhnlPop || !nhnlPop.classList.contains('show')) return;
+            if (nhnlPop.contains(e.target) || btn.contains(e.target)) return;
+            hideNhNlPop();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && nhnlPop && nhnlPop.classList.contains('show')) hideNhNlPop();
+        });
     })();
     function startPoll() {
         stopPoll();
