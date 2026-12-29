@@ -3273,10 +3273,10 @@ const hiddenIndustries = new Set();
     // 심볼이 안 뜨면 해당 symbol만 교체하세요. (예: 원유 TVC:USOIL → OANDA:WTICOUSD)
     const MARKET_GROUPS = {
         index: { label: '지수', charts: [
-            { title: 'S&P 500',      symbol: 'FX:SPX500', note: 'SPX',    color: '#3b82f6', session: 'cmeIndex' },
-            { title: 'Nasdaq 100',   symbol: 'FX:NAS100', note: 'NDX',    color: '#10b981', session: 'cmeIndex' },
-            { title: 'Dow 30',       symbol: 'FX:US30',    note: 'DJI',    color: '#f59e0b', session: 'cmeIndex' },
-            { title: 'Russell 2000', symbol: 'FX:US2000', note: 'US2000', color: '#8b5cf6', session: 'cmeIndex' },
+            { title: 'S&P 500',      symbol: 'FX:SPX500', fallbacks: ['FOREXCOM:SPX500', 'OANDA:SPX500USD'], note: 'SPX',    color: '#3b82f6', session: 'cmeIndex' },
+            { title: 'Nasdaq 100',   symbol: 'FX:NAS100', fallbacks: ['FOREXCOM:NAS100', 'OANDA:NAS100USD'], note: 'NDX',    color: '#10b981', session: 'cmeIndex' },
+            { title: 'Dow 30',       symbol: 'FX:US30',    fallbacks: ['FOREXCOM:US30', 'OANDA:US30USD'], note: 'DJI',    color: '#f59e0b', session: 'cmeIndex' },
+            { title: 'Russell 2000', symbol: 'FX:US2000', fallbacks: ['FOREXCOM:US2000', 'OANDA:US2000USD'], note: 'US2000', color: '#8b5cf6', session: 'cmeIndex' },
             // ---- 2페이지 (지수 탭에서 > 버튼) ----
             { title: '유로스톡 50', symbol: 'FOREXCOM:EU50',  note: 'EU50',  color: '#06b6d4', session: 'cme24x5' },
             { title: '니케이 225',  symbol: 'FOREXCOM:JP225', note: 'JP225', color: '#ec4899', session: 'cme24x5' },
@@ -3501,7 +3501,7 @@ const hiddenIndustries = new Set();
         s.async = true;
         s.innerHTML = JSON.stringify({
             autosize: true,
-            symbol: c.symbol,
+            symbol: c._activeSymbol || c.symbol,
             interval: tfOf(c),
             timezone: 'America/New_York',
             theme: dark ? 'dark' : 'light',
@@ -3531,6 +3531,55 @@ const hiddenIndustries = new Set();
         if (strip) addSingleQuote(strip, c);   // 위쪽 띠: 가벼운 TradingView 시세 위젯
     }
 
+    // 지수 거래소 피드가 멈추면 대체 거래소 심볼로 자동 전환한다.
+    // 판단 기준은 가격이 아니라 마지막 5분봉 시간이다. 스캐너 time|5가
+    // 마지막 5분봉 시작 시각(초)을 준다. 지금 시각 기준 현재 5분봉보다
+    // 뒤처져 있으면(봉 시작 후 6분 넘게 새 봉이 없으면) 피드 오류로 본다.
+    // 스캐너는 지수 CFD 12개 중 일부만 돌려주므로, 확인된 심볼로 거래소
+    // 전체를 판단해 지수 4개를 함께 바꾼다. 순서는 FXCM → FOREXCOM → OANDA,
+    // 앞 거래소 봉 시간이 다시 맞으면 되돌아온다.
+    let indexFeedCheckBusy = false;
+    async function checkIndexFeed() {
+        if (indexFeedCheckBusy || document.hidden || typeof window.__tvScan !== 'function') return;
+        const charts = MARKET_GROUPS.index.charts.filter(c => c.fallbacks && isMarketOpen(c.session));
+        if (!charts.length) return;
+        indexFeedCheckBusy = true;
+        try {
+            const wanted = [...new Set(charts.flatMap(c => [c.symbol, ...c.fallbacks]))];
+            const info = {};
+            try {
+                const j = await window.__tvScan('cfd', { symbols: { tickers: wanted }, columns: ['time|5'] });
+                (j.data || []).forEach(r => { info[r.s] = r.d[0]; });
+            } catch (e) { return; }
+            const nowSec = Date.now() / 1000;
+            // level: 0=FXCM, 1=FOREXCOM, 2=OANDA. fresh/stale/unknown 중 하나.
+            const levelState = level => {
+                const times = charts.map(c => info[[c.symbol, ...c.fallbacks][level]])
+                    .filter(t => typeof t === 'number' && t > 0);
+                if (!times.length) return 'unknown';
+                // 현재 5분봉 시작 시각과의 차이: 봉 시작 후 60초 유예까지는 정상.
+                return times.some(t => nowSec - t <= 360) ? 'fresh' : 'stale';
+            };
+            const fx = levelState(0), forex = levelState(1);
+            let desired = null;
+            if (fx === 'fresh') desired = 0;
+            else if (fx === 'stale' && forex === 'stale') desired = 2;
+            else if (fx === 'stale') desired = 1;
+            if (desired == null) return;   // FXCM 봉 시간을 확인할 수 없으면 그대로 둔다
+            charts.forEach(c => {
+                const chain = [c.symbol, ...c.fallbacks];
+                if ((c._activeSymbol || c.symbol) === chain[desired]) return;
+                c._activeSymbol = chain[desired];
+                document.querySelectorAll('#marketCards .market-card').forEach(card => {
+                    if (card._chart === c && card._mounted) mountMarketChart(card, c);
+                });
+            });
+            syncTickerIndexSymbols();   // 전광판 지수 4개도 차트와 같은 거래소 심볼로 맞춘다
+        } finally { indexFeedCheckBusy = false; }
+    }
+    setTimeout(checkIndexFeed, 5000);
+    setInterval(checkIndexFeed, 20000);
+
     // TradingView Single Quote 위젯: 종목명 · 설명 · 현재가 · 일간 변동 (차트 전체를 또 띄우는 게 아니라 램 부담이 작음)
     function addSingleQuote(parent, c) {
         const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -3544,7 +3593,7 @@ const hiddenIndustries = new Set();
         s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';
         s.async = true;
         s.innerHTML = JSON.stringify({
-            symbol: c.symbol,
+            symbol: c._activeSymbol || c.symbol,
             width: '100%',
             isTransparent: true,
             colorTheme: dark ? 'dark' : 'light',
@@ -3800,6 +3849,21 @@ const hiddenIndustries = new Set();
             mo.observe(inner, { childList: true, subtree: true });
             mos.push(mo);
         });
+    }
+
+    // 지수 차트 거래소가 바뀌면 전광판 첫 줄의 지수 4개도 같은 심볼로 교체한다.
+    // EUR/USD 등 나머지 전광판 심볼은 건드리지 않는다.
+    function syncTickerIndexSymbols() {
+        const indexCharts = MARKET_GROUPS.index.charts.filter(c => c.fallbacks);
+        let changed = false;
+        indexCharts.forEach((c, i) => {
+            const active = c._activeSymbol || c.symbol;
+            if (TICKER_ROWS[0][i] && TICKER_ROWS[0][i].proName !== active) {
+                TICKER_ROWS[0][i] = { ...TICKER_ROWS[0][i], proName: active };
+                changed = true;
+            }
+        });
+        if (changed) mountTickerTape();
     }
 
         function escapeHtml(str) {
@@ -5360,7 +5424,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 나머지 breadth 차트와 일봉 토글은 렉 때문에 삭제했다. 신고가/신저가
     // 제목 옆 화살표 버튼을 누르면 히스토그램(신고가 플러스·신저가 마이너스
     // 막대와 순값 선)이 뜨고, X·화살표 다시 클릭·창 밖 클릭으로 닫힌다.
-    let nhnlPop = null, nhnlHoverIdx = null, nhnlGeom = null;
+    let nhnlPop = null, nhnlHoverIdx = null, nhnlHoverMinute = null, nhnlGeom = null;
     let nhnlView = { start: 240, end: 960 };   // 휠 확대/축소 구간 (뉴욕 분)
     let nhnlLog = true;
     try { nhnlLog = localStorage.getItem('nhnlLogScale') !== '0'; } catch (e) {}
@@ -5399,16 +5463,23 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const r = cv0.getBoundingClientRect();
             const x = e.clientX - r.left;
             if (x < nhnlGeom.padL || x > nhnlGeom.W - nhnlGeom.padR) {
-                if (nhnlHoverIdx !== null) { nhnlHoverIdx = null; drawNhNl(); }
+                if (nhnlHoverIdx !== null || nhnlHoverMinute !== null) { nhnlHoverIdx = null; nhnlHoverMinute = null; drawNhNl(); }
                 return;
             }
             const minute = nhnlView.start + (x - nhnlGeom.padL) / nhnlGeom.iw * (nhnlView.end - nhnlView.start);
+            const first = nhnlGeom.pts[0], last = nhnlGeom.pts[nhnlGeom.pts.length - 1];
+            // 봉이 없는 시간대: 세로선은 마우스 위치에 두고, 숫자는 가장 최근 봉 값으로 둔다.
+            if (minute < first.m || minute >= last.m + 5) {
+                if (nhnlHoverIdx !== null || nhnlHoverMinute !== minute) { nhnlHoverIdx = null; nhnlHoverMinute = minute; drawNhNl(); }
+                return;
+            }
+            nhnlHoverMinute = null;
             let best = 0, bd = Infinity;
             nhnlGeom.pts.forEach((pt, i) => { const d = Math.abs(pt.m + 2.5 - minute); if (d < bd) { bd = d; best = i; } });
             if (best !== nhnlHoverIdx) { nhnlHoverIdx = best; drawNhNl(); }
         });
         cv0.addEventListener('mouseleave', () => {
-            if (nhnlHoverIdx !== null) { nhnlHoverIdx = null; drawNhNl(); }
+            if (nhnlHoverIdx !== null || nhnlHoverMinute !== null) { nhnlHoverIdx = null; nhnlHoverMinute = null; drawNhNl(); }
         });
         // 휠 확대/축소: 마우스 위치를 중심으로 구간을 줄이고 늘린다.
         cv0.addEventListener('wheel', e => {
@@ -5541,6 +5612,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 ctx.fillStyle = '#00a182'; ctx.beginPath(); ctx.arc(hx, y(hp.up), 3, 0, 7); ctx.fill();
                 ctx.fillStyle = '#f23645'; ctx.beginPath(); ctx.arc(hx, y(-hp.down), 3, 0, 7); ctx.fill();
                 ctx.fillStyle = '#f3f4f6'; ctx.beginPath(); ctx.arc(hx, y(hp.up - hp.down), 3.5, 0, 7); ctx.fill();
+            } else if (nhnlHoverMinute !== null) {
+                const hx = padL + (nhnlHoverMinute - nhnlView.start) / spanM * iw;
+                ctx.strokeStyle = 'rgba(220,220,230,.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ih); ctx.stroke();
+                ctx.setLineDash([]);
             }
             ctx.restore();
         }
@@ -5571,7 +5647,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         buildNhNl();
     }
     function hideNhNlPop() {
-        nhnlHoverIdx = null;
+        nhnlHoverIdx = null; nhnlHoverMinute = null;
         if (nhnlPop) nhnlPop.classList.remove('show');
         syncNhNlArrow();
     }
