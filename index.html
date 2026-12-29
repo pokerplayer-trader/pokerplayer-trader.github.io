@@ -7458,7 +7458,29 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     var sub = document.getElementById('stockChartSub');
     var saveBtn = document.getElementById('stockChartSave');
     var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '';
-    if (saveBtn) saveBtn.addEventListener('click', function () { if (!chartCanvas) return; chartCanvas.toBlob(function (blob) { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=chartSymbol+'-daily.png'; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},4000); }); });
+    function saveChartWindowImage() {
+            if (!chartCanvas || !modal) return;
+            var mr = modal.getBoundingClientRect(), cr = chartCanvas.getBoundingClientRect();
+            var dpr = window.devicePixelRatio || 1;
+            var out = document.createElement('canvas');
+            out.width = Math.round(mr.width * dpr); out.height = Math.round(mr.height * dpr);
+            var octx = out.getContext('2d'); octx.scale(dpr, dpr);
+            var cs = getComputedStyle(modal);
+            octx.fillStyle = cs.backgroundColor || '#1e1e24'; octx.fillRect(0, 0, mr.width, mr.height);
+            octx.strokeStyle = cs.borderTopColor || 'rgba(128,128,128,.4)'; octx.lineWidth = 1;
+            octx.strokeRect(0.5, 0.5, mr.width - 1, mr.height - 1);
+            var headH = Math.max(0, cr.top - mr.top);
+            octx.fillStyle = cs.color || '#f3f4f6'; octx.font = '800 15px system-ui, sans-serif'; octx.textBaseline = 'middle';
+            octx.fillText(title ? title.textContent : chartSymbol, 12, headH / 2);
+            var tw = octx.measureText(title ? title.textContent : chartSymbol).width;
+            octx.globalAlpha = 0.55; octx.font = '700 11px system-ui, sans-serif';
+            octx.fillText(sub ? sub.textContent : '일봉', 20 + tw, headH / 2); octx.globalAlpha = 1;
+            octx.strokeStyle = cs.borderTopColor || 'rgba(128,128,128,.4)';
+            octx.beginPath(); octx.moveTo(0, headH - 0.5); octx.lineTo(mr.width, headH - 0.5); octx.stroke();
+            octx.drawImage(chartCanvas, cr.left - mr.left, cr.top - mr.top, cr.width, cr.height);
+            out.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = chartSymbol + '-daily.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
+        }
+        if (saveBtn) saveBtn.addEventListener('click', saveChartWindowImage);
     var head = backdrop.querySelector('.stock-chart-head');
     if (!form || !input || !backdrop || !body || !modal || !head) return;
 
@@ -7591,7 +7613,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
             var ctx = canvas.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, r.width, r.height);
+            ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = dark ? '#1e1e24' : '#ffffff'; ctx.fillRect(0, 0, r.width, r.height);
             var axisW = 64, dateH = 22, topPad = 46;
             var plotW = r.width - axisW, plotH = r.height - dateH - topPad;
             var volH = Math.round(plotH * 0.16), priceH = plotH - volH - 8;
@@ -7604,9 +7626,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             }
             if (extQuote && extQuote.p) { lo = Math.min(lo, extQuote.p); hi = Math.max(hi, extQuote.p); }
             var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad; if (logScale) lo = Math.max(lo, 0.01);
-            var x = function (i) { return (i - startIdx + 0.5) * plotW / n; };
+            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
+            var x = function (i) { return (i - startIdx + 0.5) * plotW / slots; };
             var y = function (v) { return logScale ? topPad + (Math.log(hi) - Math.log(Math.max(v, 0.01))) / (Math.log(hi) - Math.log(lo)) * priceH : topPad + (hi - v) / (hi - lo) * priceH; };
-            var bw = Math.max(1, Math.min(14, plotW / n * 0.68));
+            var bw = Math.max(1, Math.min(14, plotW / slots * 0.68));
             ctx.font = '11px system-ui, sans-serif';
             // 가로 그리드 + 가격 축
             ctx.strokeStyle = grid; ctx.fillStyle = muted; ctx.lineWidth = 1;
@@ -7718,7 +7741,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
                 ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#f59e0b';
                 ctx.fillText(extQuote.label + ' ' + fmtP(extQuote.p) + ' (' + (echg >= 0 ? '+' : '') + echg.toFixed(2) + '%)' + (extQuote.time ? ' · ' + extQuote.time + ' ET' : '') + ' · 15분 지연', 8, 34);
             }
-            canvas._geom = { startIdx: startIdx, n: n, plotW: plotW };
+            canvas._geom = { startIdx: startIdx, n: n, slots: slots, plotW: plotW };
         }
         draw();
         if (chartRO) chartRO.disconnect();
@@ -7729,12 +7752,12 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
             var r = canvas.getBoundingClientRect(), g = canvas._geom;
             if (!g) return;
             if (dragX != null) {
-                var barsPerPx = g.n / g.plotW;
+                var barsPerPx = (g.slots || g.n) / g.plotW;
                 endIdx = Math.max(view, Math.min(bars.length, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
             }
             hoverY = e.clientY - r.top;
-            var idx = g.startIdx + Math.floor((e.clientX - r.left) / g.plotW * g.n);
+            var idx = g.startIdx + Math.floor((e.clientX - r.left) / g.plotW * (g.slots || g.n));
             idx = Math.max(g.startIdx, Math.min(g.startIdx + g.n - 1, idx));
             hover = idx; draw();
         });

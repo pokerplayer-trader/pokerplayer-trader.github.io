@@ -795,8 +795,6 @@
       }
       .stock-chart-backdrop.open { display: flex; }
       .stock-chart-modal {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        line-height: normal;
         position: relative; pointer-events: auto;
         width: min(1500px, 100%); height: min(820px, 100%);
         display: flex; flex-direction: column; box-sizing: border-box;
@@ -805,7 +803,7 @@
         box-shadow: 0 24px 70px rgba(0, 0, 0, .35); overflow: hidden;
       }
       .stock-chart-head {
-        flex: none; display: flex; align-items: center; gap: 10px;
+        flex: none; display: flex; align-items: center; gap: 8px;
         padding: 6px 12px; border-bottom: 1px solid var(--line);
         cursor: move; user-select: none; -webkit-user-select: none; touch-action: none;
       }
@@ -824,7 +822,7 @@
       .stock-chart-title { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
       .stock-chart-sub { font-size: 11px; font-weight: 700; opacity: .55; }
       .stock-chart-close {
-        margin-left: 0; width: 30px; height: 30px; min-height: 30px; padding: 0;
+        margin-left: auto; width: 30px; height: 30px; padding: 0;
         display: flex; align-items: center; justify-content: center;
         border: 1px solid var(--line); border-radius: 8px;
         background: var(--bg); color: var(--text);
@@ -835,15 +833,10 @@
 .stock-chart-close:focus-visible { border-color: var(--blue-bright); outline: none; }
 .stock-chart-close:hover { border-color: var(--blue-bright); color: var(--blue-bright); }
       .stock-chart-body { flex: 1 1 0; min-height: 0; position: relative; }
-      .stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
-      .stock-chart-save, .stock-chart-keybtn { height: 30px; padding: 0 12px; display: none; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-      .stock-chart-keybtn { display: inline-flex; margin-left: auto; }
+      .stock-chart-save { margin-left: auto; height: 30px; padding: 0 12px; display: none; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
       .stock-chart-save.show { display: inline-flex; }
-      .stock-chart-save.show + .stock-chart-close, .stock-chart-keybtn + .stock-chart-save.show { margin-left: 0; }
-      .stock-chart-keybar { display: none; flex: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
-      .stock-chart-keybar.show { display: flex; }
-      .stock-chart-keybar input { height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 12px; min-width: 180px; }
-      .stock-chart-keybar button, .stock-chart-keybar a { height: 30px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; }
+      .stock-chart-save.show + .stock-chart-close { margin-left: 0; }
+      .stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
       .alpaca-chart-wrap { position: absolute; inset: 0; }
       .alpaca-chart-wrap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
       .alpaca-chart-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: .75; padding: 24px; text-align: center; }
@@ -851,7 +844,7 @@
       @media (prefers-color-scheme: light) {
         .stock-chart-modal { background: #ffffff; color: #333333; border-color: #e5e7eb; }
         .stock-chart-head { border-bottom-color: #e5e7eb; }
-        .stock-chart-close, .stock-chart-save, .stock-chart-keybtn, .stock-chart-keybar button, .stock-chart-keybar a, .stock-chart-keybar input { background: #f4f6f9; color: #333333; border-color: #e5e7eb; }
+        .stock-chart-close, .stock-chart-save { background: #f4f6f9; color: #333333; border-color: #e5e7eb; }
         .stock-chart-close:hover { border-color: #3b82f6; color: #3b82f6; }
         .stock-chart-close:focus-visible { border-color: #3b82f6; }
       }
@@ -6742,18 +6735,8 @@
         <div class="stock-chart-head">
           <span class="stock-chart-title" id="stockChartTitle"></span>
           <span class="stock-chart-sub" id="stockChartSub">일봉</span>
-          <button type="button" class="stock-chart-keybtn" id="stockChartKeyBtn" title="Alpaca API 키 입력">Alpaca 키</button>
           <button type="button" class="stock-chart-save" id="stockChartSave" title="차트 이미지 저장">이미지 저장</button>
           <button type="button" class="stock-chart-close" id="stockChartClose" aria-label="차트 닫기" title="닫기 (Esc)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-        </div>
-        <div class="stock-chart-keybar" id="stockChartKeyBar">
-          <span>Alpaca 키</span>
-          <input type="password" id="stockChartAlpacaKey" placeholder="API Key ID" autocomplete="off">
-          <input type="password" id="stockChartAlpacaSecret" placeholder="Secret Key" autocomplete="off">
-          <button type="button" id="stockChartKeySave">저장·연결</button>
-          <button type="button" id="stockChartKeyDelete">지우기</button>
-          <a href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener">Alpaca API 받기 ↗</a>
-          <span>Paper 키 권장 · 대시보드와 같은 저장 이름이라 같은 주소에서는 키가 공유돼요</span>
         </div>
         <div class="stock-chart-body" id="stockChartBody"></div>
       </section>
@@ -6769,10 +6752,6 @@
         var head = backdrop.querySelector('.stock-chart-head');
         var sub = document.getElementById('stockChartSub');
         var saveBtn = document.getElementById('stockChartSave');
-        var keyBtn = document.getElementById('stockChartKeyBtn');
-        var keyBar = document.getElementById('stockChartKeyBar');
-        var keyInput = document.getElementById('stockChartAlpacaKey');
-        var secretInput = document.getElementById('stockChartAlpacaSecret');
         var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '';
         if (!backdrop || !body || !modal || !head) return;
         // Alpaca 키는 대시보드와 같은 localStorage 이름으로 저장해 같은 주소에서는 공유한다.
@@ -6796,30 +6775,29 @@
             if (!res.ok) throw new Error('Alpaca ' + res.status);
             return res.json();
         } };
-        if (saveBtn) saveBtn.addEventListener('click', function () { if (!chartCanvas) return; chartCanvas.toBlob(function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = chartSymbol + '-daily.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }); });
-        if (keyBtn) keyBtn.addEventListener('click', function () {
-            var keys = getAlpacaKeys();
-            if (keyInput) keyInput.value = keys ? keys.k : '';
-            if (secretInput) secretInput.value = keys ? keys.sec : '';
-            if (keyBar) keyBar.classList.toggle('show');
-        });
-        var keySaveBtn = document.getElementById('stockChartKeySave');
-        if (keySaveBtn) keySaveBtn.addEventListener('click', function () {
-            try {
-                localStorage.setItem('atrPositionSizing_alpacaKey', (keyInput.value || '').trim());
-                localStorage.setItem('atrPositionSizing_alpacaSecret', (secretInput.value || '').trim());
-            } catch (e) {}
-            if (keyBar) keyBar.classList.remove('show');
-            if (chartFullSymbol) openChart(chartFullSymbol);
-        });
-        var keyDeleteBtn = document.getElementById('stockChartKeyDelete');
-        if (keyDeleteBtn) keyDeleteBtn.addEventListener('click', function () {
-            try { localStorage.removeItem('atrPositionSizing_alpacaKey'); localStorage.removeItem('atrPositionSizing_alpacaSecret'); } catch (e) {}
-            if (keyInput) keyInput.value = '';
-            if (secretInput) secretInput.value = '';
-            if (keyBar) keyBar.classList.remove('show');
-            if (chartFullSymbol) openChart(chartFullSymbol);
-        });
+        function saveChartWindowImage() {
+            if (!chartCanvas || !modal) return;
+            var mr = modal.getBoundingClientRect(), cr = chartCanvas.getBoundingClientRect();
+            var dpr = window.devicePixelRatio || 1;
+            var out = document.createElement('canvas');
+            out.width = Math.round(mr.width * dpr); out.height = Math.round(mr.height * dpr);
+            var octx = out.getContext('2d'); octx.scale(dpr, dpr);
+            var cs = getComputedStyle(modal);
+            octx.fillStyle = cs.backgroundColor || '#1e1e24'; octx.fillRect(0, 0, mr.width, mr.height);
+            octx.strokeStyle = cs.borderTopColor || 'rgba(128,128,128,.4)'; octx.lineWidth = 1;
+            octx.strokeRect(0.5, 0.5, mr.width - 1, mr.height - 1);
+            var headH = Math.max(0, cr.top - mr.top);
+            octx.fillStyle = cs.color || '#f3f4f6'; octx.font = '800 15px system-ui, sans-serif'; octx.textBaseline = 'middle';
+            octx.fillText(title ? title.textContent : chartSymbol, 12, headH / 2);
+            var tw = octx.measureText(title ? title.textContent : chartSymbol).width;
+            octx.globalAlpha = 0.55; octx.font = '700 11px system-ui, sans-serif';
+            octx.fillText(sub ? sub.textContent : '일봉', 20 + tw, headH / 2); octx.globalAlpha = 1;
+            octx.strokeStyle = cs.borderTopColor || 'rgba(128,128,128,.4)';
+            octx.beginPath(); octx.moveTo(0, headH - 0.5); octx.lineTo(mr.width, headH - 0.5); octx.stroke();
+            octx.drawImage(chartCanvas, cr.left - mr.left, cr.top - mr.top, cr.width, cr.height);
+            out.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = chartSymbol + '-daily.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
+        }
+        if (saveBtn) saveBtn.addEventListener('click', saveChartWindowImage);
 
         function mountTVChart(symbol) {
             modal.removeAttribute('style');
@@ -6949,7 +6927,7 @@
             canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
             var ctx = canvas.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, r.width, r.height);
+            ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = dark ? '#1e1e24' : '#ffffff'; ctx.fillRect(0, 0, r.width, r.height);
             var axisW = 64, dateH = 22, topPad = 46;
             var plotW = r.width - axisW, plotH = r.height - dateH - topPad;
             var volH = Math.round(plotH * 0.16), priceH = plotH - volH - 8;
@@ -6962,9 +6940,10 @@
             }
             if (extQuote && extQuote.p) { lo = Math.min(lo, extQuote.p); hi = Math.max(hi, extQuote.p); }
             var pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad; if (logScale) lo = Math.max(lo, 0.01);
-            var x = function (i) { return (i - startIdx + 0.5) * plotW / n; };
+            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
+            var x = function (i) { return (i - startIdx + 0.5) * plotW / slots; };
             var y = function (v) { return logScale ? topPad + (Math.log(hi) - Math.log(Math.max(v, 0.01))) / (Math.log(hi) - Math.log(lo)) * priceH : topPad + (hi - v) / (hi - lo) * priceH; };
-            var bw = Math.max(1, Math.min(14, plotW / n * 0.68));
+            var bw = Math.max(1, Math.min(14, plotW / slots * 0.68));
             ctx.font = '11px system-ui, sans-serif';
             // 가로 그리드 + 가격 축
             ctx.strokeStyle = grid; ctx.fillStyle = muted; ctx.lineWidth = 1;
@@ -7076,7 +7055,7 @@
                 ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#f59e0b';
                 ctx.fillText(extQuote.label + ' ' + fmtP(extQuote.p) + ' (' + (echg >= 0 ? '+' : '') + echg.toFixed(2) + '%)' + (extQuote.time ? ' · ' + extQuote.time + ' ET' : '') + ' · 15분 지연', 8, 34);
             }
-            canvas._geom = { startIdx: startIdx, n: n, plotW: plotW };
+            canvas._geom = { startIdx: startIdx, n: n, slots: slots, plotW: plotW };
         }
         draw();
         if (chartRO) chartRO.disconnect();
@@ -7087,12 +7066,12 @@
             var r = canvas.getBoundingClientRect(), g = canvas._geom;
             if (!g) return;
             if (dragX != null) {
-                var barsPerPx = g.n / g.plotW;
+                var barsPerPx = (g.slots || g.n) / g.plotW;
                 endIdx = Math.max(view, Math.min(bars.length, Math.round(dragEnd - (e.clientX - dragX) * barsPerPx)));
                 draw(); return;
             }
             hoverY = e.clientY - r.top;
-            var idx = g.startIdx + Math.floor((e.clientX - r.left) / g.plotW * g.n);
+            var idx = g.startIdx + Math.floor((e.clientX - r.left) / g.plotW * (g.slots || g.n));
             idx = Math.max(g.startIdx, Math.min(g.startIdx + g.n - 1, idx));
             hover = idx; draw();
         });
@@ -7182,7 +7161,6 @@
             if (chartRO) { chartRO.disconnect(); chartRO = null; }
             chartCanvas = null;
             if (saveBtn) saveBtn.classList.remove('show');
-            if (keyBar) keyBar.classList.remove('show');
             backdrop.classList.remove('open');
             backdrop.classList.remove('dragging');
             backdrop.setAttribute('aria-hidden', 'true');
@@ -7190,11 +7168,16 @@
         }
         window.__openStockChart = openChart;
         closeBtn.addEventListener('click', closeChart);
+        backdrop.addEventListener('click', function (e) {
+            if (suppressBackdropClick) { suppressBackdropClick = false; return; }
+            if (e.target === backdrop) closeChart();
+        });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && backdrop.classList.contains('open')) closeChart();
         });
 
         // ===== 창 이동(헤더 드래그) + 크기 조절(가장자리/모서리 8방향) =====
+        var suppressBackdropClick = false;
         var SC_MIN_W = 480, SC_MIN_H = 320;
         function scIsMobile() {
             return window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
@@ -7223,10 +7206,12 @@
             scApply(r.left, r.top, r.width, r.height);
             var startX = e.clientX, startY = e.clientY;
             var start = { left: r.left, top: r.top, w: r.width, h: r.height };
+            var moved = false;
             backdrop.classList.add('dragging');
             document.body.style.cursor = SC_CURSORS[dir] || '';
             function onMove(ev) {
                 var dx = ev.clientX - startX, dy = ev.clientY - startY;
+                if (dx || dy) moved = true;
                 var left = start.left, top = start.top, w = start.w, h = start.h;
                 if (dir === 'move') {
                     left += dx; top += dy;
@@ -7250,13 +7235,17 @@
                 window.removeEventListener('pointercancel', onUp);
                 backdrop.classList.remove('dragging');
                 document.body.style.cursor = '';
+                if (moved) {
+                    suppressBackdropClick = true;
+                    setTimeout(function () { suppressBackdropClick = false; }, 0);
+                }
             }
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
             window.addEventListener('pointercancel', onUp);
         }
         head.addEventListener('pointerdown', function (e) {
-            if (e.target.closest && e.target.closest('button, input, a')) return;
+            if (e.target.closest && e.target.closest('#stockChartClose')) return;
             scStartDrag(e, 'move');
         });
         ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (dir) {
