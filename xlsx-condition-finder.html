@@ -6961,7 +6961,7 @@
         volMa = smaArr(vols, 20);
         }
         recompute();
-        var view = Math.min(180, bars.length), endIdx = bars.length, hover = -1, hoverY = null, hoverX = null, logScale = false, extQuote = null;
+        var view = Math.min(252, bars.length), endIdx = bars.length, hover = -1, hoverY = null, hoverX = null, logScale = false, extQuote = null;
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var fg = dark ? '#e5e7eb' : '#1f2937', muted = dark ? 'rgba(229,231,235,.55)' : 'rgba(31,41,55,.55)';
         var grid = dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.09)';
@@ -6996,7 +6996,7 @@
             var volH = Math.round(plotH * 0.16), priceH = plotH - volH - 8;
             var startIdx = Math.max(0, endIdx - view);
             var n = endIdx - startIdx;
-            var rightBars = Math.max(8, Math.round(n * 0.10)); var slots = n + rightBars;
+            var rightBars = Math.max(4, Math.round(n * 0.05)); var slots = n + rightBars;
             var drawEnd = Math.min(bars.length, startIdx + slots);
             var lo = Infinity, hi = -Infinity, vMax = 0;
             for (var i = startIdx; i < drawEnd; i++) {
@@ -7182,7 +7182,7 @@
         }, { passive: false });
         canvas._redraw = function () { recompute(); draw(); };
         canvas._setExt = function (q) { extQuote = q; draw(); };
-        canvas.addEventListener('dblclick', function () { view = Math.min(180, bars.length); endIdx = bars.length; draw(); });
+        canvas.addEventListener('dblclick', function () { view = Math.min(252, bars.length); endIdx = bars.length; draw(); });
     }
 
     function nyDateStr() { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
