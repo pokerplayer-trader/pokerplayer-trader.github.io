@@ -5105,19 +5105,40 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         nhnlLists = { nh, nl, nhCount: nh.length, nlCount: nl.length };
         return nhnlLists;
     }
+    // 차트로 그릴 거래일. 뉴욕 개장 전(한국시간 밤~새벽)이나 주말·휴장일에는
+    // 오늘 5분봉이 아직 없으므로 직전 거래일을 그린다. 개장 후 16분이 지나
+    // 무료 데이터(15분 지연)로 첫 5분봉을 받을 수 있게 되면 오늘로 바뀐다.
+    function nhnlSession(p) {
+        let dt = Date.UTC(p.year, p.month - 1, p.day);
+        for (let i = 0; i < 10; i++) {
+            const d = new Date(dt), y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1, da = d.getUTCDate();
+            const info = window.usDayInfo ? window.usDayInfo(y, mo, da)
+                : { trading: d.getUTCDay() >= 1 && d.getUTCDay() <= 5 };
+            if (info.trading && (i > 0 || p.min >= 586)) {
+                return {
+                    date: y + '-' + String(mo).padStart(2, '0') + '-' + String(da).padStart(2, '0'),
+                    closeMin: info.closeMin || (info.early ? 780 : 960),
+                };
+            }
+            dt -= 86400000;
+        }
+        return null;
+    }
     async function buildNhNl() {
         if (nhnlBusy) return;
         const keys = getAlpacaKeys();
         if (!keys) { nhnlMsg = 'Alpaca 키가 필요해요. ⚙ 설정에서 Alpaca 키·시크릿을 넣으면, 신고가/신저가 종목의 5분봉을 확인해 개장부터 역산해 그려요. (무료로 브라우저에서 받을 수 있는 다른 5분봉 소스가 없어요.)'; drawNhNl(); return; }
         const p = nyClock(); if (!p) return;
-        const date = p.year + '-' + p.month + '-' + p.day;
+        const sess = nhnlSession(p); if (!sess) return;
+        const date = sess.date;
         const sig = date + '|' + (nhnlLists ? nhnlLists.nhCount + '/' + nhnlLists.nlCount : '?');
         if (nhnlData && nhnlData.sig === sig && Date.now() - nhnlData.at < 300000) return;   // 5분 캐시
         nhnlBusy = true; nhnlMsg = '종목별 5분봉을 받아 역산하는 중…'; drawNhNl();
         try {
             const lists = nhnlLists || await fetchNhNlLists();
-            const start = nyTimeToUtc(date, 570), close = nyTimeToUtc(date, 960);
+            const start = nyTimeToUtc(date, 570), close = nyTimeToUtc(date, sess.closeMin);
             // 무료 Basic SIP는 최근 15분을 못 받으므로 끝을 16분 전까지로 자른다.
+            // 직전 거래일이면 마감까지 전부 들어온다.
             const end = new Date(Math.min(close.getTime(), Date.now() - 16 * 60000));
             if (end <= start) { nhnlMsg = '아직 역산할 5분봉이 없어요. 개장 15분 뒤부터 그려져요 (무료 데이터 15분 지연).'; return; }
             const all = [...lists.nh.map(x => ({ ...x, side: 0 })), ...lists.nl.map(x => ({ ...x, side: 1 }))];
@@ -5171,7 +5192,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             }
             const pts = [];
             let matchedNh = 0, matchedNl = 0;
-            for (let m = 570; m <= 955; m += 5) {
+            // 아직 안 온 시간까지 평평한 막대를 그리지 않게 받은 구간까지만 만든다.
+            const lastM = Math.min(sess.closeMin - 5, 570 + Math.floor((end.getTime() - start.getTime()) / 300000) * 5);
+            for (let m = 570; m <= lastM; m += 5) {
                 let nh = 0, nl = 0;
                 for (const x of lists.nh) { const f = firstAt.get(x.sym + '|0'); if (f != null && f <= m) nh++; }
                 for (const x of lists.nl) { const f = firstAt.get(x.sym + '|1'); if (f != null && f <= m) nl++; }
@@ -5221,10 +5244,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     function drawNhNl() {
         const pop = ensureNhNlPop();
         const p = nyClock();
-        const today = p ? (p.year + '-' + p.month + '-' + p.day) : '';
-        const raw = (nhnlData && nhnlData.date === today) ? nhnlData.pts : [];
+        const sess = p ? nhnlSession(p) : null;
+        const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
         const pts = raw.map(pt => ({ m: pt.m, up: pt.nh, down: pt.nl }));
-        const foot = '지금 신고가/신저가인 종목의 5분봉으로, 어제까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '지금 신고가/신저가인 종목의 5분봉으로, 그 전날까지의 52주 고가/저가를 처음 넘은 시각을 역산했어요. 무료 데이터라 최근 15분은 빠져요.' +
             (raw.length && nhnlLists && (nhnlData.matchedNh < nhnlLists.nhCount || nhnlData.matchedNl < nhnlLists.nlCount)
                 ? ' 도달 확인 종목은 신고가 ' + nhnlData.matchedNh + '/' + nhnlLists.nhCount + ', 신저가 ' + nhnlData.matchedNl + '/' + nhnlLists.nlCount + '개예요.' : '');
         const last = pts.length ? pts[pts.length - 1] : null;
