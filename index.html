@@ -1242,7 +1242,7 @@
         .hm-settings button { padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
         .hm-settings button.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
         .hm-settings .hm-note { font-size: 11px; line-height: 1.55; opacity: .65; }
-        /* Finnhub 키 입력: 점 표시 + 눈 버튼 (히트맵·달력 공통) */
+        /* Finnhub 키 입력: 점 표시 + 눈 버튼 (달력 전용) */
         .fh-key-wrap { position: relative; flex: 1 1 220px; min-width: 160px; display: flex; align-items: center; }
         .fh-key-wrap input { flex: 1 1 auto; min-width: 0; padding-right: 34px; }
         .fh-eye-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-color); font-size: 15px; line-height: 1; padding: 0; cursor: pointer; opacity: .7; }
@@ -2090,7 +2090,7 @@
         <span class="hm-title">히트맵</span>
         <span class="hm-live" id="hmLiveBadge"><i></i>LIVE</span>
         <div class="hm-tabs" id="hmTabs" role="tablist"></div>
-        <button type="button" class="hm-icon-btn" id="hmSettingsBtn" title="Finnhub 키 / 설정" aria-label="히트맵 설정" aria-expanded="false">⚙</button>
+        <button type="button" class="hm-icon-btn" id="hmSettingsBtn" title="Alpaca 키 / 설정" aria-label="히트맵 설정" aria-expanded="false">⚙</button>
         <button type="button" class="hm-icon-btn" id="hmRefresh" title="새로고침" aria-label="히트맵 새로고침">↻</button>
         <button type="button" class="hm-icon-btn" id="hmClose" title="닫기 (Esc)" aria-label="히트맵 닫기">×</button>
     </div>
@@ -2098,17 +2098,11 @@
     <div class="hm-subbar"><span class="hm-status" id="hmStatusText">불러오는 중…</span><div class="hm-legend" id="hmLegend"></div></div>
     <div class="hm-settings" id="hmSettings">
         <div class="hm-settings-row">
-            <label for="hmFinnhubKey">Finnhub 키</label>
-            <span class="fh-key-wrap"><input type="password" id="hmFinnhubKey" placeholder="무료 API 키를 붙여넣으세요" autocomplete="off"></span><button type="button" class="fh-eye-btn" id="hmFinnhubEye" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
-            <button type="button" class="primary" id="hmFinnhubSave">저장·연결</button>
-            <button type="button" id="hmFinnhubClear">지우기</button>
-        </div>
-        <div class="hm-settings-row">
             <label for="hmCount">표시 개수</label>
             <select id="hmCount"><option value="100">상위 100개</option><option value="200">상위 200개</option><option value="500">상위 500개</option><option value="all">전체</option></select>
             <label for="hmInterval">갱신 간격</label>
             <select id="hmInterval"><option value="5">5초</option><option value="10">10초</option><option value="30">30초</option></select>
-            <span class="hm-note" id="hmFinnhubStatus"></span>
+            
         </div>
         <div class="hm-settings-row">
             <label for="hmColorScheme">색상</label>
@@ -2119,12 +2113,11 @@
             <span class="fh-key-wrap"><input type="password" id="hmAlpacaKey" placeholder="API Key ID" autocomplete="off"></span>
             <label for="hmAlpacaSecret">시크릿</label>
             <span class="fh-key-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"></span>
-            <button type="button" class="primary" id="hmAlpacaSave">저장</button>
+            <button type="button" class="primary" id="hmAlpacaSave">저장·연결</button>
             <button type="button" id="hmAlpacaClear">지우기</button>
             <span class="hm-note" id="hmAlpacaStatus"></span>
         </div>
-        <div class="hm-note">Alpaca 키·시크릿은 신고가/신저가 5분 동향 차트에만 써요 (종목별 5분봉 역산). 이 브라우저에만 저장돼요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요.</div>
-        <div class="hm-note">키가 없으면 TradingView 스캐너만으로 표시해요 (무료 데이터라 약 15분 지연). 키가 있으면 정규장 중에만 시총 상위 50개를 Finnhub 웹소켓 틱으로 실시간 갱신하고, 나머지와 정규장 밖에서는 스캐너 종가로 표시해요. 키는 로그인한 계정에만 저장돼요. 각자 finnhub.io에서 무료로 발급받은 자기 키를 입력하면, 그 계정으로 로그인했을 때만 기억되고 다른 계정에는 공유되지 않아요. 휴장 정보도 같은 키를 써요. 무료 키 발급: finnhub.io → 무료 가입 → 대시보드에서 API Key 복사.</div>
+        <div class="hm-note">Alpaca 키·시크릿이 있으면 히트맵 가격·등락률(무료 Basic: 정규장 중 IEX 실시간, 정규장 밖은 SIP 15분 지연 종가)과 신고가/신저가 5분 동향 차트를 Alpaca로 받아요. 섹터·산업·시가총액 같은 구조 정보는 Alpaca에 없어서 기존 스캐너에서 가져와요. 키가 없으면 스캐너만으로 표시해요 (약 15분 지연). 키는 로그인한 계정에만 저장되고 다른 계정에는 공유되지 않아요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요. Finnhub 키는 달력 휴장 정보에만 써요 (달력에서 입력).</div>
     </div>
     <div class="hm-body" id="hmBody"></div>
     <div class="hm-breadth-wrap"><div class="hm-breadth" id="hmBreadth" aria-label="시장 강도">
@@ -2145,7 +2138,7 @@
 
 <div class="fh-modal-backdrop" id="fhModalBackdrop" aria-hidden="true">
   <section class="fh-modal" role="dialog" aria-modal="true" aria-labelledby="fhModalTitle">
-    <div class="fh-modal-header"><div><div class="fh-modal-title" id="fhModalTitle">Finnhub API 키</div><div class="fh-modal-subtitle">달력 휴장 정보와 히트맵 실시간 틱에 같은 키를 써요.</div></div><button type="button" class="fh-modal-close" id="fhModalClose" aria-label="닫기">×</button></div>
+    <div class="fh-modal-header"><div><div class="fh-modal-title" id="fhModalTitle">Finnhub API 키</div><div class="fh-modal-subtitle">달력 휴장 정보에만 써요.</div></div><button type="button" class="fh-modal-close" id="fhModalClose" aria-label="닫기">×</button></div>
     <label class="fh-modal-field"><span>Finnhub 키</span><span class="fh-key-wrap"><input type="password" id="fhModalKey" placeholder="무료 API 키를 붙여넣으세요" autocomplete="off"><button type="button" class="fh-eye-btn" id="fhModalEye" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span></label>
     <div class="fh-modal-status" id="fhModalStatus"></div>
     <div class="fh-modal-actions"><button type="button" id="fhModalClear">지우기</button><button type="button" id="fhModalCancel">취소</button><button type="button" class="primary" id="fhModalSave">저장·연결</button></div>
@@ -4113,12 +4106,12 @@ const hiddenIndustries = new Set();
 </script>
 
 <script>
-// ===== 실시간 히트맵 (자체 트리맵 + TradingView 스캐너 + Finnhub 하이브리드) =====
+// ===== 실시간 히트맵 (자체 트리맵 + TradingView 스캐너 구조 + Alpaca 가격) =====
 // 원리: TradingView 임베드 위젯(iframe)은 우리가 틱 데이터를 넣어줄 방법이 없어서,
 // 위젯을 버리고 같은 TradingView 스캐너 API에서 장중 최종가/등락률을 직접 받아
 // D3 트리맵으로 그린다. 스캐너는 무료 데이터라 약 15분 지연이 남는다.
-// Finnhub 무료 키가 있으면 시총 상위 50개만 웹소켓 틱으로 덮어써서 진짜 실시간으로 만든다.
-// 키는 로그인한 계정별로 저장되고 wss://ws.finnhub.io 로만 전송된다. (O.html: Firebase 계정별 Firestore 동기화)
+// Alpaca 키가 있으면 전 종목 가격·등락률을 Alpaca 스냅샷으로 덮는다 (정규장 IEX 실시간).
+// 키는 로그인한 계정별로 저장되고 data.alpaca.markets로만 전송된다. Finnhub은 달력 휴장 정보 전용이다.
 (function () {
 // Russell 2000 (IWM 보유종목 기준 스냅샷) — 스캐너 symbolset이 Russell을 반환하지 않아 IWM 리스트를 내장함
 const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASDAQ:ABAT", "NYSE:ABCB", "NASDAQ:ABEO", "NYSE:ABG", "NYSE:ABM", "NASDAQ:ABOS", "NYSE:ABR", "NASDAQ:ABSI", "NASDAQ:ABUS", "NYSE:ABX", "NASDAQ:ACAD", "NYSE:ACCO", "NASDAQ:ACDC", "NYSE:ACEL", "NASDAQ:ACHC", "NYSE:ACHR", "NASDAQ:ACIC", "NASDAQ:ACIW", "NASDAQ:ACLS", "NASDAQ:ACMR", "NASDAQ:ACNB", "NYSE:ACR", "NYSE:ACRE", "NASDAQ:ACRS", "NASDAQ:ACT", "NASDAQ:ACTG", "AMEX:ACU", "NASDAQ:ADAM", "NYSE:ADCT", "NASDAQ:ADEA", "NYSE:ADIG", "NASDAQ:ADMA", "NYSE:ADNT", "NASDAQ:ADPT", "NASDAQ:ADTN", "NASDAQ:ADUS", "NASDAQ:ADV", "NASDAQ:AEBI", "NASDAQ:AEHR", "NYSE:AEO", "NYSE:AESI", "NASDAQ:AEVA", "NASDAQ:AFRI", "NASDAQ:AGEN", "NASDAQ:AGIO", "NYSE:AGL", "NYSE:AGM", "NASDAQ:AGNT", "NYSE:AGX", "NASDAQ:AGYS", "NASDAQ:AHCO", "NYSE:AHRT", "NYSE:AI", "NYSE:AII", "NYSE:AIN", "NASDAQ:AIOT", "NASDAQ:AIP", "NYSE:AIR", "NASDAQ:AIRJ", "NASDAQ:AIRO", "NASDAQ:AIRS", "NASDAQ:AKBA", "NYSE:AKR", "NASDAQ:AKTS", "NASDAQ:ALCO", "NASDAQ:ALEC", "NYSE:ALG", "NASDAQ:ALGT", "NYSE:ALH", "NASDAQ:ALHC", "NASDAQ:ALKS", "NASDAQ:ALKT", "NASDAQ:ALLO", "NASDAQ:ALMR", "NASDAQ:ALMS", "NASDAQ:ALMU", "NASDAQ:ALNT", "NASDAQ:ALOY", "NASDAQ:ALRM", "NASDAQ:ALRS", "NASDAQ:ALT", "NYSE:ALTG", "NASDAQ:ALTI", "NASDAQ:ALTO", "NYSE:ALX", "NASDAQ:ALXO", "NASDAQ:AMAL", "NASDAQ:AMBA", "NYSE:AMBP", "NYSE:AMBQ", "NYSE:AMC", "NASDAQ:AMCX", "NASDAQ:AMLX", "NYSE:AMN", "NASDAQ:AMPH", "NASDAQ:AMPL", "NYSE:AMPX", "NYSE:AMPY", "NYSE:AMR", "NYSE:AMRC", "NASDAQ:AMRX", "NASDAQ:AMSC", "NASDAQ:AMSF", "NYSE:AMTB", "NASDAQ:AMTX", "NASDAQ:ANAB", "NASDAQ:ANDE", "NYSE:ANF", "NASDAQ:ANGI", "NASDAQ:ANGO", "NASDAQ:ANIK", "NASDAQ:ANIP", "NASDAQ:ANNX", "NYSE:ANRO", "NASDAQ:ANTX", "NYSE:AOMR", "NYSE:AORT", "NASDAQ:AOSL", "NYSE:AP", "NYSE:APAM", "NASDAQ:APC", "NASDAQ:APEI", "NYSE:APLE", "NASDAQ:APMD", "NASDAQ:APOG", "NASDAQ:APPN", "NASDAQ:APPS", "NASDAQ:AQST", "NASDAQ:ARCB", "NASDAQ:ARCT", "NYSE:ARDT", "NASDAQ:ARDX", "NASDAQ:AREC", "NASDAQ:ARHS", "NASDAQ:ARKO", "NYSE:ARL", "NYSE:ARLO", "AMEX:ARMP", "NYSE:AROC", "NASDAQ:AROW", "NASDAQ:ARQT", "NYSE:ARR", "NASDAQ:ARRY", "NASDAQ:ARTV", "NASDAQ:ARVN", "NYSE:ARX", "NYSE:ASAN", "NYSE:ASB", "NYSE:ASC", "NYSE:ASH", "NYSE:ASIC", "NYSE:ASIX", "NASDAQ:ASLE", "NASDAQ:ASMB", "NASDAQ:ASO", "NASDAQ:ASPI", "NYSE:ASPN", "NASDAQ:ASST", "NASDAQ:ASTE", "NASDAQ:ASTH", "NASDAQ:ASUR", "NASDAQ:ASYS", "NASDAQ:ATEC", "NYSE:ATEN", "NASDAQ:ATEX", "NASDAQ:ATLC", "NASDAQ:ATLO", "NYSE:ATMU", "NASDAQ:ATNI", "NASDAQ:ATOM", "NASDAQ:ATRC", "NASDAQ:ATRO", "NYSE:AUB", "NASDAQ:AUPH", "NASDAQ:AURA", "NYSE:AVA", "NASDAQ:AVAH", "NYSE:AVBC", "NASDAQ:AVBH", "NASDAQ:AVBP", "NYSE:AVEX", "NASDAQ:AVIR", "NASDAQ:AVLN", "NYSE:AVNT", "NASDAQ:AVNW", "NASDAQ:AVO", "NASDAQ:AVPT", "NASDAQ:AVR", "NASDAQ:AVTX", "NASDAQ:AVXL", "NYSE:AWR", "NYSE:AX", "NASDAQ:AXGN", "NASDAQ:AXTI", "NASDAQ:AZTA", "NYSE:AZZ", "NYSE:BALY", "NYSE:BANC", "NASDAQ:BAND", "NASDAQ:BANF", "NASDAQ:BANR", "NASDAQ:BATRA", "NASDAQ:BATRK", "NYSE:BBAI", "NASDAQ:BBCP", "NASDAQ:BBNX", "NASDAQ:BBSI", "NYSE:BBT", "NYSE:BBUC", "NYSE:BBW", "NASDAQ:BCAL", "NASDAQ:BCAX", "NASDAQ:BCBP", "NYSE:BCC", "NASDAQ:BCML", "NYSE:BCO", "NASDAQ:BCPC", "NASDAQ:BCRX", "NYSE:BDC", "NYSE:BDN", "NASDAQ:BDTX", "NASDAQ:BEAM", "NASDAQ:BELFA", "NASDAQ:BELFB", "NYSE:BETA", "NASDAQ:BETR", "NASDAQ:BFC", "NYSE:BFH", "NYSE:BFLY", "NYSE:BFS", "NASDAQ:BFST", "NASDAQ:BGC", "NYSE:BGS", "NYSE:BH", "AMEX:BHB", "NYSE:BHE", "NYSE:BHR", "NASDAQ:BHRB", "NYSE:BHVN", "NASDAQ:BIOA", "NYSE:BIP", "NASDAQ:BJRI", "NYSE:BKD", "NYSE:BKE", "NYSE:BKKT", "NYSE:BKSY", "AMEX:BKTI", "NYSE:BKU", "NYSE:BKV", "NASDAQ:BL", "NASDAQ:BLBD", "NASDAQ:BLKB", "NASDAQ:BLMN", "NYSE:BLND", "NYSE:BLX", "NASDAQ:BLZE", "NASDAQ:BMBL", "NYSE:BMI", "NASDAQ:BMRC", "NASDAQ:BNAI", "NYSE:BNED", "NYSE:BNL", "NASDAQ:BNTC", "NYSE:BOBS", "NYSE:BOC", "NYSE:BOH", "NYSE:BOOT", "NYSE:BORR", "NYSE:BOX", "NASDAQ:BPRN", "NYSE:BRBR", "AMEX:BRBS", "NASDAQ:BRCB", "NYSE:BRCC", "NYSE:BRSL", "NYSE:BRSP", "NYSE:BRT", "NASDAQ:BRUN", "NASDAQ:BRZE", "NASDAQ:BSRR", "NASDAQ:BSVN", "NASDAQ:BTBT", "NASDAQ:BTDR", "NASDAQ:BTSG", "NYSE:BTU", "NASDAQ:BULL", "NYSE:BUR", "NASDAQ:BUSE", "NYSE:BV", "NASDAQ:BVFL", "NASDAQ:BVS", "NYSE:BW", "NASDAQ:BWB", "NASDAQ:BWFG", "NASDAQ:BWIN", "NYSE:BXC", "NYSE:BXDC", "NYSE:BXMT", "NYSE:BY", "NASDAQ:BZAI", "NASDAQ:CABA", "NYSE:CABO", "NASDAQ:CAC", "NASDAQ:CADL", "NASDAQ:CAKE", "NYSE:CAL", "NASDAQ:CALM", "NYSE:CALX", "NYSE:CALY", "NASDAQ:CAMP", "NASDAQ:CAPR", "NASDAQ:CARE", "NASDAQ:CARG", "NASDAQ:CARL", "NYSE:CARS", "NASDAQ:CASH", "NASDAQ:CASK", "NASDAQ:CASS", "AMEX:CATX", "NASDAQ:CATY", "NYSE:CBAN", "NASDAQ:CBFV", "NASDAQ:CBIO", "NASDAQ:CBK", "NYSE:CBL", "NASDAQ:CBLL", "NYSE:CBNA", "NASDAQ:CBNK", "NASDAQ:CBRL", "NYSE:CBT", "NYSE:CBU", "NYSE:CC", "NASDAQ:CCB", "NASDAQ:CCBG", "NASDAQ:CCCC", "NASDAQ:CCNE", "NASDAQ:CCOI", "NYSE:CCS", "NASDAQ:CCSI", "NASDAQ:CD", "NASDAQ:CDNA", "NASDAQ:CDNL", "NYSE:CDP", "NYSE:CDRE", "NASDAQ:CDXS", "NASDAQ:CDZI", "NYSE:CECO", "NASDAQ:CELC", "NASDAQ:CENT", "NASDAQ:CENTA", "NASDAQ:CENX", "NASDAQ:CERS", "NASDAQ:CERT", "NASDAQ:CEVA", "NASDAQ:CFBK", "NASDAQ:CFFI", "NASDAQ:CFFN", "NASDAQ:CGEM", "NASDAQ:CGON", "NASDAQ:CHCI", "NASDAQ:CHCO", "NYSE:CHCT", "NASDAQ:CHEF", "NASDAQ:CHMG", "NYSE:CHPT", "NASDAQ:CHRS", "NYSE:CIA", "NASDAQ:CIFR", "NYSE:CIM", "NASDAQ:CIVB", "AMEX:CIX", "NYSE:CLB", "NASDAQ:CLBK", "NYSE:CLDT", "NASDAQ:CLDX", "NASDAQ:CLFD", "NASDAQ:CLMB", "NASDAQ:CLMT", "NASDAQ:CLNE", "NASDAQ:CLOV", "NASDAQ:CLPT", "NASDAQ:CLSK", "NYSE:CLVT", "NYSE:CLW", "NASDAQ:CLYM", "NYSE:CMC", "AMEX:CMCL", "NASDAQ:CMCO", "NYSE:CMDB", "NYSE:CMP", "NASDAQ:CMPR", "NASDAQ:CMPX", "NASDAQ:CMRC", "NYSE:CMRE", "AMEX:CMT", "NYSE:CMTG", "NASDAQ:CMTV", "NASDAQ:CNDT", "NYSE:CNK", "NYSE:CNMD", "NYSE:CNNE", "NYSE:CNO", "NASDAQ:CNOB", "NYSE:CNR", "NYSE:CNS", "NASDAQ:CNTB", "NASDAQ:CNTN", "NASDAQ:CNTX", "NYSE:CNX", "NASDAQ:CNXC", "NASDAQ:CNXN", "NASDAQ:COAG", "NASDAQ:COCO", "NYSE:CODI", "NASDAQ:COFS", "NASDAQ:COGT", "NASDAQ:COHU", "NASDAQ:COLL", "NYSE:COMP", "NYSE:CON", "NASDAQ:CORZ", "NYSE:COSO", "NYSE:COTY", "NYSE:COUR", "NYSE:CPF", "NYSE:CPK", "NYSE:CPRI", "NYSE:CPS", "NASDAQ:CPSS", "NASDAQ:CRAI", "NASDAQ:CRBP", "NASDAQ:CRBU", "NYSE:CRC", "NASDAQ:CRCT", "NYSE:CRGY", "NYSE:CRI", "NYSE:CRK", "NASDAQ:CRMD", "NASDAQ:CRML", "NASDAQ:CRNC", "NASDAQ:CRSP", "NASDAQ:CRSR", "NASDAQ:CRVL", "NASDAQ:CRVS", "NASDAQ:CSIQ", "NYSE:CSQR", "NYSE:CSR", "NASDAQ:CSTL", "NYSE:CSTM", "NYSE:CSV", "NYSE:CSW", "NASDAQ:CTBI", "NYSE:CTEV", "AMEX:CTGO", "NASDAQ:CTKB", "NASDAQ:CTMX", "NASDAQ:CTNM", "NYSE:CTO", "NYSE:CTOS", "NYSE:CTRE", "NYSE:CTRI", "NASDAQ:CTRN", "NYSE:CTS", "NYSE:CUBI", "NYSE:CURB", "NASDAQ:CURI", "NYSE:CURV", "NASDAQ:CV", "NASDAQ:CVBF", "NASDAQ:CVCO", "NYSE:CVEO", "NASDAQ:CVGI", "NYSE:CVI", "NYSE:CVLG", "NASDAQ:CVLT", "NASDAQ:CVRX", "NYSE:CVSA", "NASDAQ:CWBC", "NASDAQ:CWCO", "NYSE:CWH", "NYSE:CWK", "NASDAQ:CWST", "NYSE:CWT", "NASDAQ:CXDO", "NYSE:CXM", "NYSE:CXT", "NYSE:CXW", "NYSE:CYH", "NASDAQ:CYRX", "NASDAQ:CYTK", "NASDAQ:CZFS", "NASDAQ:CZNC", "NASDAQ:CZWI", "NASDAQ:DAKT", "NYSE:DAN", "NASDAQ:DAVE", "NYSE:DBD", "NYSE:DBI", "AMEX:DC", "NYSE:DCH", "NYSE:DCO", "NYSE:DCOM", "NASDAQ:DCTH", "NYSE:DDD", "NYSE:DEA", "NYSE:DEC", "NYSE:DEI", "NYSE:DFH", "NYSE:DFIN", "NASDAQ:DFTX", "NASDAQ:DGICA", "NASDAQ:DGII", "NASDAQ:DHC", "NYSE:DHT", "NASDAQ:DIBS", "NYSE:DIN", "NASDAQ:DIOD", "NASDAQ:DJCO", "NASDAQ:DJT", "NYSE:DK", "NASDAQ:DLO", "NYSE:DLX", "NASDAQ:DMAC", "NYSE:DMC", "NASDAQ:DMRA", "NASDAQ:DMRC", "NYSE:DNA", "NASDAQ:DNLI", "NYSE:DNOW", "NASDAQ:DNTH", "NASDAQ:DNUT", "NYSE:DOLE", "NASDAQ:DORM", "NYSE:DOUG", "NASDAQ:DRH", "NASDAQ:DRUG", "NASDAQ:DRVN", "NASDAQ:DSGN", "NASDAQ:DSP", "NASDAQ:DTIL", "NASDAQ:DUOT", "NYSE:DX", "NYSE:DXC", "NASDAQ:DXPE", "NASDAQ:DYN", "NYSE:EAF", "NYSE:EAT", "NASDAQ:EBC", "NYSE:EBF", "NYSE:EBS", "NASDAQ:ECBK", "NASDAQ:ECPG", "NYSE:ECVT", "NASDAQ:EDIT", "NYSE:EE", "NYSE:EFC", "NYSE:EFOR", "NASDAQ:EFSC", "NASDAQ:EFSI", "NASDAQ:EGAN", "NASDAQ:EGBN", "NASDAQ:EGHT", "NYSE:EGY", "NYSE:EIG", "NASDAQ:EIKN", "AMEX:ELA", "NASDAQ:ELDN", "NASDAQ:ELE", "AMEX:ELMD", "NASDAQ:ELMT", "NASDAQ:ELTX", "NASDAQ:ELVN", "NASDAQ:EMBC", "NYSE:ENOV", "NYSE:ENR", "NYSE:ENS", "NASDAQ:ENTA", "NYSE:ENVA", "NASDAQ:ENVX", "NASDAQ:ENVXW", "NASDAQ:EOLS", "NASDAQ:EOSE", "NYSE:EPAC", "NYSE:EPC", "AMEX:EPM", "NYSE:EPRT", "NASDAQ:EPSN", "NYSE:EQBK", "NASDAQ:ERAS", "NASDAQ:ERII", "NYSE:EROC", "NASDAQ:ESCA", "NYSE:ESE", "NYSE:ESNT", "NASDAQ:ESOA", "AMEX:ESP", "NASDAQ:ESQ", "NYSE:ESRT", "NASDAQ:ESTA", "NYSE:ETD", "NASDAQ:ETON", "NASDAQ:EU", "NYSE:EVC", "NASDAQ:EVCM", "NASDAQ:EVER", "NYSE:EVEX", "NASDAQ:EVGO", "NYSE:EVH", "AMEX:EVI", "NASDAQ:EVLV", "NYSE:EVMN", "NYSE:EVTC", "NASDAQ:EWTX", "NASDAQ:EXPO", "NASDAQ:EXTR", "NASDAQ:EYE", "NASDAQ:EYPT", "NASDAQ:FA", "NASDAQ:FBIZ", "NYSE:FBK", "NASDAQ:FBLA", "NASDAQ:FBNC", "NYSE:FBP", "NYSE:FBRT", "NASDAQ:FBYD", "NYSE:FC", "NASDAQ:FCAP", "NASDAQ:FCBC", "NYSE:FCBM", "NASDAQ:FCCO", "NASDAQ:FCEL", "NYSE:FCF", "NASDAQ:FCFS", "NYSE:FCPT", "NASDAQ:FDBC", "NASDAQ:FDMT", "NASDAQ:FEIM", "NASDAQ:FELE", "NASDAQ:FENC", "NYSE:FET", "NYSE:FF", "NASDAQ:FFBC", "NASDAQ:FFIN", "NYSE:FG", "NASDAQ:FGBI", "NASDAQ:FHTX", "NASDAQ:FIBK", "NYSE:FIGS", "NASDAQ:FINW", "NASDAQ:FIP", "NASDAQ:FISI", "NASDAQ:FIVN", "NASDAQ:FIZZ", "AMEX:FJET", "NYSE:FLG", "NASDAQ:FLGT", "NASDAQ:FLNC", "NYSE:FLNG", "NYSE:FLO", "NYSE:FLOC", "NYSE:FLR", "NASDAQ:FLWS", "NASDAQ:FLXS", "NASDAQ:FLY", "NASDAQ:FLYW", "AMEX:FLYX", "NASDAQ:FMAO", "NASDAQ:FMBH", "NYSE:FMC", "NASDAQ:FMNB", "NASDAQ:FNKO", "NASDAQ:FNLC", "NASDAQ:FNRN", "NYSE:FOA", "NYSE:FOR", "NASDAQ:FOSL", "NASDAQ:FOXF", "NYSE:FPI", "NASDAQ:FRAF", "NASDAQ:FRBA", "NASDAQ:FRD", "NASDAQ:FRME", "NASDAQ:FROG", "NASDAQ:FRPH", "NASDAQ:FRSH", "NASDAQ:FRST", "NASDAQ:FSBC", "NASDAQ:FSBW", "NASDAQ:FSLY", "NYSE:FSS", "NASDAQ:FSTR", "NASDAQ:FSUN", "NASDAQ:FTDR", "NYSE:FTK", "NASDAQ:FTRE", "NYSE:FUBO", "NYSE:FUL", "NASDAQ:FULC", "NASDAQ:FULT", "NYSE:FUN", "NASDAQ:FUNC", "NASDAQ:FVCB", "NYSE:FVR", "NASDAQ:FWDI", "NASDAQ:FWRD", "NASDAQ:FWRG", "NASDAQ:FXNC", "NASDAQ:GABC", "NASDAQ:GALT", "NYSE:GATX", "NYSE:GBCI", "NASDAQ:GBFH", "NYSE:GBX", "NASDAQ:GCBC", "NASDAQ:GCMG", "NYSE:GCO", "NASDAQ:GCT", "NYSE:GDOT", "NASDAQ:GDYN", "NYSE:GEF", "NASDAQ:GEMI", "NASDAQ:GENB", "AMEX:GENC", "NYSE:GENI", "NYSE:GEO", "NASDAQ:GERN", "NASDAQ:GEVO", "NYSE:GFF", "NYSE:GHC", "NYSE:GHM", "NYSE:GIC", "NASDAQ:GIII", "NYSE:GKOS", "NASDAQ:GLIBA", "NASDAQ:GLIBK", "NASDAQ:GLNG", "NYSE:GLOB", "NASDAQ:GLRE", "NASDAQ:GLSI", "NASDAQ:GLUE", "NYSE:GMRS", "NYSE:GNE", "NYSE:GNK", "NYSE:GNL", "NYSE:GNW", "NASDAQ:GO", "NASDAQ:GOGO", "NYSE:GOLD", "NYSE:GOLF", "NASDAQ:GOOD", "NYSE:GPGI", "NYSE:GPI", "NYSE:GPOR", "NASDAQ:GPRE", "NASDAQ:GPRO", "NASDAQ:GRAL", "NYSE:GRBK", "NYSE:GRC", "NYSE:GRDN", "NYSE:GRND", "NYSE:GRNT", "NASDAQ:GRPN", "NASDAQ:GSBC", "NASDAQ:GSHD", "NASDAQ:GSIT", "NASDAQ:GSM", "NASDAQ:GT", "NASDAQ:GTM", "NYSE:GTN", "NASDAQ:GTX", "NYSE:GTY", "NYSE:GVA", "NASDAQ:GWRS", "NASDAQ:GYRE", "NYSE:HAE", "NASDAQ:HAFC", "NASDAQ:HAPN", "NYSE:HASI", "NYSE:HAWK", "NYSE:HBB", "NASDAQ:HBCP", "NASDAQ:HBNC", "NASDAQ:HBT", "NYSE:HCC", "NYSE:HCI", "NASDAQ:HCKT", "NASDAQ:HCSG", "NASDAQ:HDSN", "NYSE:HE", "NASDAQ:HELE", "NASDAQ:HFWA", "NYSE:HG", "NYSE:HGV", "NASDAQ:HIFS", "NYSE:HIMS", "NYSE:HIPO", "NYSE:HIW", "NYSE:HLF", "NYSE:HLIO", "NASDAQ:HLIT", "NYSE:HLLY", "NASDAQ:HLMN", "NASDAQ:HMH", "NYSE:HMN", "NYSE:HNGE", "NYSE:HNI", "NASDAQ:HNRG", "NASDAQ:HNST", "NASDAQ:HNVR", "NYSE:HOG", "NYSE:HOMB", "NASDAQ:HOPE", "NYSE:HOS", "NYSE:HOV", "NYSE:HP", "NASDAQ:HPK", "NYSE:HPP", "NASDAQ:HQI", "NASDAQ:HQY", "NYSE:HRI", "NASDAQ:HRMY", "NASDAQ:HROW", "NYSE:HRTG", "NASDAQ:HRTX", "NYSE:HSHP", "NASDAQ:HSTM", "NYSE:HTB", "NASDAQ:HTFL", "NYSE:HTH", "NASDAQ:HTLD", "NASDAQ:HTO", "NASDAQ:HTZ", "NASDAQ:HUBG", "NASDAQ:HUCK", "NYSE:HUN", "NASDAQ:HURN", "NASDAQ:HUT", "NYSE:HVT", "NASDAQ:HWBK", "NASDAQ:HWC", "NASDAQ:HWKN", "NYSE:HY", "AMEX:HYLN", "NASDAQ:HYMC", "NASDAQ:HYPR", "NYSE:HZN", "NASDAQ:IA", "NASDAQ:IART", "NASDAQ:IBCP", "NASDAQ:IBEX", "NYSE:IBOC", "NYSE:IBP", "NASDAQ:IBRX", "NYSE:IBTA", "NASDAQ:ICFI", "NASDAQ:ICHR", "NASDAQ:ICUI", "NASDAQ:IDCC", "NASDAQ:IDN", "AMEX:IDR", "NYSE:IDT", "NASDAQ:IDYA", "AMEX:IE", "NASDAQ:IHRT", "NASDAQ:III", "NYSE:IIIN", "NASDAQ:IIIV", "NYSE:IIPR", "NASDAQ:IKT", "NASDAQ:ILPT", "NYSE:IMAX", "NASDAQ:IMKTA", "NASDAQ:IMMR", "NASDAQ:IMMX", "NASDAQ:IMNM", "NASDAQ:IMRX", "NASDAQ:IMVT", "NASDAQ:IMXI", "NASDAQ:INBK", "NASDAQ:INBX", "NASDAQ:INDB", "NASDAQ:INDI", "NYSE:INFQ", "AMEX:INFU", "NASDAQ:INGN", "NYSE:INN", "NASDAQ:INNV", "NASDAQ:INOD", "NYSE:INR", "NASDAQ:INSE", "NASDAQ:INSG", "NYSE:INSP", "NYSE:INSW", "NASDAQ:INTA", "AMEX:INTT", "NASDAQ:INV", "NASDAQ:INVA", "NYSE:INVX", "NASDAQ:IOSP", "NASDAQ:IOVA", "NASDAQ:IPAR", "NYSE:IPI", "NASDAQ:IPSC", "NASDAQ:IRD", "NASDAQ:IRMD", "NASDAQ:IRON", "NYSE:IRT", "NASDAQ:IRTC", "NASDAQ:IRWD", "NASDAQ:ISBA", "NASDAQ:ISTR", "NASDAQ:ITG", "NASDAQ:ITIC", "NASDAQ:ITRI", "NYSE:IVR", "NYSE:IVT", "NASDAQ:IVVD", "NASDAQ:JACK", "NASDAQ:JAKK", "NASDAQ:JANX", "NYSE:JBGS", "NYSE:JBI", "NASDAQ:JBIO", "NASDAQ:JBLU", "NASDAQ:JBSS", "NYSE:JBTM", "NASDAQ:JCAP", "NYSE:JILL", "NASDAQ:JJSF", "NASDAQ:JMSB", "NYSE:JOBY", "NYSE:JOE", "NASDAQ:JOUT", "NASDAQ:JRVR", "NYSE:JXN", "NYSE:KAI", "NASDAQ:KALU", "NASDAQ:KARD", "NYSE:KBH", "NASDAQ:KE", "NASDAQ:KEEL", "NASDAQ:KELYA", "NYSE:KFRC", "NYSE:KFY", "NASDAQ:KGEI", "NYSE:KGS", "NASDAQ:KIDS", "NASDAQ:KINS", "NYSE:KLC", "NASDAQ:KLIC", "NASDAQ:KLRA", "NASDAQ:KLTR", "NYSE:KMPR", "NYSE:KMT", "NASDAQ:KMTS", "NYSE:KN", "NYSE:KNF", "NASDAQ:KNSA", "NYSE:KNTK", "NASDAQ:KOD", "NYSE:KODK", "NYSE:KOP", "NASDAQ:KOPN", "NYSE:KOS", "NYSE:KREF", "NYSE:KRG", "NASDAQ:KRMD", "NASDAQ:KRNY", "NYSE:KRO", "NASDAQ:KROS", "NASDAQ:KRRO", "NASDAQ:KRT", "NASDAQ:KRUS", "NASDAQ:KRYS", "NYSE:KSS", "NYSE:KTB", "NASDAQ:KURA", "NASDAQ:KVHI", "NYSE:KWR", "NYSE:KWY", "NASDAQ:KYMR", "NASDAQ:KYTX", "NYSE:LADR", "NASDAQ:LAND", "NASDAQ:LARK", "NASDAQ:LASR", "NASDAQ:LAUR", "NYSE:LAW", "NYSE:LBRT", "NASDAQ:LBRX", "NASDAQ:LCID", "NYSE:LCII", "NYSE:LCLN", "NASDAQ:LCNB", "AMEX:LCTX", "NASDAQ:LCUT", "NYSE:LDI", "NASDAQ:LE", "NASDAQ:LEE", "NASDAQ:LEGH", "NASDAQ:LENZ", "NYSE:LEU", "NASDAQ:LFCR", "NASDAQ:LFMD", "NASDAQ:LFST", "NASDAQ:LFTO", "NASDAQ:LGIH", "NASDAQ:LGN", "NASDAQ:LGND", "NASDAQ:LIF", "NASDAQ:LILA", "NASDAQ:LILAK", "NASDAQ:LIME", "NASDAQ:LINC", "NASDAQ:LIND", "NYSE:LION", "NASDAQ:LIVN", "NASDAQ:LKFN", "NASDAQ:LMAT", "NASDAQ:LMB", "NYSE:LMND", "NASDAQ:LMNR", "NASDAQ:LMRI", "NYSE:LNN", "NASDAQ:LNTH", "NYSE:LOB", "NASDAQ:LOCO", "AMEX:LODE", "NASDAQ:LOVE", "NYSE:LPG", "NASDAQ:LPTH", "NASDAQ:LQDA", "NASDAQ:LQDT", "NASDAQ:LRMR", "NYSE:LRN", "NASDAQ:LTBR", "NYSE:LTC", "NYSE:LTH", "NASDAQ:LTRX", "NASDAQ:LUCD", "NASDAQ:LUMN", "NASDAQ:LUNR", "NYSE:LVWR", "NASDAQ:LWAY", "NASDAQ:LWLG", "NASDAQ:LXEO", "NASDAQ:LXRX", "NYSE:LXU", "NASDAQ:LYEL", "NASDAQ:LYTS", "NASDAQ:LZ", "NYSE:LZB", "NYSE:LZM", "NYSE:MAC", "NYSE:MAGN", "NASDAQ:MAMA", "NYSE:MAN", "NYSE:MANE", "NASDAQ:MARA", "NASDAQ:MASS", "NYSE:MATV", "NASDAQ:MATW", "NYSE:MATX", "NYSE:MAX", "NASDAQ:MAZE", "NYSE:MBC", "NYSE:MBI", "NASDAQ:MBIN", "NASDAQ:MBUU", "NASDAQ:MBWM", "NASDAQ:MBX", "NYSE:MC", "NYSE:MCB", "NASDAQ:MCBS", "NASDAQ:MCFT", "NASDAQ:MCHB", "NASDAQ:MCRI", "NYSE:MCS", "NYSE:MCY", "NYSE:MD", "NASDAQ:MDWD", "NASDAQ:MDXG", "NYSE:MEC", "NYSE:MEI", "NASDAQ:METC", "NASDAQ:METCB", "NYSE:MFA", "NASDAQ:MFIN", "NYSE:MG", "NASDAQ:MGEE", "NASDAQ:MGNI", "NASDAQ:MGNX", "NASDAQ:MGRC", "NASDAQ:MGTX", "NYSE:MGY", "NYSE:MH", "NYSE:MHO", "NYSE:MIAX", "NYSE:MIR", "NASDAQ:MIRM", "NASDAQ:MITK", "NYSE:MITT", "NASDAQ:MKTW", "NASDAQ:MLAB", "NASDAQ:MLKN", "NYSE:MLP", "NYSE:MLR", "NASDAQ:MLYS", "NASDAQ:MMED", "NYSE:MMI", "NYSE:MMS", "NASDAQ:MMSI", "NASDAQ:MNKD", "NASDAQ:MNPR", "NASDAQ:MNRO", "NASDAQ:MNSB", "NASDAQ:MNTK", "NYSE:MNTN", "NASDAQ:MOBI", "NYSE:MOV", "NASDAQ:MPAA", "NASDAQ:MPB", "NASDAQ:MPLT", "AMEX:MPTI", "NASDAQ:MQ", "NASDAQ:MRAM", "NASDAQ:MRBK", "NASDAQ:MRCY", "NASDAQ:MRTN", "NASDAQ:MRVI", "NASDAQ:MRX", "NASDAQ:MSBI", "NASDAQ:MSEX", "NYSE:MSGE", "NYSE:MTH", "NYSE:MTRN", "NASDAQ:MTRX", "NYSE:MTUS", "NYSE:MTW", "NYSE:MTX", "NYSE:MUR", "NYSE:MUX", "NASDAQ:MVBF", "NASDAQ:MVST", "NYSE:MWA", "NASDAQ:MXL", "NYSE:MYE", "NASDAQ:MYFW", "NASDAQ:MYGN", "NASDAQ:MYRG", "NASDAQ:MZTI", "NYSE:NABL", "NASDAQ:NAGE", "NYSE:NAT", "NYSE:NATL", "NASDAQ:NATR", "NASDAQ:NAUT", "NASDAQ:NAVI", "NASDAQ:NAVN", "NASDAQ:NB", "NASDAQ:NBBK", "NYSE:NBHC", "NASDAQ:NBN", "NYSE:NBR", "NASDAQ:NBTB", "NYSE:NC", "NASDAQ:NCMI", "NASDAQ:NCNO", "NYSE:NE", "NASDAQ:NECB", "NASDAQ:NEO", "NASDAQ:NEOG", "NASDAQ:NERV", "NASDAQ:NESR", "NASDAQ:NEWT", "NASDAQ:NEXN", "NASDAQ:NEXT", "NYSE:NG", "NASDAQ:NGNE", "NYSE:NGS", "NYSE:NGVC", "NYSE:NGVT", "AMEX:NHC", "NYSE:NHI", "NASDAQ:NHP", "NYSE:NIC", "NYSE:NJR", "NASDAQ:NKSH", "NASDAQ:NKTR", "NASDAQ:NKTX", "NYSE:NL", "NYSE:NLOP", "NYSE:NMAX", "NASDAQ:NMIH", "NASDAQ:NMRA", "NASDAQ:NMRK", "NASDAQ:NN", "NASDAQ:NNE", "NYSE:NNI", "NASDAQ:NODK", "NYSE:NOG", "NASDAQ:NOVT", "NYSE:NP", "NYSE:NPB", "NASDAQ:NPCE", "NYSE:NPK", "NYSE:NPKI", "NYSE:NPO", "NYSE:NPWR", "NASDAQ:NRC", "NASDAQ:NRDS", "NYSE:NREF", "NYSE:NRGV", "NASDAQ:NRIM", "NASDAQ:NRIX", "NASDAQ:NSIT", "NYSE:NSP", "NASDAQ:NSSC", "NYSE:NTB", "NASDAQ:NTCT", "NASDAQ:NTGR", "NASDAQ:NTLA", "NYSE:NTST", "NASDAQ:NUAI", "NYSE:NUS", "NASDAQ:NUTX", "NYSE:NUVB", "NASDAQ:NVAX", "NASDAQ:NVCR", "NASDAQ:NVCT", "NASDAQ:NVEC", "NYSE:NVGS", "NYSE:NVRI", "NASDAQ:NVTS", "NASDAQ:NWBI", "NASDAQ:NWFL", "NASDAQ:NWL", "NYSE:NWN", "NASDAQ:NWPX", "NYSE:NX", "NASDAQ:NXDR", "NYSE:NXDT", "NASDAQ:NXH", "NYSE:NXRT", "NASDAQ:OABI", "NASDAQ:OBIO", "NYSE:OBK", "NASDAQ:OBMT", "NASDAQ:OBT", "NASDAQ:OCFC", "NASDAQ:OCGN", "NASDAQ:OCUL", "NYSE:ODC", "NASDAQ:ODD", "NASDAQ:ODTX", "NYSE:OEC", "NYSE:OFG", "NASDAQ:OFIX", "NASDAQ:OFLX", "NYSE:OFRM", "NYSE:OGS", "NYSE:OI", "NYSE:OII", "NYSE:OIS", "NASDAQ:OKUR", "NASDAQ:OLMA", "NYSE:OLP", "NASDAQ:OMCL", "NASDAQ:OMDA", "NASDAQ:OMER", "NASDAQ:ONB", "NASDAQ:ONDS", "NASDAQ:ONEW", "NYSE:ONIT", "NYSE:ONL", "NYSE:ONT", "NYSE:OOMA", "NASDAQ:OPAL", "NASDAQ:OPBK", "NASDAQ:OPCH", "NASDAQ:OPEN", "NYSE:OPFI", "NASDAQ:OPK", "NYSE:OPLN", "NASDAQ:OPRT", "NYSE:OPTU", "NASDAQ:OPTX", "NYSE:ORA", "NYSE:ORC", "NASDAQ:ORGO", "NASDAQ:ORIC", "NASDAQ:ORKA", "NASDAQ:ORMP", "NYSE:ORN", "NASDAQ:ORRF", "NASDAQ:OSBC", "NYSE:OSCR", "NYSE:OSG", "NASDAQ:OSIS", "NASDAQ:OSPN", "NASDAQ:OSS", "NASDAQ:OSUR", "NASDAQ:OSW", "NASDAQ:OTTR", "NASDAQ:OUST", "NYSE:OUT", "NASDAQ:OVBC", "NASDAQ:OVID", "NASDAQ:OVLY", "NYSE:OXM", "NASDAQ:PACB", "NYSE:PACK", "NYSE:PACS", "NYSE:PAGS", "NASDAQ:PAHC", "NASDAQ:PAL", "NASDAQ:PALI", "NASDAQ:PAMT", "NASDAQ:PANL", "NYSE:PAR", "NYSE:PARR", "NASDAQ:PATK", "NASDAQ:PAX", "NYSE:PAY", "NASDAQ:PAYO", "NASDAQ:PAYS", "NYSE:PBF", "NASDAQ:PBFS", "NYSE:PBH", "NYSE:PBI", "NASDAQ:PBLS", "NASDAQ:PBYI", "NASDAQ:PCB", "NASDAQ:PCT", "NASDAQ:PCVX", "NASDAQ:PCYO", "NYSE:PD", "NASDAQ:PDEX", "NASDAQ:PDFS", "NASDAQ:PDLB", "NYSE:PDM", "NASDAQ:PDYN", "NYSE:PEB", "NASDAQ:PEBK", "NASDAQ:PEBO", "NASDAQ:PECO", "NASDAQ:PENG", "NASDAQ:PENN", "NASDAQ:PESI", "NASDAQ:PFBC", "NASDAQ:PFIS", "NYSE:PFS", "NYSE:PFSI", "NASDAQ:PGC", "NASDAQ:PGEN", "NASDAQ:PGNY", "NASDAQ:PHAT", "NYSE:PHIN", "NYSE:PHR", "NASDAQ:PI", "NYSE:PII", "NYSE:PINE", "NYSE:PIPR", "NYSE:PJT", "NYSE:PK", "NASDAQ:PKBK", "NYSE:PKE", "NASDAQ:PKOH", "NASDAQ:PLAB", "NASDAQ:PLAY", "NASDAQ:PLBC", "NASDAQ:PLBY", "NYSE:PLGO", "NASDAQ:PLMR", "NYSE:PLOW", "NASDAQ:PLPC", "NASDAQ:PLSE", "NASDAQ:PLTK", "NASDAQ:PLUG", "NASDAQ:PLUS", "AMEX:PLX", "NASDAQ:PLXS", "NYSE:PMT", "NASDAQ:PMTS", "NASDAQ:PNRG", "NASDAQ:PNTG", "NYSE:POR", "NASDAQ:POWI", "NASDAQ:POWW", "NASDAQ:PPHC", "NASDAQ:PPIH", "NASDAQ:PPTA", "NASDAQ:PRAA", "NASDAQ:PRAX", "NASDAQ:PRCH", "NASDAQ:PRCT", "NASDAQ:PRDO", "NYSE:PRG", "NYSE:PRGO", "NASDAQ:PRGS", "AMEX:PRK", "NYSE:PRKS", "NYSE:PRLB", "NASDAQ:PRLD", "NYSE:PRM", "NASDAQ:PRME", "NASDAQ:PROK", "NYSE:PRSU", "NASDAQ:PRTA", "NASDAQ:PRTH", "NASDAQ:PRVA", "NYSE:PSFE", "NASDAQ:PSIX", "NASDAQ:PSMT", "NYSE:PSTL", "NASDAQ:PTCT", "NASDAQ:PTEN", "NASDAQ:PTGX", "NASDAQ:PTLO", "NASDAQ:PTON", "NASDAQ:PTRN", "NASDAQ:PUBM", "NYSE:PUMP", "NASDAQ:PURR", "NASDAQ:PVLA", "NASDAQ:PWP", "NYSE:PXED", "NASDAQ:PZZA", "NASDAQ:QBTS", "NASDAQ:QCRH", "NASDAQ:QDEL", "NASDAQ:QLYS", "NASDAQ:QNST", "NASDAQ:QTRX", "NYSE:QTWO", "NYSE:QUAD", "NASDAQ:QUBT", "NASDAQ:QUIK", "NASDAQ:QUIT", "NASDAQ:RAIL", "NASDAQ:RAPP", "NASDAQ:RARE", "NASDAQ:RBB", "NASDAQ:RBBN", "NASDAQ:RBCAA", "NASDAQ:RBKB", "NYSE:RC", "NASDAQ:RCAT", "NASDAQ:RCKT", "NASDAQ:RCKY", "NASDAQ:RCMT", "NYSE:RCUS", "NYSE:RDN", "NASDAQ:RDNT", "NASDAQ:RDNW", "NASDAQ:RDVT", "NYSE:RDW", "NASDAQ:RDZN", "AMEX:REA", "NASDAQ:REAL", "NASDAQ:REAX", "NYSE:REF", "NASDAQ:REFI", "AMEX:REI", "NASDAQ:RELL", "NASDAQ:RELY", "NASDAQ:RENT", "NASDAQ:REPL", "AMEX:REPX", "NYSE:RES", "NYSE:REX", "NYSE:REZI", "NASDAQ:RFIL", "NASDAQ:RGCO", "NASDAQ:RGNX", "NYSE:RGR", "NASDAQ:RGTI", "NYSE:RH", "NYSE:RHLD", "NYSE:RHP", "NASDAQ:RICK", "NYSE:RIG", "NASDAQ:RIGL", "NASDAQ:RILY", "NASDAQ:RIOT", "NASDAQ:RJET", "NASDAQ:RLAY", "AMEX:RLGT", "NYSE:RLJ", "NASDAQ:RLMD", "NYSE:RM", "NASDAQ:RMBI", "NASDAQ:RMNI", "NASDAQ:RMR", "NASDAQ:RNA", "NASDAQ:RNAC", "NYSE:RNGR", "NYSE:RNST", "NASDAQ:ROAD", "NASDAQ:ROCK", "NYSE:ROG", "NASDAQ:ROOT", "NASDAQ:RPAY", "NYSE:RPC", "NASDAQ:RPD", "NASDAQ:RR", "NASDAQ:RRBI", "NASDAQ:RRR", "NYSE:RSI", "NASDAQ:RSVR", "NASDAQ:RUM", "NASDAQ:RUN", "NASDAQ:RUSHA", "NASDAQ:RUSHB", "NYSE:RVLV", "NYSE:RWT", "NYSE:RXO", "NASDAQ:RXRX", "NASDAQ:RXST", "NASDAQ:RXT", "NYSE:RYAM", "NASDAQ:RYTM", "NYSE:RYZ", "NASDAQ:RZLT", "NASDAQ:SABR", "NASDAQ:SABS", "NYSE:SAFE", "NASDAQ:SAFT", "NYSE:SAH", "NYSE:SAM", "NASDAQ:SAMG", "NASDAQ:SANA", "NASDAQ:SATL", "NYSE:SB", "NASDAQ:SBC", "NASDAQ:SBCF", "NASDAQ:SBET", "NASDAQ:SBGI", "NYSE:SBH", "AMEX:SBMT", "NASDAQ:SBRA", "NYSE:SBSI", "NASDAQ:SCHL", "NYSE:SCL", "NASDAQ:SCSC", "NASDAQ:SCTX", "NYSE:SD", "NASDAQ:SDGR", "NYSE:SDRL", "NYSE:SEG", "NYSE:SEI", "NASDAQ:SENEA", "NASDAQ:SENS", "NASDAQ:SEPN", "NASDAQ:SERV", "NYSE:SES", "NASDAQ:SEVN", "NASDAQ:SEZL", "NYSE:SFBS", "NASDAQ:SFIX", "NYSE:SFL", "NASDAQ:SFNC", "NASDAQ:SFST", "NYSE:SG", "NASDAQ:SGC", "NYSE:SGHC", "NASDAQ:SGHT", "NASDAQ:SGMT", "NASDAQ:SGP", "NASDAQ:SGRY", "NYSE:SHAK", "NASDAQ:SHAZ", "NASDAQ:SHBI", "NASDAQ:SHEN", "NASDAQ:SHIM", "NASDAQ:SHLS", "NYSE:SHO", "NASDAQ:SHOE", "NASDAQ:SHOO", "NYSE:SI", "NASDAQ:SIBN", "NASDAQ:SIDU", "NYSE:SIG", "NASDAQ:SIGA", "NASDAQ:SIGI", "NASDAQ:SION", "NYSE:SKT", "NASDAQ:SKWD", "NYSE:SKY", "NYSE:SKYH", "NASDAQ:SKYW", "NASDAQ:SLAB", "NASDAQ:SLDB", "NASDAQ:SLDE", "NASDAQ:SLDP", "NYSE:SLG", "NASDAQ:SLNH", "NASDAQ:SLS", "NYSE:SLVM", "NYSE:SM", "NYSE:SMA", "NASDAQ:SMBC", "NYSE:SMBK", "NYSE:SMC", "NYSE:SMHI", "NASDAQ:SMID", "NYSE:SMP", "NASDAQ:SMPL", "NYSE:SMR", "NYSE:SMRT", "NASDAQ:SMTI", "NASDAQ:SND", "NYSE:SNDA", "NASDAQ:SNDX", "NASDAQ:SNEX", "NASDAQ:SNFCA", "NYSE:SOC", "NASDAQ:SONO", "NASDAQ:SOUN", "NYSE:SPB", "NYSE:SPCE", "NASDAQ:SPFI", "NYSE:SPHR", "NYSE:SPIR", "NYSE:SPNT", "NASDAQ:SPOK", "NASDAQ:SPRB", "NASDAQ:SPRY", "NASDAQ:SPSC", "NASDAQ:SPT", "NASDAQ:SPTX", "NYSE:SR", "NASDAQ:SRBK", "NASDAQ:SRCE", "NYSE:SRI", "NASDAQ:SRPT", "NASDAQ:SRRK", "NASDAQ:SRTA", "NASDAQ:SRZN", "NYSE:SSMR", "NASDAQ:SSP", "NASDAQ:SSRM", "NYSE:SSTK", "NASDAQ:STAA", "NASDAQ:STBA", "NYSE:STC", "NASDAQ:STEP", "NASDAQ:STGW", "NASDAQ:STLN", "NASDAQ:STNE", "NYSE:STNG", "NASDAQ:STOK", "NASDAQ:STRA", "NASDAQ:STRO", "NASDAQ:STRT", "AMEX:STRW", "NASDAQ:STRZ", "NASDAQ:STTK", "NYSE:STUB", "AMEX:STXS", "NASDAQ:SUJA", "NASDAQ:SUPN", "NASDAQ:SVC", "NASDAQ:SVCO", "NASDAQ:SVIA", "NASDAQ:SVRA", "NYSE:SVV", "NASDAQ:SWBI", "NASDAQ:SWIM", "NASDAQ:SWMR", "NYSE:SWX", "NYSE:SXC", "NYSE:SXI", "NYSE:SXT", "NASDAQ:SYBT", "NASDAQ:SYNA", "NASDAQ:SYRE", "NYSE:TALO", "NASDAQ:TARA", "NASDAQ:TARS", "NASDAQ:TATT", "NASDAQ:TAYD", "NASDAQ:TBBK", "NASDAQ:TBCH", "NYSE:TBI", "NASDAQ:TBLA", "NASDAQ:TCBK", "NYSE:TCBX", "NYSE:TCI", "NASDAQ:TCMD", "NASDAQ:TCX", "NYSE:TDAY", "NYSE:TDC", "NYSE:TDOC", "NYSE:TDS", "NASDAQ:TDUP", "NYSE:TDW", "NYSE:TE", "NASDAQ:TECX", "NASDAQ:TEM", "NASDAQ:TENB", "NASDAQ:TENX", "NYSE:TEX", "NYSE:TFIN", "NYSE:TG", "NYSE:TGLS", "NASDAQ:TGTX", "NASDAQ:TH", "NASDAQ:THFF", "NASDAQ:THRM", "NASDAQ:THRY", "NYSE:TIC", "NASDAQ:TILE", "NASDAQ:TIPT", "NASDAQ:TITN", "NYSE:TK", "NASDAQ:TKNO", "NASDAQ:TLS", "NASDAQ:TLSI", "NASDAQ:TMDX", "AMEX:TMP", "NYSE:TNC", "NASDAQ:TNDM", "NYSE:TNET", "NASDAQ:TNGX", "NYSE:TNK", "NASDAQ:TNXP", "NASDAQ:TOWN", "NASDAQ:TOYO", "NYSE:TPB", "NYSE:TPC", "NYSE:TRAK", "NASDAQ:TRAX", "NYSE:TRC", "NASDAQ:TRDA", "NASDAQ:TREE", "NASDAQ:TRIP", "NASDAQ:TRMK", "NYSE:TRN", "NYSE:TRNO", "NASDAQ:TRNS", "NASDAQ:TRON", "NYSE:TROX", "NASDAQ:TRS", "NASDAQ:TRST", "NYSE:TRTX", "NASDAQ:TRUP", "NASDAQ:TRVI", "NASDAQ:TSBK", "NASDAQ:TSHA", "NASDAQ:TSSI", "NYSE:TTAM", "NASDAQ:TTAN", "NASDAQ:TTGT", "NYSE:TTI", "NASDAQ:TVTX", "NYSE:TWI", "NASDAQ:TWIN", "NASDAQ:TWST", "NYSE:TXCP", "NASDAQ:TXG", "NYSE:TXNM", "NASDAQ:TYGO", "NASDAQ:TYRA", "NYSE:UA", "NYSE:UAA", "NYSE:UAMY", "NASDAQ:UBSI", "NYSE:UCB", "NASDAQ:UCTT", "NYSE:UE", "AMEX:UEC", "NASDAQ:UFCS", "NASDAQ:UFPI", "NASDAQ:UFPT", "NYSE:UHT", "NYSE:UIS", "NASDAQ:ULCC", "NASDAQ:ULH", "AMEX:UMAC", "NASDAQ:UMBF", "NYSE:UMH", "NASDAQ:UNCY", "NYSE:UNF", "NYSE:UNFI", "NASDAQ:UNIT", "NASDAQ:UNTY", "NYSE:UP", "NASDAQ:UPB", "NASDAQ:UPBD", "NASDAQ:UPST", "NASDAQ:UPWK", "NASDAQ:URBN", "AMEX:URG", "NASDAQ:URGN", "NASDAQ:USAR", "NASDAQ:USAU", "NASDAQ:USCB", "NYSE:USD", "NASDAQ:USGO", "NASDAQ:USLM", "NYSE:USNA", "NYSE:USPH", "NYSE:UTI", "NYSE:UTL", "NASDAQ:UTMD", "AMEX:UUUU", "NYSE:UVE", "NASDAQ:UVSP", "NYSE:UVV", "NASDAQ:VABK", "NYSE:VAC", "NASDAQ:VALU", "NYSE:VATE", "NASDAQ:VC", "NASDAQ:VCEL", "NASDAQ:VCTR", "NASDAQ:VCYT", "NASDAQ:VECO", "NYSE:VEL", "NASDAQ:VELO", "AMEX:VENU", "NASDAQ:VERA", "NASDAQ:VERI", "NASDAQ:VERX", "NYSE:VGNT", "AMEX:VGZ", "NYSE:VHI", "NYSE:VIA", "NASDAQ:VIR", "NASDAQ:VISN", "NASDAQ:VITL", "NASDAQ:VLGEA", "NASDAQ:VLY", "NASDAQ:VMD", "NASDAQ:VNDA", "NASDAQ:VOR", "NASDAQ:VOXR", "NYSE:VOYG", "NYSE:VPG", "NASDAQ:VRDN", "NASDAQ:VREX", "NASDAQ:VRNS", "NASDAQ:VRRM", "NYSE:VRTS", "NASDAQ:VSAT", "NASDAQ:VSEC", "NYSE:VSH", "NASDAQ:VSTM", "NYSE:VSTS", "NYSE:VSXY", "NYSE:VTOL", "NYSE:VTS", "NASDAQ:VUZI", "NYSE:VVX", "NASDAQ:VYGR", "NYSE:VYX", "NASDAQ:WABC", "NASDAQ:WAFD", "NASDAQ:WASH", "NASDAQ:WATT", "NASDAQ:WAY", "NASDAQ:WBTN", "NYSE:WD", "NASDAQ:WDFC", "NASDAQ:WEN", "NASDAQ:WERN", "NASDAQ:WEST", "NASDAQ:WEYS", "NYSE:WGO", "NASDAQ:WGS", "NYSE:WHD", "NYSE:WHG", "NYSE:WHK", "NASDAQ:WHWK", "NASDAQ:WINA", "NYSE:WK", "NYSE:WKC", "NASDAQ:WLDN", "NASDAQ:WLFC", "NASDAQ:WLTH", "NYSE:WLY", "NYSE:WMK", "NYSE:WNC", "NASDAQ:WNEB", "NYSE:WOLF", "NASDAQ:WOOF", "NYSE:WOR", "NYSE:WRBY", "NASDAQ:WRLD", "NYSE:WS", "NASDAQ:WSBC", "NASDAQ:WSBF", "NASDAQ:WSFS", "NYSE:WT", "NASDAQ:WTBA", "NYSE:WTI", "NYSE:WTTR", "NASDAQ:WVE", "NYSE:WWW", "NASDAQ:WYFI", "NASDAQ:XENE", "NASDAQ:XERS", "NASDAQ:XFOR", "NYSE:XHR", "NASDAQ:XMAX", "NASDAQ:XMTR", "NASDAQ:XNCR", "NASDAQ:XPEL", "NYSE:XPER", "NYSE:XPOF", "NYSE:XPRO", "NASDAQ:XRAY", "NYSE:XRN", "NASDAQ:XRX", "NYSE:XZO", "NYSE:YELP", "NYSE:YEXT", "NASDAQ:YORW", "NYSE:YOU", "NYSE:YSS", "NASDAQ:YSWY", "NASDAQ:ZBIO", "NASDAQ:ZD", "NASDAQ:ZENA", "NYSE:ZETA", "NYSE:ZGN", "NYSE:ZIP", "NASDAQ:ZNTL", "NASDAQ:ZSQR", "NASDAQ:ZUMZ", "NASDAQ:ZURA", "NASDAQ:ZVRA", "NYSE:ZWS", "NASDAQ:ZYME", "NASDAQ:ADRO", "NYSE:ADRO", "NASDAQ:AKE", "NYSE:AKE", "NASDAQ:GTXI", "NYSE:GTXI", "NASDAQ:INH", "NYSE:INH", "NASDAQ:MSCO", "NYSE:MSCO", "NASDAQ:MSFUT", "NYSE:MSFUT", "NASDAQ:P5N994", "NYSE:P5N994", "NASDAQ:PDLI", "NYSE:PDLI", "NASDAQ:RTYZ6", "NYSE:RTYZ6", "NASDAQ:SBT", "NYSE:SBT", "NASDAQ:THRD", "NYSE:THRD", "NASDAQ:TSE", "NYSE:TSE", "NASDAQ:VUECF", "NYSE:VUECF", "NASDAQ:XTSLA", "NYSE:XTSLA"];
@@ -4128,7 +4121,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     if (!btn || !ov || !body || !tabsEl) return;
 
     const KEY_TAB = 'atrPositionSizing_heatmapTab';
-    const KEY_FH = 'atrPositionSizing_finnhubKey';
+    const KEY_ALPACA = 'atrPositionSizing_alpacaKey';
+    const KEY_ALPACA_SECRET = 'atrPositionSizing_alpacaSecret';
     const KEY_COUNT = 'atrPositionSizing_heatmapCount';
     const KEY_INDEX = 'atrPositionSizing_heatmapIndex';
     // Finviz식 지수 선택. Russell은 스캐너 symbolset이 0개를 반환해서 IWM 보유종목 리스트를 내장하고 티커 배치로 조회한다.
@@ -4179,14 +4173,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let pollTimer = null, failCount = 0, lastFetchAt = null, lastSource = '';
     let lastLayoutSig = '', roTimer = null;
     let d3Promise = null, ro = null, tvMode = false;
-    let fhSocket = null, fhLive = new Set(), fhReconnectTimer = null, fhTried = false, fhSubs = new Set(), fhKeyUsed = '';
-    let pcCache = new Map(), pcFailed = new Set(), pcDate = '', pcFetching = false, pendingPrice = new Map();
+    let alpacaActive = false;   // 이번 갱신에서 가격·등락률을 Alpaca로 덮었는지
+    let alpacaBlockedUntil = 0, alpacaLastError = '';
     let openZeroActive = null;   // 개장 직후 15분(09:30~09:45 ET) 0% 표시 구간 여부
     let regularSessionActive = null;   // 정규장 여부 (마감·개장 전환 감지)
 
     const $ = id => document.getElementById(id);
     // 개장 직후 15분 구간: 스캐너는 아직 전일 값이라 등락률을 0%로 두고
-    // Finnhub 실시간 틱 종목만 반영한다. 09:45 ET부터 스캐너 값을 적용한다.
+    // Alpaca가 없을 때만 개장 직후 0% 표시를 쓴다. 09:45 ET부터 스캐너 값을 적용한다.
     const nyOpenFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit' });
     function nyClock(date) {
         try {
@@ -4199,8 +4193,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             };
         } catch (e) { return null; }
     }
-    // Finnhub 실시간 틱은 정규장에만 반영한다. 프리장·애프터장 틱이 한두 종목만
-    // 들어와 종가 표시가 계속 바뀌지 않게, 정규장 밖에서는 스캐너 종가만 쓴다.
+    // Alpaca 실시간 가격은 정규장에만 반영한다. 정규장 밖에서는 지연 SIP 종가로 고정해
+    // 장외 틱에 종가 표시가 계속 바뀌지 않게 한다.
     // 조기폐장일에는 달력 판정의 폐장 시각(보통 13:00 ET)까지만 정규장으로 본다.
     function isRegularSession(date) {
         const p = nyClock(date);
@@ -4325,11 +4319,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (offSession) {
             liveEl.innerHTML = '<i></i>정규장 아님 · 종가 표시';
             liveEl.style.color = '#9ca3af';
-        } else if (fhSocket && fhSocket.readyState === WebSocket.OPEN && fhLive.size) {
-            liveEl.innerHTML = '<i></i>LIVE · 상위 ' + fhLive.size + '개 틱';
+        } else if (alpacaActive) {
+            liveEl.innerHTML = '<i></i>LIVE · Alpaca IEX';
             liveEl.style.color = '#22c55e';
-        } else if (getFhKey()) {
-            liveEl.innerHTML = '<i></i>Finnhub 연결 중…';
+        } else if (getAlpacaKeys()) {
+            liveEl.innerHTML = '<i></i>Alpaca 연결 중…';
             liveEl.style.color = '#f59e0b';
         } else {
             liveEl.innerHTML = '<i></i>지연 ~15분 · 키 없음';
@@ -4339,11 +4333,70 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     function refreshStatus(source) {
         const t = lastFetchAt ? lastFetchAt.toLocaleTimeString('ko-KR', { hour12: false }) : '-';
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
-        setStatus((source || lastSource || '대기 중') + ' · ' + items.length + '개 · 마지막 갱신 ' + t + (effSec ? ' · ' + effSec + '초마다 갱신' : '') + ((cur === 'stock' && isOpenZeroWindow()) ? ' · 개장 직후라 실시간 종목만 반영 중' : ''));
+        setStatus((source || lastSource || '대기 중') + ' · ' + items.length + '개 · 마지막 갱신 ' + t + (effSec ? ' · ' + effSec + '초마다 갱신' : '') + ((cur === 'stock' && !alpacaActive && isOpenZeroWindow()) ? ' · 개장 직후라 실시간 종목만 반영 중' : ''));
         setLiveBadge();
     }
 
-    function getFhKey() { try { return (localStorage.getItem(KEY_FH) || '').trim(); } catch (e) { return ''; } }
+    // 가격·등락률만 Alpaca 스냅샷으로 덮는다. 섹터·산업·시총·종목명은 스캐너 구조 그대로.
+    // 정규장: feed=iex 실시간 체결가 / 전일 종가(prevDailyBar). 정규장 밖: feed=delayed_sip
+    // 일봉 종가(15분 지연이라 마감 뒤에는 최종 종가)로 고정해 장외 틱에 흔들리지 않게 한다.
+    // 200종목씩 순서대로 조회한다. Russell 전체(약 1,900개)도 10회라 무료 한도(200회/분) 안이다.
+    async function alpacaSnapshot(syms, feed, keys) {
+        for (;;) {
+            const res = await fetch('https://data.alpaca.markets/v2/stocks/snapshots?feed=' + feed + '&symbols=' + encodeURIComponent(syms.join(',')), {
+                headers: { 'APCA-API-KEY-ID': keys.k, 'APCA-API-SECRET-KEY': keys.sec, Accept: 'application/json' },
+            });
+            if (res.ok) return res.json();
+            const body = await res.text().catch(() => '');
+            let detail = body;
+            try { const ej = JSON.parse(body); detail = ej.message || body; } catch (e) {}
+            // 잘못된 종목 하나가 섞이면 Alpaca가 요청 전체를 400으로 거절하므로 그 종목만 빼고 다시 보낸다.
+            const bad = res.status === 400 && /invalid symbol/i.test(detail) ? syms.find(x => detail.includes(x)) : null;
+            if (bad && syms.length > 1) { syms = syms.filter(x => x !== bad); continue; }
+            throw new Error('Alpaca ' + res.status + (res.status === 401 || res.status === 403 ? ' — 키·시크릿을 확인해 주세요' : ''));
+        }
+    }
+    async function overlayAlpacaPrices(rows) {
+        alpacaActive = false;
+        const keys = getAlpacaKeys();
+        if (!keys || !rows.length) return false;
+        if (Date.now() < alpacaBlockedUntil) return false;
+        const regular = isRegularSession();
+        const feed = regular ? 'iex' : 'delayed_sip';
+        // TradingView 우선주 표기(BAC/PB)를 Alpaca 표기(BAC.PRB)로 바꾼다.
+        const toAlpaca = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.'); };
+        const bySym = new Map(rows.map(it => [toAlpaca(it.symbol), it]));
+        let applied = 0;
+        try {
+            for (let i = 0; i < rows.length; i += 200) {
+                const chunk = rows.slice(i, i + 200).map(it => toAlpaca(it.symbol));
+                const j = await alpacaSnapshot(chunk, feed, keys);
+                const snaps = (j && j.snapshots) || j || {};
+                chunk.forEach(sym => {
+                    const sn = snaps[sym], it = bySym.get(sym);
+                    if (!sn || !it) return;
+                    const prev = sn.prevDailyBar && sn.prevDailyBar.c;
+                    const price = regular
+                        ? (sn.latestTrade && sn.latestTrade.p != null ? sn.latestTrade.p : (sn.dailyBar && sn.dailyBar.c))
+                        : (sn.dailyBar && sn.dailyBar.c != null ? sn.dailyBar.c : (sn.latestTrade && sn.latestTrade.p));
+                    if (price == null || !(prev > 0)) return;
+                    it.price = price;
+                    it.prevClose = prev;
+                    it.change = (price - prev) / prev * 100;
+                    if (sn.dailyBar && sn.dailyBar.v != null) it.volume = sn.dailyBar.v;
+                    it.live = regular;
+                    applied++;
+                });
+            }
+        } catch (e) {
+            alpacaLastError = e.message;
+            if (/Alpaca 40[13]/.test(e.message)) alpacaBlockedUntil = Date.now() + 300000;
+            return false;
+        }
+        alpacaLastError = '';
+        alpacaActive = applied > 0;
+        return alpacaActive;
+    }
 
     function loadD3() {
         if (window.d3 && window.d3.treemap) return Promise.resolve(window.d3);
@@ -4445,8 +4498,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         })).filter(x => x.price != null && x.change != null);
     }
     async function fetchTab() {
-        if (cur === 'crypto') return { rows: await fetchCrypto(), source: 'CoinGecko · 코인(24h 등락)' };
-        const ix = INDEXES.find(x => x.id === curIndex) || INDEXES[0]; return { rows: await fetchStock(), source: 'TradingView 스캐너 · ' + ix.label + (curIndex === 'RUT' ? ' (IWM 보유종목 기준)' : '') };
+        if (cur === 'crypto') { alpacaActive = false; return { rows: await fetchCrypto(), source: 'CoinGecko · 코인(24h 등락)' }; }
+        const ix = INDEXES.find(x => x.id === curIndex) || INDEXES[0];
+        const rows = await fetchStock();
+        const viaAlpaca = await overlayAlpacaPrices(rows);
+        const src = viaAlpaca
+            ? 'Alpaca ' + (isRegularSession() ? 'IEX 실시간' : 'SIP 지연 종가') + ' · ' + ix.label + (curIndex === 'RUT' ? ' (IWM 보유종목 기준)' : '')
+            : 'TradingView 스캐너 · ' + ix.label + (curIndex === 'RUT' ? ' (IWM 보유종목 기준)' : '') + (alpacaLastError ? ' · Alpaca 실패(' + alpacaLastError + ')' : '');
+        return { rows, source: src };
     }
 
     // ---- 그리기 (Finviz식: 섹터 > 업종 > 종목, 타일 크기=시총, 색=당일 등락, 타일에는 티커+등락률만) ----
@@ -4678,15 +4737,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let tipSym = null;
     let tipHideTimer = null;
     const industryTopCache = new Map();
-    // 상위 5 목록은 산업 전체 스캐너(15분 지연) 값으로 캐시되지만, Finnhub 실시간
-    // 틱이 있는 종목(상위 50)은 실시간 가격/등락률로 바꿔 표시한다.
+    // 상위 5 목록은 산업 전체 스캐너(15분 지연) 값으로 캐시되지만, Alpaca 실시간
+    // 가격이 있는 종목은 실시간 가격/등락률로 바꿔 표시한다.
     function topPeerVals(x) {
         const li = bySymbol.get(x.symbol);
         if (li && li.live && isRegularSession()) return { price: li.price, change: li.change };
-        if (cur === 'stock' && isOpenZeroWindow()) return { price: x.price, change: 0 };
+        if (cur === 'stock' && !alpacaActive && isOpenZeroWindow()) return { price: x.price, change: 0 };
         return { price: x.price, change: x.change };
     }
-    // 툴팁이 떠 있는 동안 실시간 틱이 오면 상위 5 목록의 해당 행만 제자리에서 고친다.
+    // 툴팁이 떠 있는 동안 실시간 가격이 갱신되면 상위 5 목록의 해당 행만 제자리에서 고친다.
     function patchTopRow(it) {
         if (!tipSym || tip.style.display !== 'block' || !it.live || !isRegularSession()) return;
         const row = tip.querySelector('.hm-tt-top-row[data-top-sym="' + CSS.escape(it.symbol) + '"]');
@@ -4822,106 +4881,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     });
     body.addEventListener('mouseleave', () => { hideTip(); });
 
-    // ---- Finnhub 웹소켓 (상위 50개만) ----
-    // 전일 종가(pc)는 Finnhub quote로 확정한다. 개장 직후 지연 스캐너의 close/change는
-    // 아직 전일 값이라 역산하면 전전일 종가가 돼 실시간 등락률이 부푼다.
-    function nyDateStr() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } }
-    async function ensurePc(top, key) {
-        if (!isRegularSession()) return;
-        const today = nyDateStr();
-        if (pcDate !== today) { pcDate = today; pcCache = new Map(); pcFailed = new Set(); pendingPrice = new Map(); }
-        if (pcFetching) return;
-        const queue = top.map(it => it.symbol).filter(sym => !pcCache.has(sym) && !pcFailed.has(sym));
-        if (!queue.length) return;
-        pcFetching = true;
-        for (const sym of queue) {
-            if (!isRegularSession()) break;
-            try {
-                const r = await fetch('https://finnhub.io/api/v1/quote?symbol=' + encodeURIComponent(sym) + '&token=' + encodeURIComponent(key));
-                const q = r.ok ? await r.json() : null;
-                if (q && q.pc > 0) {
-                    pcCache.set(sym, q.pc);
-                    const it = bySymbol.get(sym);
-                    if (it) {
-                        it.prevClose = q.pc;
-                        const p = pendingPrice.get(sym);
-                        if (p != null && isRegularSession()) { const prevChg = it.change; it.price = p; it.change = (p - q.pc) / q.pc * 100; if (!it.live) { it.live = true; fhLive.add(sym); } patchTile(it, prevChg); }
-                        pendingPrice.delete(sym);
-                    }
-                } else pcFailed.add(sym);
-            } catch (e) { pcFailed.add(sym); }
-            await new Promise(res => setTimeout(res, 250));
-        }
-        pcFetching = false;
-        if (fhLive.size) setLiveBadge();
-    }
-    function disconnectFh() {
-        if (fhReconnectTimer) { clearTimeout(fhReconnectTimer); fhReconnectTimer = null; }
-        if (fhSocket) { try { fhSocket.close(); } catch (e) {} fhSocket = null; }
-        fhLive = new Set(); fhSubs = new Set(); fhKeyUsed = ''; pendingPrice = new Map();
-        items.forEach(it => { it.live = false; });
-        setLiveBadge();
-    }
-    function connectFh() {
-        const key = getFhKey();
-        if (cur !== 'stock' || !isRegularSession()) { disconnectFh(); return; }
-        if (!key || !items.length) { setLiveBadge(); return; }
-        const top = items.slice(0, 50);
-        const topSyms = new Set(top.map(it => it.symbol));
-        ensurePc(top, key);
-        // 이미 연결돼 있으면 소켓을 끊지 않고 구독만 차이만큼 조정한다 (10초마다 재연결 금지)
-        if (fhSocket && (fhSocket.readyState === WebSocket.OPEN || fhSocket.readyState === WebSocket.CONNECTING)) {
-            if (fhKeyUsed !== key) { disconnectFh(); }
-            else {
-                top.forEach(it => { if (!fhSubs.has(it.symbol)) { try { fhSocket.send(JSON.stringify({ type: 'subscribe', symbol: it.symbol })); } catch (e) {} fhSubs.add(it.symbol); } });
-                [...fhSubs].forEach(sym => { if (!topSyms.has(sym)) { try { fhSocket.send(JSON.stringify({ type: 'unsubscribe', symbol: sym })); } catch (e) {} fhSubs.delete(sym); } });
-                setLiveBadge(); return;
-            }
-        }
-        disconnectFh();
-        let ws;
-        try { ws = new WebSocket('wss://ws.finnhub.io?token=' + encodeURIComponent(key)); } catch (e) { setStatus('Finnhub 연결 실패: ' + e.message); return; }
-        fhSocket = ws; fhTried = true; fhKeyUsed = key;
-        ws.addEventListener('open', () => {
-            top.forEach(it => { try { ws.send(JSON.stringify({ type: 'subscribe', symbol: it.symbol })); } catch (e) {} });
-            fhSubs = new Set(top.map(it => it.symbol));
-            setLiveBadge();
-        });
-        ws.addEventListener('message', ev => {
-            let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
-            if (msg.type !== 'trade' || !Array.isArray(msg.data)) return;
-            if (!isRegularSession()) return;
-            msg.data.forEach(tr => {
-                const it = bySymbol.get(tr.s);
-                if (!it || tr.p == null) return;
-                if (tr.t && !isRegularSession(new Date(tr.t))) return;
-                if (pcCache.has(tr.s)) it.prevClose = pcCache.get(tr.s);
-                else if (!pcFailed.has(tr.s)) { pendingPrice.set(tr.s, tr.p); return; }
-                if (!it.prevClose) return;
-                const prevChg = it.change;
-                it.price = tr.p;
-                it.change = (tr.p - it.prevClose) / it.prevClose * 100;
-                if (!it.live) { it.live = true; fhLive.add(tr.s); }
-                patchTile(it, prevChg);
-            });
-            if (fhLive.size) setLiveBadge();
-        });
-        ws.addEventListener('close', () => {
-            if (fhSocket === ws) fhSocket = null;
-            items.forEach(it => { it.live = false; });
-            fhLive = new Set(); fhSubs = new Set(); setLiveBadge();
-            // 키 오류가 아닐 수 있으니, 열려 있는 동안 한 번만 재연결
-            if (isOpen() && cur === 'stock' && getFhKey() && !fhReconnectTimer) {
-                fhReconnectTimer = setTimeout(() => { if (isOpen()) connectFh(); }, 5000);
-            }
-        });
-        ws.addEventListener('error', () => { setStatus('Finnhub 연결 오류 — 키를 확인해 주세요 (무료 키는 finnhub.io에서 발급)'); });
-    }
-
-
     // ---- 폴백: 예전 TradingView 위젯 ----
     function mountTV() {
-        tvMode = true; disconnectFh();
+        tvMode = true; alpacaActive = false;
         const t = TV_TABS[cur] || TV_TABS.stock;
         const isDk = isDark();
         body.innerHTML = '';
@@ -4954,16 +4916,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             failCount = 0; lastFetchAt = new Date(); lastSource = source;
             const prevBySym = new Map(items.map(i => [i.symbol, i]));
             regularSessionActive = (cur === 'stock' && isRegularSession());
-            const prevLive = regularSessionActive ? new Map(items.filter(i => i.live).map(i => [i.symbol, i])) : new Map();
             items = rows;
             bySymbol = new Map(rows.map(it => [it.symbol, it]));
-            // Finnhub 틱이 이미 있던 종목은 실시간 표시와 가격/등락률을 그대로 유지한다.
-            // (스캐너 지연 값으로 되돌렸다가 다음 틱에 다시 바뀌면 타일·상위 5가 깜빡인다)
-            prevLive.forEach((old, sym) => { const it = bySymbol.get(sym); if (it) { it.live = true; it.price = old.price; it.change = old.change; } });
-            if (pcDate === nyDateStr()) pcCache.forEach((pc, sym) => { const it = bySymbol.get(sym); if (it) it.prevClose = pc; });
-            // 개장 직후 15분: 지연 스캐너 등락률(전일 값)은 버리고 0%로 둔다.
-            // 실시간 틱이 이미 있는 종목만 실시간 등락률을 유지한다.
-            openZeroActive = (cur === 'stock' && isOpenZeroWindow());
+            // 개장 직후 15분: Alpaca가 없을 때만 지연 스캐너 등락률(전일 값)을 버리고 0%로 둔다.
+            openZeroActive = (cur === 'stock' && !alpacaActive && isOpenZeroWindow());
             // 전일 종가도 맞춘다: 지연 스캐너 price가 전일 종가라, 역산한 prevClose는 전전일 종가가 된다.
             if (openZeroActive) rows.forEach(it => { if (!it.live) { it.change = 0; if (it.price != null) it.prevClose = it.price; } });
             // 상대 스케일 기준값을 이번 분포로 갱신. 바뀌면 범례 숫자도 같이 바꾸고 전체를 다시 칠한다.
@@ -4978,7 +4934,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 render();
             }
             refreshStatus(source);
-            if (cur === 'stock') { connectFh(); } else disconnectFh();
         } catch (e) {
             failCount++;
             setStatus('갱신 실패 (' + failCount + '회): ' + e.message);
@@ -5067,8 +5022,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 시간대별 누적 개수를 역산한다. 그래서 페이지를 방금 켜도 개장부터 그려진다.
     // 무료 대안은 없다: Yahoo 5분봉은 브라우저 CORS 차단, Stooq도 CORS 없음,
     // Finnhub 캔들은 유료, 스캐너는 직전 5분봉 1개까지만 준다.
-    const KEY_ALPACA = 'atrPositionSizing_alpacaKey';
-    const KEY_ALPACA_SECRET = 'atrPositionSizing_alpacaSecret';
     let nhnlLists = null;          // {nh:[{sym,thr}], nl:[...], nhCount, nlCount}
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
@@ -5330,14 +5283,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const effSec = (cur === 'stock' && curIndex === 'RUT' && limit === 'all') ? Math.max(pollSec, 30) : pollSec;
         pollTimer = setInterval(() => {
             if (document.hidden || !isOpen()) return;
-            const z = (cur === 'stock' && isOpenZeroWindow());
+            const z = (cur === 'stock' && !alpacaActive && isOpenZeroWindow());
             const regular = (cur === 'stock' && isRegularSession());
             const zeroChanged = openZeroActive !== null && z !== openZeroActive;
             const regularChanged = regularSessionActive !== null && regular !== regularSessionActive;
             if (zeroChanged || regularChanged) {
                 openZeroActive = z;
                 regularSessionActive = regular;
-                if (!regular) disconnectFh();   // 마감 즉시 장외 틱 차단·실시간 표시 해제
                 if (z) {
                     // 09:30 진입: 스캐너 응답을 기다리지 않고 화면부터 0%로 돌린다
                     items.forEach(it => { if (!it.live) { if (it.price != null) it.prevClose = it.price; if (it.change !== 0) { const p = it.change; it.change = 0; patchTile(it, p); } } });
@@ -5437,7 +5389,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         ov.classList.remove('open');
         document.body.classList.remove('hm-open');
         btn.setAttribute('aria-expanded', 'false');
-        stopPoll(); disconnectFh(); hideTip(); resetZoom();
+        stopPoll(); hideTip(); resetZoom();
         if (roTimer) { clearTimeout(roTimer); roTimer = null; }
         if (ro) { ro.disconnect(); ro = null; }
         body.innerHTML = ''; items = []; bySymbol = new Map(); tvMode = false; lastLayoutSig = ''; openZeroActive = null; regularSessionActive = null;
@@ -5450,57 +5402,24 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen()) { if (!tvMode) refresh(false); refreshBreadth(30000); } });
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (isOpen() && !tvMode) render(); });
 
-    // ---- 설정 패널 (Finnhub 키 / 종목 수 / 갱신 간격) ----
+    // ---- 설정 패널 (Alpaca 키 / 종목 수 / 갱신 간격) ----
     const settingsBtn = $('hmSettingsBtn');
     if (settingsBtn && settingsEl) {
         settingsBtn.addEventListener('click', () => {
             const openPanel = settingsEl.style.display !== 'block';
             settingsEl.style.display = openPanel ? 'block' : 'none';
             settingsBtn.setAttribute('aria-expanded', openPanel ? 'true' : 'false');
-            // 패널을 열 때마다 저장된 키를 다시 읽어요. 달력에서 바꾼 키도 바로 보여요.
-            if (openPanel) { if (typeof syncAlpacaInputs === 'function') syncAlpacaInputs(); const k = document.getElementById('hmFinnhubKey'); if (k) { k.value = getFhKey(); k.type = 'password'; } const eb = document.getElementById('hmFinnhubEye'); if (eb) { eb.classList.remove('show'); eb.title = '키 보기'; eb.setAttribute('aria-label', '키 보기'); } }
+            // 패널을 열 때마다 저장된 Alpaca 키를 다시 읽어요.
+            if (openPanel && typeof syncAlpacaInputs === 'function') syncAlpacaInputs();
         });
     }
-    const keyInput = $('hmFinnhubKey'), countSel = $('hmCount'), intervalSel = $('hmInterval');
-    // 눈 버튼: 점(••••) / 실제 키 보기 전환. 히트맵·달력 둘 다 같은 방식.
-    const hmEyeBtn = document.getElementById('hmFinnhubEye');
-    const setHmEye = show => { if (keyInput) keyInput.type = show ? 'text' : 'password'; if (hmEyeBtn) { hmEyeBtn.classList.toggle('show', show); hmEyeBtn.title = show ? '키 숨기기' : '키 보기'; hmEyeBtn.setAttribute('aria-label', show ? '키 숨기기' : '키 보기'); } };
-    if (hmEyeBtn) hmEyeBtn.addEventListener('click', () => setHmEye(keyInput && keyInput.type === 'password'));
-    if (keyInput) keyInput.value = getFhKey();
-    if (countSel) countSel.value = limit === 'all' ? 'all' : String(limit);
-    if (intervalSel) intervalSel.value = String(pollSec);
-    const schemeSel = $('hmColorScheme');
-    if (schemeSel) schemeSel.value = colorScheme;
-    if (schemeSel) schemeSel.addEventListener('change', () => {
-        if (!COLOR_SCHEMES[schemeSel.value]) return;
-        colorScheme = schemeSel.value;
-        try { localStorage.setItem(KEY_SCHEME, colorScheme); } catch (e) {}
-        buildLegend();
-        if (isOpen()) render();
-    });
-    const fhStatus = $('hmFinnhubStatus');
-    const setFhStatus = m => { if (fhStatus) fhStatus.textContent = m; };
-    if ($('hmFinnhubSave')) $('hmFinnhubSave').addEventListener('click', () => {
-        const v = (keyInput.value || '').trim();
-        try { if (v) localStorage.setItem(KEY_FH, v); else localStorage.removeItem(KEY_FH); } catch (e) {}
-        try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {}
-        setHmEye(false);
-        setFhStatus(v ? '저장했어요. 상위 50개에 실시간 틱을 연결할게요.' : '키를 지웠어요. 스캐너만으로 표시해요.');
-        if (isOpen()) { disconnectFh(); refresh(true); }
-    });
-    if ($('hmFinnhubClear')) $('hmFinnhubClear').addEventListener('click', () => {
-        keyInput.value = '';
-        try { localStorage.removeItem(KEY_FH); } catch (e) {}
-        try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {}
-        setFhStatus('키를 지웠어요.');
-        if (isOpen()) { disconnectFh(); refresh(true); }
-    });
+    const countSel = $('hmCount'), intervalSel = $('hmInterval');
     const alpacaKeyInput = $('hmAlpacaKey'), alpacaSecretInput = $('hmAlpacaSecret'), alpacaStatus = $('hmAlpacaStatus');
     const syncAlpacaInputs = () => {
         const keys = getAlpacaKeys();
         if (alpacaKeyInput) alpacaKeyInput.value = keys ? keys.k : '';
         if (alpacaSecretInput) alpacaSecretInput.value = keys ? keys.sec : '';
-        if (alpacaStatus) alpacaStatus.textContent = keys ? '저장되어 있어요.' : '키가 없어요. 시장 강도 동향 차트에 필요해요.';
+        if (alpacaStatus) alpacaStatus.textContent = keys ? '저장되어 있어요. 히트맵·신고가 차트를 Alpaca로 받아요.' : '키가 없어요. 스캐너만으로 표시해요 (약 15분 지연).';
     };
     syncAlpacaInputs();
     if ($('hmAlpacaSave')) $('hmAlpacaSave').addEventListener('click', () => {
@@ -5510,11 +5429,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             else if (!k && !sec) { localStorage.removeItem(KEY_ALPACA); localStorage.removeItem(KEY_ALPACA_SECRET); }
             else { if (alpacaStatus) alpacaStatus.textContent = '키와 시크릿을 둘 다 넣어야 저장돼요.'; return; }
         } catch (e) {}
+        alpacaBlockedUntil = 0; alpacaLastError = '';
         nhnlData = null; nhnlMsg = ''; syncAlpacaInputs();
+        if (isOpen()) refresh(true);
     });
     if ($('hmAlpacaClear')) $('hmAlpacaClear').addEventListener('click', () => {
         try { localStorage.removeItem(KEY_ALPACA); localStorage.removeItem(KEY_ALPACA_SECRET); } catch (e) {}
+        alpacaBlockedUntil = 0; alpacaLastError = ''; alpacaActive = false;
         nhnlData = null; syncAlpacaInputs();
+        if (isOpen()) refresh(true);
     });
     if (countSel) countSel.addEventListener('change', () => {
         limit = countSel.value === 'all' ? 'all' : parseInt(countSel.value, 10);
@@ -5526,16 +5449,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         try { localStorage.setItem(KEY_INTERVAL, String(pollSec)); } catch (e) {}
         if (isOpen()) startPoll();
     });
-    if (!getFhKey()) setFhStatus('키가 없어요. 스캐너만으로 표시 중이에요 (약 15분 지연). 무료 키는 finnhub.io에서 발급받아 여기에 붙여넣으세요.');
-    else setFhStatus('키가 저장되어 있어요. 열 때 상위 50개에 실시간 틱을 연결해요.');
-    // 다른 곳(휴장 정보 입력, 다른 기기 동기화, 계정 변경)에서 키가 바뀌면 입력칸·상태도 같이 갱신합니다.
-    // 다른 탭에서 키가 바뀌어도 이 탭의 히트맵·달력 입력칸이 같이 바뀌어요.
-    window.addEventListener('storage', e => { if (e.key === KEY_FH) { try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (err) {} } });
-    window.addEventListener('finnhub-key-changed', () => {
-        if (keyInput) keyInput.value = getFhKey();
-        setHmEye(false);
-        setFhStatus(getFhKey() ? '키가 저장되어 있어요. 열 때 상위 50개에 실시간 틱을 연결해요.' : '키가 없어요. 스캐너만으로 표시 중이에요 (약 15분 지연). 무료 키는 finnhub.io에서 발급받아 여기에 붙여넣으세요.');
-    });
+    window.addEventListener('storage', e => { if (e.key === KEY_ALPACA || e.key === KEY_ALPACA_SECRET) { alpacaBlockedUntil = 0; nhnlData = null; syncAlpacaInputs(); if (isOpen()) refresh(true); } });
+    window.addEventListener('alpaca-key-changed', () => { alpacaBlockedUntil = 0; nhnlData = null; syncAlpacaInputs(); setLiveBadge(); if (isOpen()) refresh(true); });
 
     // ---- 색 범례 (상태 표시줄 빈공간): 상대 스케일 실제 기준값(-기준값~+기준값) 표시 ----
     let hmHelpDocBound = false;
@@ -5788,10 +5703,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
 
     // ===== 실시간 휴장 정보 (Finnhub API 키 필요) =====
     // 규칙 계산 결과 위에 API가 알려주는 휴장/조기폐장/당일 휴장을 덮어씁니다.
-    const FH_KEY = 'atrPositionSizing_finnhubKey', FH_CACHE = 'atrHolidayCache'; // 히트맵과 같은 키를 씁니다. 예전 'atrFinnhubKey'에 있던 키는 아래에서 한 번 옮겨요.
+    const FH_KEY = 'atrPositionSizing_finnhubKey', FH_CACHE = 'atrHolidayCache'; // 달력 휴장 정보 전용 키. 예전 'atrFinnhubKey'에 있던 키는 아래에서 한 번 옮겨요.
     const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-    // 예전 휴장용 키('atrFinnhubKey') 마이그레이션: 히트맵 키가 비어 있을 때만 옮기고 예전 키는 지웁니다.
+    // 예전 휴장용 키('atrFinnhubKey') 마이그레이션: 달력 키가 비어 있을 때만 옮기고 예전 키는 지웁니다.
     try { const oldK = localStorage.getItem('atrFinnhubKey'); if (oldK && !(localStorage.getItem(FH_KEY) || '').trim()) localStorage.setItem(FH_KEY, oldK.trim()); if (oldK) localStorage.removeItem('atrFinnhubKey'); } catch (e) {}
     const hasKey = () => !!(lsGet(FH_KEY) || '').trim();
     const API = { days: new Map(), live: null, status: 'rules' };
@@ -6624,8 +6539,8 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   // 계정(uid)마다 따로 있어서, 다른 계정의 문서에는 절대 들어가지 않습니다.
   // 다만 같은 브라우저에서 계정을 바꾸면 localStorage에 남은 이전 계정 키가
   // 새 계정 문서로 올라가는 것을 막아야 해서, 계정이 바뀔 때 로컬 키를 지웁니다.
-  const FH_KEYS = ['atrPositionSizing_finnhubKey', 'atrFinnhubKey'];
-  const clearLocalFhKeys = () => { try { FH_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {} };
+  const FH_KEYS = ['atrPositionSizing_finnhubKey', 'atrFinnhubKey', 'atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret'];
+  const clearLocalFhKeys = () => { try { FH_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} };
   let lastSyncUid = null;
 
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -6667,11 +6582,13 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }
     // 같은 계정의 다른 기기에서 키를 지웠으면, 이 기기 로컬 키도 지웁니다 (삭제 전파).
     // 첫 동기화 때는 지우지 않습니다. 로그인 전에 이 기기에서만 입력한 키가 있을 수 있어서, 그건 다음 push 때 클라우드로 올라갑니다.
-    if (fromOtherDevice && !('atrPositionSizing_finnhubKey' in remote)) {
-      try { if (localStorage.getItem('atrPositionSizing_finnhubKey')) { localStorage.removeItem('atrPositionSizing_finnhubKey'); changed = true; } } catch (e) {}
+    if (fromOtherDevice) {
+      ['atrPositionSizing_finnhubKey', 'atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret'].forEach(k => {
+        if (!(k in remote)) { try { if (localStorage.getItem(k)) { localStorage.removeItem(k); changed = true; } } catch (e) {} }
+      });
     }
     lastJson = json;
-    if (changed) { try { window.dispatchEvent(new Event('finnhub-key-changed')); } catch (e) {} }
+    if (changed) { try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
     if (changed) {
       try { if (typeof loadInputs === 'function') loadInputs(); if (typeof calculate === 'function') calculate(); }
       catch (e) { console.warn('화면 갱신 실패', e); }
@@ -6791,7 +6708,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 
   onAuthStateChanged(auth, user => {
     const boot = $('cloudBoot'); if (boot) { boot.dataset.done = '1'; boot.remove(); }
-    // 계정이 바뀌었으면(로그아웃 포함) 이전 계정의 Finnhub 키를 이 기기에서 지웁니다.
+    // 계정이 바뀌었으면(로그아웃 포함) 이전 계정의 Finnhub·Alpaca 키를 이 기기에서 지웁니다.
     // 같은 계정으로 다시 들어온 경우에는 지우지 않아요. 클라우드에서 다시 받아옵니다.
     const newUid = user ? user.uid : null;
     if (newUid !== lastSyncUid) clearLocalFhKeys();
