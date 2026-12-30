@@ -78,9 +78,30 @@ def fetch_universe():
     return uniq
 
 
+def alpaca_end_param(end, now=None):
+    """무료 플랜 SIP 조회용 종료 시각(RFC3339).
+
+    날짜만 보내면 Alpaca가 최근 구간으로 판정해 403
+    ("subscription does not permit querying recent SIP data")이 난다.
+    종목 차트에서 검증된 방식대로, end 날짜 장 마감 이후이면서
+    현재보다 20분 이상 전인 시각을 타임스탬프로 보낸다.
+    """
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    # end 날짜의 장 마감(16:00 ET) 이후인 그날 늦은 시각.
+    desired = datetime(end.year, end.month, end.day, 23, 59, 59,
+                       tzinfo=ZoneInfo("America/New_York"))
+    cap = now.astimezone(timezone.utc) - timedelta(minutes=20)
+    chosen = min(desired.astimezone(timezone.utc), cap)
+    return chosen.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def fetch_bars(symbols, start, end, key, secret, chunk=50):
     """Alpaca 일봉. {symbol: [(date, high, low, close, volume), ...]}"""
     headers = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret}
+    end_param = alpaca_end_param(end)
+    print(f"Alpaca 조회 종료 시각 {end_param} (무료 데이터라 최근 20분은 빼고 조회)", flush=True)
     bars = defaultdict(list)
     total_chunks = (len(symbols) + chunk - 1) // chunk
     for i in range(0, len(symbols), chunk):
@@ -89,7 +110,7 @@ def fetch_bars(symbols, start, end, key, secret, chunk=50):
         while True:
             q = {
                 "symbols": ",".join(part), "timeframe": "1Day",
-                "start": start.isoformat(), "end": (end + timedelta(days=1)).isoformat(),
+                "start": start.isoformat(), "end": end_param,
                 "limit": "10000", "adjustment": "split", "feed": "sip", "sort": "asc",
             }
             if token:
