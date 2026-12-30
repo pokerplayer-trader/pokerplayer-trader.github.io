@@ -1898,6 +1898,7 @@
 .stock-chart-keypanel input{height:30px;min-width:150px;flex:1 1 150px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;box-sizing:border-box}
 .stock-chart-keypanel button,.stock-chart-keypanel a{height:30px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap;box-sizing:border-box}
 .stock-chart-keypanel .sc-key-status{flex:1 1 100%;opacity:.7}
+.stock-chart-keypanel button.fh-eye-btn{width:30px;padding:0;justify-content:center;flex:none}.stock-chart-keypanel button.fh-eye-btn svg{width:18px;height:18px;display:block}.fh-eye-btn .fh-eye-on{display:none}.fh-eye-btn.show .fh-eye-on{display:block}.fh-eye-btn.show .fh-eye-off{display:none}
 
 .alpaca-chart-wrap{position:absolute;inset:0}.alpaca-chart-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .alpaca-chart-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;padding:24px;text-align:center}
@@ -2148,9 +2149,9 @@
         </div>
         <div class="hm-settings-row">
             <label for="hmAlpacaKey">Alpaca 키</label>
-            <span class="fh-key-wrap"><input type="password" id="hmAlpacaKey" placeholder="API Key ID" autocomplete="off"></span>
+            <span class="fh-key-wrap"><input type="password" id="hmAlpacaKey" placeholder="API Key ID" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="hmAlpacaKey" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
             <label for="hmAlpacaSecret">시크릿</label>
-            <span class="fh-key-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"></span>
+            <span class="fh-key-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="hmAlpacaSecret" title="시크릿 보기" aria-label="시크릿 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
             <button type="button" class="primary" id="hmAlpacaSave">저장·연결</button>
             <button type="button" id="hmAlpacaClear">지우기</button>
             <a class="hm-link-btn" href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener noreferrer" title="Alpaca 대시보드에서 API 키 받기 (새 창)">Alpaca API 받기 ↗</a>
@@ -7932,9 +7933,9 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     </div>
     <div class="stock-chart-keypanel" id="stockChartKeyPanel">
         <label for="stockChartAlpacaKey">Alpaca 키</label>
-        <input type="password" id="stockChartAlpacaKey" placeholder="API Key ID" autocomplete="off">
+        <input type="password" id="stockChartAlpacaKey" placeholder="API Key ID" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="stockChartAlpacaKey" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
         <label for="stockChartAlpacaSecret">시크릿</label>
-        <input type="password" id="stockChartAlpacaSecret" placeholder="Secret Key" autocomplete="off">
+        <input type="password" id="stockChartAlpacaSecret" placeholder="Secret Key" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="stockChartAlpacaSecret" title="시크릿 보기" aria-label="시크릿 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
         <button type="button" id="stockChartAlpacaSave">저장·연결</button>
         <button type="button" id="stockChartAlpacaClear">지우기</button>
         <a href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener noreferrer">Alpaca API 받기 ↗</a>
@@ -9252,5 +9253,22 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 })();
 </script>
 
+<script>
+// Alpaca 키·시크릿 눈 버튼: Finnhub 키와 같은 방식(점 표시 ↔ 그대로 보기)
+(function () {
+    document.querySelectorAll('[data-eye-for]').forEach(function (btn) {
+        var input = document.getElementById(btn.getAttribute('data-eye-for'));
+        if (!input) return;
+        var label = btn.getAttribute('aria-label').replace(/ 보기$/, '');
+        btn.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.classList.toggle('show', show);
+            btn.title = label + (show ? ' 숨기기' : ' 보기');
+            btn.setAttribute('aria-label', btn.title);
+        });
+    });
+})();
+</script>
 </body>
 </html>
