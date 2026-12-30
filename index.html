@@ -5290,7 +5290,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     async function refreshBreadth(minGapMs) {
         if (isOpenZeroWindow() && !getAlpacaKeys()) applyBreadthZero();
-        if (breadthBusy || document.hidden || !isOpen()) return;
+        // 히트맵 창을 안 열어도 페이지가 보이면 시장 강도 계산과 5분 기록을 한다.
+        // 탭이 숨겨지면 브라우저가 타이머를 늦추므로 그 구간은 기록이 비고,
+        // 다시 보일 때 visibilitychange가 바로 이어서 갱신한다.
+        if (breadthBusy || document.hidden) return;
         // 창을 껐다 켤 때의 조회는 마지막 조회 후 30초가 지났을 때만 한다.
         // 30초 안이면 기존 숫자를 그대로 두고, 예약된 60초 타이머가 갱신한다.
         if (minGapMs && Date.now() - breadthLastAt < minGapMs) return;
@@ -5547,8 +5550,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     // 히트맵 갱신과 분리된 별도 타이머. 페이지 연 시각 기준이 아니라
     // 마지막 조회 시작 후 정확히 60초 뒤에 다음 조회를 예약한다.
-    // 닫혀 있거나 탭이 숨겨진 채 예약 시각이 지나면 조회하지 않고,
-    // 다시 열거나 탭으로 돌아올 때 30초 제한을 거쳐 조회한다.
+    // 탭이 숨겨진 채 예약 시각이 지나면 조회하지 않고,
+    // 탭으로 돌아올 때 30초 제한을 거쳐 조회한다.
     function scheduleBreadth() {
         if (breadthTimer) clearTimeout(breadthTimer);
         const wait = Math.max(10000, breadthLastAt + 60000 - Date.now());
@@ -6318,7 +6321,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     $('hmClose').addEventListener('click', close);
     $('hmRefresh').addEventListener('click', () => { if (isOpen()) refresh(true); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen() && !isFs()) close(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen()) { if (!tvMode) refresh(false); refreshBreadth(30000); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (isOpen() && !tvMode) refresh(false); refreshBreadth(30000); } });
+    // 페이지를 열면 히트맵 창을 열지 않아도 시장 강도·5분 기록을 바로 시작한다.
+    refreshBreadth();
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (isOpen() && !tvMode) render(); });
 
     // ---- 설정 패널 (Alpaca 키 / 종목 수 / 갱신 간격) ----
