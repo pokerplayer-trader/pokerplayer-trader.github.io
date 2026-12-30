@@ -1183,6 +1183,10 @@
         .mb-daily-head .hv { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 11.5px; }
         .mb-daily-head .hv-date { opacity: .75; min-width: 74px; }
         .mb-daily-head .hv-up { color: #00a182; } .mb-daily-head .hv-down { color: #f23645; }
+        .mb-daily-head .hv-p50 { color: #f59e0b; } .mb-daily-head .hv-p200 { color: #a78bfa; }
+        .mb-daily-head .hv[hidden] { display: none; }
+        @media (max-width: 900px) { .mb-daily-head .sub { display: none; } }
+        @media (max-width: 640px) { .mb-daily-head { flex-wrap: wrap; row-gap: 4px; } .mb-daily-head .hv { font-size: 10.5px; } .mb-daily-head .hv-date { min-width: 0; } }
         .mb-daily-pop canvas { display: block; width: 100%; height: clamp(306px, 49vh, 486px); cursor: crosshair; }
         @media (max-width: 640px) { .mb-daily-pop { width: calc(100vw - 16px); } .mb-daily-pop canvas { height: clamp(270px, 45vh, 396px); } }
         .mb-daily-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; min-height: 15px; }
@@ -8600,6 +8604,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       '<div class="mb-daily-head"><span>시장 강도 일봉</span>' +
       '<span class="hv hv-date" id="mbDailyHvDate"></span><span class="hv hv-up" id="mbDailyHvUp"></span>' +
       '<span class="hv hv-down" id="mbDailyHvDown"></span><span class="hv hv-net" id="mbDailyHvNet"></span>' +
+      '<span class="hv hv-p50" id="mbDailyHvP50"></span><span class="hv hv-p200" id="mbDailyHvP200"></span>' +
       '<span class="sub">왼쪽 축 개수 · 오른쪽 축 %</span><span class="mb-daily-status" id="mbDailyStatus"></span>' +
       '<a class="mb-daily-btn" id="mbDailyTokenGet" hidden href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" title="GitHub에서 새 토큰을 만들어 복사하는 페이지를 새 탭으로 열어요">토큰 받기</a>' +
       '<button type="button" class="mb-daily-btn" id="mbDailyRefresh" hidden title="GitHub Actions 백엔드를 실행해 없는 날짜를 채워요">백엔드 갱신</button>' +
@@ -8808,7 +8813,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       ctx.fillStyle = 'rgba(160,160,170,.95)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('일봉 데이터가 아직 없어요', padL + iw / 2, y0 - 8);
       geom = null;
-      ['#mbDailyHvDate', '#mbDailyHvUp', '#mbDailyHvDown', '#mbDailyHvNet'].forEach(id => {
+      ['#mbDailyHvDate', '#mbDailyHvUp', '#mbDailyHvDown', '#mbDailyHvNet', '#mbDailyHvP50', '#mbDailyHvP200'].forEach(id => {
         const el = pop.querySelector(id); if (el) el.textContent = '';
       });
       foot.textContent = latestText();
@@ -8932,6 +8937,13 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     setHv('#mbDailyHvUp', hist.upLabel + ' ' + (hist.up(d) || 0).toLocaleString('en-US'));
     setHv('#mbDailyHvDown', hist.downLabel + ' ' + (hist.down(d) || 0).toLocaleString('en-US'));
     setHv('#mbDailyHvNet', '순값 ' + (net > 0 ? '+' : '') + net.toLocaleString('en-US'));
+    LINES.forEach(l => {
+      const el = pop.querySelector(l.key === 'pct50' ? '#mbDailyHvP50' : '#mbDailyHvP200');
+      if (!el) return;
+      el.hidden = !lineOn[l.key];
+      const v = l.get(d);
+      el.textContent = l.label.replace(' %', '') + ' ' + (v == null || !isFinite(v) ? '–' : v.toFixed(1) + '%');
+    });
     foot.textContent = d.date + ' · ' + hist.upLabel + ' ' + (hist.up(d) || 0).toLocaleString() +
       ' / ' + hist.downLabel + ' ' + (hist.down(d) || 0).toLocaleString() +
       ' · 순값 ' + (net > 0 ? '+' : '') + net.toLocaleString() +
