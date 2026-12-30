@@ -1158,6 +1158,7 @@
         #mbDailyRefresh { flex: none; height: 26px; padding: 3px 14px; font-size: 12px; background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,.45); }
         #mbDailyRefresh:hover { background: #1d4ed8; }
         #mbDailyRefresh:disabled { opacity: .55; cursor: wait; }
+        #mbDailyTokenGet { flex: none; box-sizing: border-box; height: 26px; padding: 3px 12px; font-size: 12px; text-decoration: none; }
         .mb-daily-head .sub { font-size: 10.5px; font-weight: 600; opacity: .55; }
         .mb-daily-close { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; opacity: .75; }
         .mb-daily-close:hover { background: rgba(128,128,140,.3); opacity: 1; }
@@ -1188,6 +1189,8 @@
         .mb-token-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
         .mb-token-actions button { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: rgba(255,255,255,.1); color: inherit; padding: 7px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
         .mb-token-actions button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+        .mb-token-actions a { margin-right: auto; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: rgba(255,255,255,.1); color: inherit; padding: 7px 14px; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-decoration: none; }
+        .mb-token-actions a:hover { background: rgba(255,255,255,.2); }
         .hm-breadth-time { text-align: right; font-size: 10px; line-height: 14px; min-height: 14px; opacity: .5; padding: 0 10px 6px; }
         /* 시장 강도 동향: 신고가/신저가 제목 옆 화살표 버튼으로 여닫는 창 */
         .hm-nhnl-title { display: flex; align-items: center; gap: 6px; }
@@ -8512,7 +8515,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   const BREADTH_TOKEN_KEY = 'mbDailyGithubToken';
   const BREADTH_REPO_KEY = 'mbDailyGithubRepo';
   const toggle = document.getElementById('mbDailyToggle');
-  let refreshBtn = null, tokenDeleteBtn = null, statusEl = null;
+  let refreshBtn = null, tokenGetBtn = null, tokenDeleteBtn = null, statusEl = null;
   if (!toggle) return;
 
   // 히스토그램은 상승/하락과 신고가/신저가 중 하나만 고르고,
@@ -8542,6 +8545,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   function syncAdminBtn() {
     const adm = !!(window.__breadthAdmin && window.__breadthAdmin.isAdmin);
     if (refreshBtn) refreshBtn.hidden = !adm;
+    if (tokenGetBtn) tokenGetBtn.hidden = !adm;
     if (tokenDeleteBtn) {
       tokenDeleteBtn.hidden = !adm;
       tokenDeleteBtn.disabled = !localStorage.getItem(BREADTH_TOKEN_KEY);
@@ -8577,6 +8581,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     pop.className = 'mb-daily-pop';
     pop.innerHTML =
       '<div class="mb-daily-head"><span>시장 강도 일봉</span><span class="sub">왼쪽 축 개수 · 오른쪽 축 %</span><span class="mb-daily-status" id="mbDailyStatus"></span>' +
+      '<a class="mb-daily-btn" id="mbDailyTokenGet" hidden href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" title="GitHub에서 새 토큰을 만들어 복사하는 페이지를 새 탭으로 열어요">토큰 받기</a>' +
       '<button type="button" class="mb-daily-btn" id="mbDailyRefresh" hidden title="GitHub Actions 백엔드를 실행해 없는 날짜를 채워요">백엔드 갱신</button>' +
       '<button type="button" class="mb-daily-close" id="mbDailyClose" aria-label="닫기">×</button></div>' +
       '<div class="mb-daily-controls"><span class="mb-daily-seg" role="group" aria-label="히스토그램 선택">' +
@@ -8606,6 +8611,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     });
     cv.addEventListener('mouseleave', () => { hoverIdx = -1; draw(); });
     refreshBtn = pop.querySelector('#mbDailyRefresh');
+    tokenGetBtn = pop.querySelector('#mbDailyTokenGet');
     tokenDeleteBtn = pop.querySelector('#mbDailyTokenDelete');
     statusEl = pop.querySelector('#mbDailyStatus');
     bindAdminBtns();
@@ -8829,12 +8835,12 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       backdrop.innerHTML =
         '<div class="mb-token-box" role="dialog" aria-modal="true" aria-labelledby="mbTokenTitle">' +
         '<h3 id="mbTokenTitle">GitHub 토큰 입력</h3>' +
-        '<p>토큰은 index 파일에 들어가지 않고 이 브라우저에만 저장돼요. 해당 저장소만 선택한 fine-grained 토큰에 Actions Read and write 권한만 주세요.</p>' +
+        '<p>토큰은 index 파일에 들어가지 않고 이 브라우저에만 저장돼요. 해당 저장소만 선택한 fine-grained 토큰에 Actions Read and write 권한만 주세요. 이미 만든 토큰 코드는 GitHub에서 다시 볼 수 없으니, 저장해 둔 코드가 없으면 새 토큰을 만들어 바로 복사해 오세요.</p>' +
         '<label>저장소 소유자<input id="mbTokenOwner" autocomplete="off"></label>' +
         '<label>저장소 이름<input id="mbTokenRepo" autocomplete="off"></label>' +
         '<label>브랜치<input id="mbTokenRef" autocomplete="off"></label>' +
         '<label>GitHub 토큰<input id="mbTokenValue" type="password" autocomplete="off" placeholder="github_pat_..."></label>' +
-        '<div class="mb-token-actions"><button type="button" id="mbTokenCancel">취소</button>' +
+        '<div class="mb-token-actions"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">토큰 받기</a><button type="button" id="mbTokenCancel">취소</button>' +
         '<button type="button" class="primary" id="mbTokenSave">저장하고 갱신</button></div></div>';
       document.body.appendChild(backdrop);
       const ownerEl = backdrop.querySelector('#mbTokenOwner');
