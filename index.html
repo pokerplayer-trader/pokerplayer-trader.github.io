@@ -5310,7 +5310,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 const j = await scan('america', {
                     symbols: { query: { types: ['stock', 'dr', 'fund'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
                     markets: ['america'],
-                    columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preNow ? ['premarket_close', 'premarket_change', 'premarket_volume'] : [], ['time', 'type', 'typespecs']),
+                    columns: ['change', 'high', 'low', 'price_52_week_high', 'price_52_week_low', 'close', 'SMA50', 'SMA200', 'description', 'market_cap_basic', 'industry', 'volume', 'subtype', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preNow ? ['premarket_close', 'premarket_change', 'premarket_volume', 'premarket_high', 'premarket_low'] : [], ['time', 'type', 'typespecs']),
                     sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 20000],
                 });
                 rows = finvizUniverse(j.data);
@@ -5411,7 +5411,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const nhnlDateKey = nhnlTarget
                 ? (+nhnlTarget.date.slice(0, 4)) * 10000 + (+nhnlTarget.date.slice(5, 7)) * 100 + (+nhnlTarget.date.slice(8))
                 : 0;
-            const scanTimeIdx = preNow ? 18 : 15;
+            const scanTimeIdx = preNow ? 20 : 15;
             for (const r of rows) {
                 const d = r.d;
                 // 거래량이 있어도 마지막 일봉 날짜가 기준 거래일이 아니면
@@ -5448,14 +5448,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     // Alpaca 오늘 체결 고가/저가를 합친 최대/최소.
                     // 단 09:45 ET 전에는 스캐너 고가/저가가 아직 전날 값이라 빼고
                     // Alpaca 오늘 값만으로 센다(전날 범위가 오늘로 세어지는 것 방지).
-                    // 프리장은 _ap 자체가 오늘 프리장 체결가라 그대로 쓴다.
+                    // 프리장은 누적 기준이다: 스캐너 프리장 고가/저가(찍고
+                    // 되돌린 종목 포함)와 Alpaca 프리장 현재가를 합친
+                    // 최대/최소로 센다. 현재가만 보면 되돌린 종목이 빠진다.
                     // 정규장 _ap는 호가 중간값일 수 있어 신고가/신저가에 넣지 않는다.
                     const useScanner = phaseNow === 'late' && scannerTodayData;
+                    const preScanner = bSession === 'pre' && preNow && d[17] > 0;
                     const hi = Math.max(d[1] != null && useScanner ? d[1] : -Infinity,
                         r._apHigh != null ? r._apHigh : -Infinity,
+                        preScanner && d[18] != null ? d[18] : -Infinity,
                         bSession === 'pre' ? r._ap : -Infinity);
                     const lo = Math.min(d[2] != null && useScanner ? d[2] : Infinity,
                         r._apLow != null ? r._apLow : Infinity,
+                        preScanner && d[19] != null ? d[19] : Infinity,
                         bSession === 'pre' ? r._ap : Infinity);
                     if (thrH != null && hi >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
                     if (thrL != null && lo < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: listThrL }); }
@@ -5467,13 +5472,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                             : (d[5] > 0 ? (pc - d[5]) / d[5] * 100 : null);
                         if (pchg != null) advDecCounted++;
                         if (pchg > 0) adv++; else if (pchg < 0) dec++;
-                        // 프리장 신고가/신저가: 프리장 현재가가 전일까지의 52주
-                        // 고가에 닿았는지/저가를 실제로 밑돌았는지 본다.
-                        // 프리장 고가/저가 필드는 쓰지 않으므로, 넘었다가
-                        // 되돌린 종목은 빠진다. 문턱값은 위 thrH/thrL(스캐너
-                        // 일봉이 전날 봉이라 현재 52주값이 전일까지인 쪽).
-                        if (!breadthAlpaca && thrH != null && pc >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
-                        if (!breadthAlpaca && thrL != null && pc < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
+                        // 프리장 신고가/신저가는 누적 기준이다: 프리장 고가가
+                        // 전일까지의 52주 고가에 닿았는지, 프리장 저가가
+                        // 52주 저가를 실제로 밑돌았는지 본다. 찍고 되돌린
+                        // 종목도 포함된다(Finviz 프리장 목록과 같은 기준).
+                        // 문턱값은 위 thrH/thrL(스캐너 일봉이 전날 봉이라
+                        // 현재 52주값이 전일까지인 쪽). Alpaca가 켜져 있어도
+                        // 이 분기는 Alpaca 가격이 없는 종목만 오므로 중복이 없다.
+                        const preHi = Math.max(d[18] != null ? d[18] : -Infinity, pc);
+                        const preLo = Math.min(d[19] != null ? d[19] : Infinity, pc);
+                        if (thrH != null && preHi >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
+                        if (thrL != null && preLo < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
                     }
                 } else if (!skipScanner) {
                     if (d[0] != null) advDecCounted++;
@@ -5513,7 +5522,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     if (listDate && listDate === today && lp.min >= 240 && lp.min < 960 && heatmapSession() !== 'closed' && !preHold) {
                         const rec = readNhNlRec(listDate);
                         rec[Math.floor(lp.min / 5) * 5] = [nh, nl];
-                        try { localStorage.setItem('nhnlCardRec6', JSON.stringify({ date: listDate, rec })); } catch (e) {}
+                        try { localStorage.setItem('nhnlCardRec7', JSON.stringify({ date: listDate, rec })); } catch (e) {}
                     }
                 }
             }
@@ -5558,7 +5567,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
     function readNhNlRec(date) {
-        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec6') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
+        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec7') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
     }
     function getAlpacaKeys() {
         try {
@@ -5579,13 +5588,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     }
     async function fetchNhNlLists(date, p) {
         // 오늘 프리장(개장 직후 지연 구간 포함)이면 정규장 필드가 전일 값이라
-        // 프리장 현재가로 목록을 만든다. 직전 거래일 차트면 정규장 필드가 맞다.
+        // 프리장 고가/저가 누적 기준으로 목록을 만든다(찍고 되돌린 종목 포함,
+        // 5분봉 역산으로 첫 도달 구간을 찾을 수 있다). 직전 거래일 차트면
+        // 정규장 필드가 맞다.
         const today = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
         const preMode = date === today && p && p.min >= 240 && p.min < 585;
         const j = await scan('america', {
             symbols: { query: { types: ['stock', 'dr', 'fund'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
             markets: ['america'],
-            columns: ['high', 'low', 'price_52_week_high', 'price_52_week_low', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preMode ? ['premarket_close', 'premarket_volume'] : [], ['volume', 'time', 'type', 'typespecs']),
+            columns: ['high', 'low', 'price_52_week_high', 'price_52_week_low', 'price_52_week_high[1]', 'price_52_week_low[1]'].concat(preMode ? ['premarket_close', 'premarket_volume', 'premarket_high', 'premarket_low'] : [], ['volume', 'time', 'type', 'typespecs']),
             range: [0, 20000],
         });
         const nh = [], nl = [];
@@ -5598,7 +5609,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 직후 지연 구간) 현재 52주값이 전일까지다. 프리장에서
             // [1]을 쓰면 하루 오래된 문턱으로 오판한다(ABTS 사례).
             const dateKey = (+date.slice(0, 4)) * 10000 + (+date.slice(5, 7)) * 100 + (+date.slice(8));
-            const barIsDate = scannerBarDateKey(d[preMode ? 9 : 7]) === dateKey;
+            const barIsDate = scannerBarDateKey(d[preMode ? 11 : 7]) === dateKey;
             const listThrH = barIsDate
                 ? ((d[4] > 0 && d[2] > 0 && d[4] <= d[2] * 1.001) ? d[4] : null)
                 : (d[2] > 0 ? d[2] : null);
@@ -5608,8 +5619,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (preMode) {
                 const pc = d[6], pvol = d[7];
                 if (pc == null || !(pvol > 0)) continue;
-                if (listThrH != null && pc >= listThrH) nh.push({ sym, thr: listThrH });
-                if (listThrL != null && pc < listThrL) nl.push({ sym, thr: listThrL });
+                // 누적 기준: 프리장 고가/저가와 현재가를 합친 최대/최소.
+                // 개장 직후 일봉이 오늘 봉으로 넘어온 뒤에는 오늘 고가/저가도
+                // 합쳐 정규장 초반 도달 종목이 목록에서 빠지지 않게 한다.
+                const preHi = Math.max(d[8] != null ? d[8] : -Infinity, pc,
+                    barIsDate && d[0] != null ? d[0] : -Infinity);
+                const preLo = Math.min(d[9] != null ? d[9] : Infinity, pc,
+                    barIsDate && d[1] != null ? d[1] : Infinity);
+                if (listThrH != null && preHi >= listThrH) nh.push({ sym, thr: listThrH });
+                if (listThrL != null && preLo < listThrL) nl.push({ sym, thr: listThrL });
             } else {
                 // 기준 거래일 데이터가 있는 종목만 목록에 넣는다. 거래량이 있어도
                 // 마지막 일봉 날짜(time)가 그날이 아니면 마지막 거래일 값이다.
@@ -5689,7 +5707,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (nhnlEst && nhnlEst.date === date) return nhnlEst;
         nhnlEst = null;
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlEst6') || 'null');
+            const o = JSON.parse(localStorage.getItem('nhnlEst7') || 'null');
             if (o && o.date === date && o.entries) nhnlEst = o;
             // 날짜가 다르면 오늘 것으로 쓰지 않지만, 새 거래일 데이터가
             // 확인돼 새 저장본으로 덮어쓸 때까지 전날 저장본은 지우지 않는다.
@@ -5697,7 +5715,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         return nhnlEst;
     }
     function nhnlEstSave() {
-        try { localStorage.setItem('nhnlEst6', JSON.stringify(nhnlEst)); } catch (e) {}
+        try { localStorage.setItem('nhnlEst7', JSON.stringify(nhnlEst)); } catch (e) {}
     }
     function nhnlEstLists(est) {
         return {
