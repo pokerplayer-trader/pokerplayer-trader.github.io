@@ -1137,6 +1137,57 @@
         .hm-breadth-bar .b-up { background: #00a182; }
         .hm-breadth-bar .b-flat { background: #6b7280; }
         .hm-breadth-bar .b-down { background: #f23645; }
+
+        /* market breadth 일봉 히스토그램 (백엔드 JSON만 읽음, 5분봉 창처럼 위에 뜨는 창) */
+        .mb-s200-title { display: flex; align-items: center; gap: 6px; overflow: visible; }
+        .mb-s200-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .mb-daily-btn { flex: none; height: 22px; border: 1px solid var(--border-color, #3f3f46); background: rgba(128,128,140,.18); color: inherit; font: inherit; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+        #mbDailyToggle { height: 15px; font-size: 10px; padding: 0 8px; gap: 4px; line-height: 1; }
+        .mb-daily-btn:hover { background: rgba(128,128,140,.38); }
+        .mb-daily-btn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; }
+        .mb-daily-btn[hidden] { display: none; }
+        .mb-daily-btn .arr { display: inline-block; font-size: 9px; transition: transform .15s; }
+        .mb-daily-btn.open .arr { transform: rotate(180deg); }
+        #mbDailyToggle { margin-left: auto; }
+        .mb-daily-admin { margin-left: auto; display: inline-flex; gap: 6px; }
+        .mb-daily-status { flex: 1 1 auto; font-size: 10.5px; opacity: .6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mb-daily-pop { position: fixed; z-index: 61; width: min(1280px, calc(100vw - 32px)); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
+        .mb-daily-pop.show { display: block; }
+        .mb-daily-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; margin-bottom: 6px; }
+        .mb-daily-head > span:first-child, .mb-daily-head .sub { flex: none; white-space: nowrap; }
+        #mbDailyRefresh { flex: none; height: 26px; padding: 3px 14px; font-size: 12px; background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,.45); }
+        #mbDailyRefresh:hover { background: #1d4ed8; }
+        #mbDailyRefresh:disabled { opacity: .55; cursor: wait; }
+        .mb-daily-head .sub { font-size: 10.5px; font-weight: 600; opacity: .55; }
+        .mb-daily-close { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; opacity: .75; }
+        .mb-daily-close:hover { background: rgba(128,128,140,.3); opacity: 1; }
+        .mb-daily-controls { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px 8px; height: 28px; margin: 0 0 4px; padding: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+        .mb-daily-controls::-webkit-scrollbar { display: none; }
+        /* 전역 label { margin-bottom: 8px }와 전역 input 패딩이 칩에만 남아
+           segmented 틀과 수평이 어긋났던 것을 여기서 전부 초기화한다. */
+        .mb-daily-controls > .mb-daily-seg, .mb-daily-controls > .mb-daily-check, .mb-daily-controls > .mb-daily-admin { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; align-self: stretch; }
+        .mb-daily-seg { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: rgba(128,128,140,.14); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; }
+        .mb-daily-seg button { box-sizing: border-box; height: 22px; min-height: 22px; max-height: 22px; margin: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; font-weight: 700; line-height: 1; border-radius: 999px; padding: 0 10px; cursor: pointer; opacity: .65; }
+        .mb-daily-seg button.on { background: rgba(59,130,246,.9); color: #fff; opacity: 1; }
+        .mb-daily-check { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; border: 1px solid var(--border-color, #3f3f46); background: rgba(128,128,140,.14); border-radius: 999px; padding: 0 11px; opacity: .6; transition: opacity .15s, background .15s, border-color .15s; user-select: none; }
+        .mb-daily-check:hover { opacity: .9; }
+        .mb-daily-check.on { opacity: 1; border-color: var(--chip); background: color-mix(in srgb, var(--chip) 24%, transparent); }
+        .mb-daily-check input[type="checkbox"] { flex: none; box-sizing: border-box; width: 14px; min-width: 14px; height: 14px; min-height: 14px; margin: 0; padding: 0; border: 0; cursor: pointer; accent-color: var(--chip); }
+        .mb-daily-controls .mb-daily-admin { display: inline-flex; align-items: stretch; }
+        .mb-daily-controls .mb-daily-admin .mb-daily-btn { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; }
+        .mb-daily-check .dot { flex: none; width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+        .mb-daily-pop canvas { display: block; width: 100%; height: clamp(306px, 49vh, 486px); cursor: crosshair; }
+        @media (max-width: 640px) { .mb-daily-pop { width: calc(100vw - 16px); } .mb-daily-pop canvas { height: clamp(270px, 45vh, 396px); } }
+        .mb-daily-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; min-height: 15px; }
+        .mb-token-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); padding: 16px; }
+        .mb-token-box { width: min(440px, 100%); background: #1c1c22; color: #f4f4f5; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+        .mb-token-box h3 { margin: 0 0 8px; font-size: 16px; }
+        .mb-token-box p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; opacity: .82; }
+        .mb-token-box label { display: block; font-size: 12px; font-weight: 700; margin: 10px 0 4px; }
+        .mb-token-box input { width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(255,255,255,.08); color: inherit; padding: 9px 10px; font: inherit; }
+        .mb-token-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .mb-token-actions button { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: rgba(255,255,255,.1); color: inherit; padding: 7px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .mb-token-actions button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
         .hm-breadth-time { text-align: right; font-size: 10px; line-height: 14px; min-height: 14px; opacity: .5; padding: 0 10px 6px; }
         /* 시장 강도 동향: 신고가/신저가 제목 옆 화살표 버튼으로 여닫는 창 */
         .hm-nhnl-title { display: flex; align-items: center; gap: 6px; }
@@ -2095,7 +2146,8 @@
         <div class="hm-note">Alpaca 키·시크릿이 있으면 히트맵 가격·등락률(무료 Basic: 프리장 04:00~09:30 ET는 전 거래소 SIP 15분 지연, 정규장은 IEX 실시간, 그 밖의 시간은 SIP 15분 지연 종가)과 시장 강도·신고가/신저가 5분 동향 차트를 Alpaca로 받아요. 섹터·산업·시가총액 같은 구조 정보는 Alpaca에 없어서 기존 스캐너에서 가져와요. 키가 없으면 스캐너의 프리장·정규장 값으로 표시해요 (약 15분 지연). 키는 로그인한 계정에만 저장되고 다른 계정에는 공유되지 않아요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요. Finnhub 키는 달력 휴장 정보에만 써요 (달력에서 입력).</div>
     </div>
     <div class="hm-body" id="hmBody"></div>
-    <div class="hm-breadth-wrap"><div class="hm-breadth" id="hmBreadth" aria-label="시장 강도">
+    <div class="hm-breadth-wrap">
+    <div class="hm-breadth" id="hmBreadth" aria-label="시장 강도">
         <div class="hm-breadth-card" id="mbAdvCard"><div class="hm-breadth-title">상승 / 하락</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbAdvUp">–</span><span class="hm-breadth-down" id="mbAdvDown">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbAdvBarUp"></i><i class="b-flat" id="mbAdvBarFlat"></i><i class="b-down" id="mbAdvBarDown"></i></div></div>
@@ -2105,7 +2157,7 @@
         <div class="hm-breadth-card" id="mbS50Card"><div class="hm-breadth-title">50일선 위 / 아래</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS50Up">–</span><span class="hm-breadth-down" id="mbS50Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS50BarUp"></i><i class="b-down" id="mbS50BarDown"></i></div></div>
-        <div class="hm-breadth-card" id="mbS200Card"><div class="hm-breadth-title">200일선 위 / 아래</div>
+        <div class="hm-breadth-card" id="mbS200Card"><div class="hm-breadth-title mb-s200-title"><span>200일선 위 / 아래</span><button type="button" class="mb-daily-btn" id="mbDailyToggle" aria-label="시장 강도 일봉 히스토그램 창 열기/닫기" aria-expanded="false">일봉 히스토그램<span class="arr">▲</span></button></div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS200Up">–</span><span class="hm-breadth-down" id="mbS200Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS200BarUp"></i><i class="b-down" id="mbS200BarDown"></i></div></div>
     </div><div class="hm-breadth-time" id="mbTime"></div></div>
@@ -7442,6 +7494,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const newUid = user ? user.uid : null;
     if (newUid !== lastSyncUid) clearLocalFhKeys();
     lastSyncUid = newUid;
+    window.__breadthAdmin = user
+      ? { isAdmin: isAdminEmail(user.email), getIdToken: () => user.getIdToken() }
+      : { isAdmin: false, getIdToken: null };
+    window.dispatchEvent(new Event('breadth-admin-changed'));
     teardown();
     if (!user) { setStatus('off'); login.classList.add('open'); return; }
     if (!GATED) { login.classList.remove('open'); startSync(user); return; }
@@ -8442,6 +8498,438 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 })();
 </script>
 
+
+
+<script>
+// ---- market breadth 일봉 히스토리: 백엔드 JSON만 읽는다 ----
+// 전 종목 일봉 계산은 GitHub Actions(scripts/update_market_breadth.py)가 하고,
+// 여기서는 작은 JSON 파일만 읽어 그린다. 갱신 버튼은 Firebase 관리자
+// 로그인일 때만 보인다. GitHub 토큰은 이 파일에 넣지 않으며, 처음 갱신할 때
+// 입력한 토큰을 이 브라우저 localStorage에만 저장해 workflow_dispatch를 실행한다.
+(function () {
+  const BREADTH_DAILY_JSON_URL = 'data/market-breadth-daily.json';
+  const BREADTH_WORKFLOW_FILE = 'market-breadth-daily.yml';
+  const BREADTH_TOKEN_KEY = 'mbDailyGithubToken';
+  const BREADTH_REPO_KEY = 'mbDailyGithubRepo';
+  const toggle = document.getElementById('mbDailyToggle');
+  let refreshBtn = null, tokenDeleteBtn = null, statusEl = null;
+  if (!toggle) return;
+
+  // 히스토그램은 상승/하락과 신고가/신저가 중 하나만 고르고,
+  // 50일선·200일선 위 비율(%)은 체크박스로 켜고 끄는 선으로 겹쳐 그린다.
+  const HIST = [
+    { key: 'adv', label: '상승 / 하락', upLabel: '상승', downLabel: '하락', emptyMax: 3000, up: d => d.adv, down: d => d.dec },
+    { key: 'nh', label: '신고가 / 신저가', upLabel: '신고가', downLabel: '신저가', emptyMax: 250, up: d => d.nh, down: d => d.nl },
+  ];
+  const LINES = [
+    { key: 'pct50', label: '50일선 위 %', color: '#f59e0b', get: d => (d.above50 + d.below50) ? d.above50 / (d.above50 + d.below50) * 100 : null },
+    { key: 'pct200', label: '200일선 위 %', color: '#a78bfa', get: d => (d.above200 + d.below200) ? d.above200 / (d.above200 + d.below200) * 100 : null },
+  ];
+  let days = null, hist = HIST[0], hoverIdx = -1, loadedAt = 0, polling = null, pop = null;
+  const lineOn = { pct50: true, pct200: true };
+  try {
+    const pref = JSON.parse(localStorage.getItem('mbDailyChartPrefs') || 'null');
+    if (pref) {
+      hist = HIST.find(x => x.key === pref.hist) || HIST[0];
+      LINES.forEach(l => { if (typeof pref[l.key] === 'boolean') lineOn[l.key] = pref[l.key]; });
+    }
+  } catch (e) {}
+  function savePrefs() {
+    try { localStorage.setItem('mbDailyChartPrefs', JSON.stringify({ hist: hist.key, pct50: lineOn.pct50, pct200: lineOn.pct200 })); } catch (e) {}
+  }
+
+  function setStatus(t) { if (statusEl) statusEl.textContent = t || ''; }
+  function syncAdminBtn() {
+    const adm = !!(window.__breadthAdmin && window.__breadthAdmin.isAdmin);
+    if (refreshBtn) refreshBtn.hidden = !adm;
+    if (tokenDeleteBtn) {
+      tokenDeleteBtn.hidden = !adm;
+      tokenDeleteBtn.disabled = !localStorage.getItem(BREADTH_TOKEN_KEY);
+      tokenDeleteBtn.title = tokenDeleteBtn.disabled ? '저장된 GitHub 토큰이 없어요' : '이 브라우저에 저장된 GitHub 토큰을 지워요';
+    }
+  }
+  window.addEventListener('breadth-admin-changed', syncAdminBtn);
+  syncAdminBtn();
+
+  async function loadDaily(force) {
+    if (days && !force && Date.now() - loadedAt < 60000) return days;
+    const r = await fetch(BREADTH_DAILY_JSON_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    days = Array.isArray(j.days) ? j.days : [];
+    loadedAt = Date.now();
+    return days;
+  }
+
+  function latestText() {
+    if (!days || !days.length) return '아직 일봉 데이터가 없어요. 관리자가 갱신을 한 번 실행하면 채워져요.';
+    const d = days[days.length - 1];
+    return '마지막 날짜 ' + d.date + ' · 상승 ' + d.adv + ' / 하락 ' + d.dec +
+      ' · 신고가 ' + d.nh + ' / 신저가 ' + d.nl +
+      ' · 50일선 위 ' + d.above50 + ' / 아래 ' + d.below50 +
+      ' · 200일선 위 ' + d.above200 + ' / 아래 ' + d.below200 +
+      ' (백엔드 계산값, 과거 날짜는 현재 상장 종목 기준)';
+  }
+
+  function ensurePop() {
+    if (pop) return pop;
+    pop = document.createElement('div');
+    pop.className = 'mb-daily-pop';
+    pop.innerHTML =
+      '<div class="mb-daily-head"><span>시장 강도 일봉</span><span class="sub">왼쪽 축 개수 · 오른쪽 축 %</span><span class="mb-daily-status" id="mbDailyStatus"></span>' +
+      '<button type="button" class="mb-daily-btn" id="mbDailyRefresh" hidden title="GitHub Actions 백엔드를 실행해 없는 날짜를 채워요">백엔드 갱신</button>' +
+      '<button type="button" class="mb-daily-close" id="mbDailyClose" aria-label="닫기">×</button></div>' +
+      '<div class="mb-daily-controls"><span class="mb-daily-seg" role="group" aria-label="히스토그램 선택">' +
+      HIST.map(x => '<button type="button" data-hist="' + x.key + '">' + x.label + '</button>').join('') + '</span>' +
+      LINES.map(l => '<label class="mb-daily-check" style="--chip:' + l.color + '"><input type="checkbox" data-line="' + l.key + '">' +
+        '<span class="dot" style="background:' + l.color + '"></span>' + l.label + '</label>').join('') +
+      '<span class="mb-daily-admin"><button type="button" class="mb-daily-btn" id="mbDailyTokenDelete" hidden>토큰 삭제</button></span>' +
+      '</div><canvas id="mbDailyCanvas"></canvas><div class="mb-daily-foot" id="mbDailyFoot"></div>';
+    // 전체화면에서도 보이게 히트맵 오버레이 안에 둔다 (5분봉 창과 같은 자리).
+    (document.getElementById('hmOverlay') || document.body).appendChild(pop);
+    pop.querySelector('#mbDailyClose').addEventListener('click', hidePop);
+    pop.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => {
+      hist = HIST.find(x => x.key === b.dataset.hist) || HIST[0];
+      hoverIdx = -1; savePrefs(); syncControls(); draw();
+    }));
+    pop.querySelectorAll('[data-line]').forEach(c => c.addEventListener('change', () => {
+      lineOn[c.dataset.line] = c.checked; savePrefs(); syncControls(); draw();
+    }));
+    const cv = pop.querySelector('#mbDailyCanvas');
+    cv.addEventListener('mousemove', e => {
+      if (!days || !days.length) return;
+      const r = cv.getBoundingClientRect();
+      const padL = 44, padR = 40, iw = r.width - padL - padR;
+      const ratio = iw > 0 ? (e.clientX - r.left - padL) / iw : 0;
+      const idx = Math.max(0, Math.min(days.length - 1, Math.floor(ratio * days.length)));
+      if (idx !== hoverIdx) { hoverIdx = idx; draw(); }
+    });
+    cv.addEventListener('mouseleave', () => { hoverIdx = -1; draw(); });
+    refreshBtn = pop.querySelector('#mbDailyRefresh');
+    tokenDeleteBtn = pop.querySelector('#mbDailyTokenDelete');
+    statusEl = pop.querySelector('#mbDailyStatus');
+    bindAdminBtns();
+    syncAdminBtn();
+    syncControls();
+    return pop;
+  }
+  function syncControls() {
+    if (!pop) return;
+    pop.querySelectorAll('[data-hist]').forEach(b => {
+      const on = b.dataset.hist === hist.key;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    pop.querySelectorAll('[data-line]').forEach(c => {
+      const on = !!lineOn[c.dataset.line];
+      c.checked = on;
+      const chip = c.closest('.mb-daily-check');
+      if (chip) { chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    });
+  }
+  function positionPop() {
+    if (!pop) return;
+    // 히트맵 창 밖으로 튀어나가지 않게 히트맵 영역 안에 크기·위치를 가둔다.
+    const ov = document.getElementById('hmOverlay');
+    const or = ov ? ov.getBoundingClientRect() : null;
+    const bounds = (or && or.width > 0)
+      ? { left: or.left, top: or.top, right: or.right, bottom: or.bottom }
+      : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const boundsW = bounds.right - bounds.left;
+    // 왼쪽으로 더 늘리되 히트맵 창 기준 좌우 여백이 같아지게 가운데 정렬한다.
+    const targetW = Math.max(280, Math.min(1280, boundsW - 32));
+    pop.style.width = targetW + 'px';
+    pop.style.maxWidth = Math.max(280, boundsW - 16) + 'px';
+    pop.style.maxHeight = Math.max(240, bounds.bottom - bounds.top - 16) + 'px';
+    const r = toggle.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = bounds.left + (boundsW - pw) / 2;
+    left = Math.max(bounds.left + 8, Math.min(left, bounds.right - pw - 8));
+    let top = r.top - ph - 8;
+    top = Math.max(bounds.top + 8, Math.min(top, bounds.bottom - ph - 8));
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  function isOpen() { return !!(pop && pop.classList.contains('show')); }
+  function hidePop() {
+    hoverIdx = -1;
+    if (pop) pop.classList.remove('show');
+    toggle.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+  async function showPop() {
+    ensurePop();
+    syncAdminBtn();
+    pop.classList.add('show');
+    toggle.classList.add('open');
+    toggle.setAttribute('aria-expanded', 'true');
+    positionPop();
+    draw();
+    setStatus('일봉 파일 읽는 중…');
+    try {
+      await loadDaily(false);
+      setStatus(days && days.length ? '마지막 날짜 ' + days[days.length - 1].date : '아직 데이터 없음');
+    } catch (e) {
+      setStatus('일봉 파일을 못 읽었어요 (아직 업로드 전일 수 있어요)');
+      const foot = pop.querySelector('#mbDailyFoot');
+      if (foot) foot.textContent = 'data/market-breadth-daily.json 파일이 저장소에 있어야 해요. 설치 안내를 확인해주세요.';
+    }
+    draw();
+  }
+  toggle.addEventListener('click', e => {
+    e.stopPropagation();
+    if (isOpen()) hidePop(); else showPop();
+  });
+  document.addEventListener('click', e => {
+    if (!isOpen()) return;
+    if (pop.contains(e.target) || toggle.contains(e.target)) return;
+    hidePop();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isOpen()) { e.stopImmediatePropagation(); hidePop(); }
+  });
+  window.addEventListener('resize', () => { if (isOpen()) { positionPop(); draw(); } });
+
+  function draw() {
+    if (!pop) return;
+    const canvas = pop.querySelector('#mbDailyCanvas');
+    const foot = pop.querySelector('#mbDailyFoot');
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!days || !days.length) {
+      // 데이터가 없어도 5분봉 차트처럼 빈 차트 틀(축·격자·0선)을 먼저 그린다.
+      const padL = 44, padR = 40, padT = 8, padB = 18;
+      const iw = w - padL - padR, ih = h - padT - padB;
+      const ymax = hist.emptyMax || 100;
+      const y0 = padT + ih / 2;
+      const Y = v => y0 - v / ymax * (ih / 2);
+      const Ypct = v => padT + (100 - v) / 100 * ih;
+      ctx.font = '10px sans-serif';
+      const rawStep = ymax / 2, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= rawStep) || mag * 10;
+      ctx.textAlign = 'right';
+      for (let t = -Math.floor(ymax / step) * step; t <= ymax; t += step) {
+        ctx.strokeStyle = t === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, Y(t)); ctx.lineTo(w - padR, Y(t)); ctx.stroke();
+        ctx.fillStyle = 'rgba(160,160,170,.9)';
+        ctx.fillText(String(Math.round(t)), padL - 5, Y(t) + 3);
+      }
+      // 세로 격자
+      ctx.strokeStyle = 'rgba(128,128,140,.14)';
+      for (let i = 0; i <= 6; i++) {
+        const xx = padL + iw * i / 6;
+        ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT + ih); ctx.stroke();
+      }
+      if (LINES.some(l => lineOn[l.key])) {
+        ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(160,160,170,.9)';
+        [0, 50, 100].forEach(v => ctx.fillText(v + '%', w - padR + 5, Ypct(v) + 3));
+      }
+      ctx.fillStyle = 'rgba(160,160,170,.95)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('일봉 데이터가 아직 없어요', padL + iw / 2, y0 - 8);
+      foot.textContent = latestText();
+      if (isOpen()) positionPop();
+      return;
+    }
+    const padL = 44, padR = 40, padT = 8, padB = 18;
+    const iw = w - padL - padR, ih = h - padT - padB;
+    let ymax = 10;
+    days.forEach(d => { ymax = Math.max(ymax, hist.up(d) || 0, hist.down(d) || 0); });
+    const y0 = padT + ih / 2;
+    const Y = v => y0 - v / ymax * (ih / 2);          // 히스토그램 개수 축 (왼쪽)
+    const Ypct = v => padT + (100 - v) / 100 * ih;    // 50·200일선 % 축 (오른쪽, 0~100%)
+    const slot = iw / days.length;
+    const X = i => padL + slot * (i + 0.5);
+    ctx.font = '10px sans-serif';
+    // 왼쪽 개수 눈금
+    const rawStep = ymax / 2, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= rawStep) || mag * 10;
+    ctx.textAlign = 'right';
+    for (let t = -Math.floor(ymax / step) * step; t <= ymax; t += step) {
+      ctx.strokeStyle = t === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, Y(t)); ctx.lineTo(w - padR, Y(t)); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,160,170,.9)';
+      ctx.fillText(String(Math.round(t)), padL - 5, Y(t) + 3);
+    }
+    // 오른쪽 % 눈금 (선이 하나라도 켜져 있을 때만)
+    if (LINES.some(l => lineOn[l.key])) {
+      ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(160,160,170,.9)';
+      [0, 50, 100].forEach(v => ctx.fillText(v + '%', w - padR + 5, Ypct(v) + 3));
+    }
+    // 히스토그램: 위쪽 플러스 막대, 아래쪽 마이너스 막대 (5분봉 창과 같은 방식)
+    const barW = Math.max(1, slot * 0.8);
+    days.forEach((d, i) => {
+      const xx = X(i) - barW / 2, up = hist.up(d) || 0, down = hist.down(d) || 0;
+      if (up > 0) { ctx.fillStyle = 'rgba(0,161,130,.85)'; ctx.fillRect(xx, Y(up), barW, y0 - Y(up)); }
+      if (down > 0) { ctx.fillStyle = 'rgba(242,54,69,.85)'; ctx.fillRect(xx, y0, barW, Y(-down) - y0); }
+    });
+    // 50일선·200일선 위 비율 선
+    LINES.forEach(l => {
+      if (!lineOn[l.key]) return;
+      ctx.strokeStyle = l.color; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let started = false;
+      days.forEach((d, i) => {
+        const v = l.get(d);
+        if (v == null || !isFinite(v)) { started = false; return; }
+        if (!started) { ctx.moveTo(X(i), Ypct(v)); started = true; } else ctx.lineTo(X(i), Ypct(v));
+      });
+      ctx.stroke();
+    });
+    ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'left';
+    ctx.fillText(days[0].date, padL, h - 4);
+    const last = days[days.length - 1].date;
+    ctx.textAlign = 'right';
+    ctx.fillText(last, w - padR, h - 4);
+    const idx = hoverIdx >= 0 && hoverIdx < days.length ? hoverIdx : days.length - 1;
+    const d = days[idx];
+    ctx.strokeStyle = 'rgba(220,220,230,.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(X(idx), padT); ctx.lineTo(X(idx), padT + ih); ctx.stroke();
+    ctx.setLineDash([]);
+    LINES.forEach(l => {
+      if (!lineOn[l.key]) return;
+      const v = l.get(d);
+      if (v == null || !isFinite(v)) return;
+      ctx.fillStyle = l.color;
+      ctx.beginPath(); ctx.arc(X(idx), Ypct(v), 3, 0, Math.PI * 2); ctx.fill();
+    });
+    const net = (hist.up(d) || 0) - (hist.down(d) || 0);
+    foot.textContent = d.date + ' · ' + hist.upLabel + ' ' + (hist.up(d) || 0).toLocaleString() +
+      ' / ' + hist.downLabel + ' ' + (hist.down(d) || 0).toLocaleString() +
+      ' · 순값 ' + (net > 0 ? '+' : '') + net.toLocaleString() +
+      LINES.filter(l => lineOn[l.key]).map(l => {
+        const v = l.get(d);
+        return ' · ' + l.label + ' ' + (v == null ? '–' : v.toFixed(1) + '%');
+      }).join('');
+    if (isOpen()) positionPop();
+  }
+
+  function guessRepo() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BREADTH_REPO_KEY) || 'null');
+      if (saved && saved.owner && saved.repo) return { owner: saved.owner, repo: saved.repo, ref: saved.ref || 'main' };
+    } catch (e) {}
+    const host = location.hostname || '';
+    const parts = location.pathname.split('/').filter(Boolean);
+    if (host.endsWith('.github.io')) {
+      const owner = host.slice(0, -'.github.io'.length);
+      return { owner, repo: parts[0] || (owner + '.github.io'), ref: 'main' };
+    }
+    return { owner: '', repo: '', ref: 'main' };
+  }
+
+  function askGithubToken() {
+    return new Promise(resolve => {
+      const guess = guessRepo();
+      const backdrop = document.createElement('div');
+      backdrop.className = 'mb-token-backdrop';
+      backdrop.innerHTML =
+        '<div class="mb-token-box" role="dialog" aria-modal="true" aria-labelledby="mbTokenTitle">' +
+        '<h3 id="mbTokenTitle">GitHub 토큰 입력</h3>' +
+        '<p>토큰은 index 파일에 들어가지 않고 이 브라우저에만 저장돼요. 해당 저장소만 선택한 fine-grained 토큰에 Actions Read and write 권한만 주세요.</p>' +
+        '<label>저장소 소유자<input id="mbTokenOwner" autocomplete="off"></label>' +
+        '<label>저장소 이름<input id="mbTokenRepo" autocomplete="off"></label>' +
+        '<label>브랜치<input id="mbTokenRef" autocomplete="off"></label>' +
+        '<label>GitHub 토큰<input id="mbTokenValue" type="password" autocomplete="off" placeholder="github_pat_..."></label>' +
+        '<div class="mb-token-actions"><button type="button" id="mbTokenCancel">취소</button>' +
+        '<button type="button" class="primary" id="mbTokenSave">저장하고 갱신</button></div></div>';
+      document.body.appendChild(backdrop);
+      const ownerEl = backdrop.querySelector('#mbTokenOwner');
+      const repoEl = backdrop.querySelector('#mbTokenRepo');
+      const refEl = backdrop.querySelector('#mbTokenRef');
+      const tokenEl = backdrop.querySelector('#mbTokenValue');
+      ownerEl.value = guess.owner; repoEl.value = guess.repo; refEl.value = guess.ref;
+      tokenEl.focus();
+      const done = value => { backdrop.remove(); resolve(value); };
+      backdrop.querySelector('#mbTokenCancel').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', e => { if (e.target === backdrop) done(null); });
+      backdrop.addEventListener('keydown', e => { if (e.key === 'Escape') done(null); });
+      backdrop.querySelector('#mbTokenSave').addEventListener('click', () => {
+        const owner = ownerEl.value.trim(), repo = repoEl.value.trim(), ref = refEl.value.trim() || 'main', token = tokenEl.value.trim();
+        if (!owner || !repo || !token) { setStatus('저장소 소유자, 저장소 이름, 토큰을 모두 입력해주세요'); return; }
+        localStorage.setItem(BREADTH_TOKEN_KEY, token);
+        localStorage.setItem(BREADTH_REPO_KEY, JSON.stringify({ owner, repo, ref }));
+        syncAdminBtn();
+        done({ owner, repo, ref, token });
+      });
+    });
+  }
+
+  function bindAdminBtns() {
+  if (tokenDeleteBtn) tokenDeleteBtn.addEventListener('click', () => {
+    localStorage.removeItem(BREADTH_TOKEN_KEY);
+    syncAdminBtn();
+    setStatus('이 브라우저에 저장된 GitHub 토큰을 지웠어요');
+  });
+
+  if (!refreshBtn) return;
+  refreshBtn.addEventListener('click', async () => {
+    const adm = window.__breadthAdmin;
+    if (!adm || !adm.isAdmin) { setStatus('관리자 로그인일 때만 갱신할 수 있어요'); return; }
+    let cfg = guessRepo();
+    let token = localStorage.getItem(BREADTH_TOKEN_KEY) || '';
+    if (!token || !cfg.owner || !cfg.repo) {
+      const entered = await askGithubToken();
+      if (!entered) return;
+      cfg = entered; token = entered.token;
+    }
+    refreshBtn.disabled = true;
+    try {
+      const before = days && days.length ? days[days.length - 1].date : '';
+      setStatus('백엔드 실행 요청 중… (GitHub Actions)');
+      const url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
+        encodeURIComponent(cfg.repo) + '/actions/workflows/' + encodeURIComponent(BREADTH_WORKFLOW_FILE) + '/dispatches';
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': 'Bearer ' + token,
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ref: cfg.ref || 'main' }),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 401) {
+          localStorage.removeItem(BREADTH_TOKEN_KEY);
+          syncAdminBtn();
+          throw new Error('토큰이 만료됐거나 잘못돼서 지웠어요. 갱신을 다시 눌러 새 토큰을 입력해주세요');
+        }
+        if (r.status === 403) throw new Error('토큰 권한이 부족해요. 이 저장소의 Actions Read and write 권한인지 확인해주세요');
+        if (r.status === 404) throw new Error('저장소나 workflow를 못 찾았어요. 소유자·저장소 이름과 토큰의 저장소 선택을 확인해주세요');
+        throw new Error(j.message || ('HTTP ' + r.status));
+      }
+      setStatus('실행 요청됨 · 백엔드에서 계산 중이에요. 끝나면 자동으로 다시 읽어요 (몇 분 걸릴 수 있어요)');
+      let tries = 0;
+      clearInterval(polling);
+      polling = setInterval(async () => {
+        tries++;
+        try {
+          await loadDaily(true);
+          const nowLast = days && days.length ? days[days.length - 1].date : '';
+          if (isOpen()) draw();
+          if (nowLast && nowLast !== before) {
+            clearInterval(polling);
+            setStatus('갱신됐어요. 마지막 날짜 ' + nowLast);
+          } else if (tries >= 20) {
+            clearInterval(polling);
+            setStatus('아직 반영 전이에요. GitHub Actions 실행 기록을 확인해주세요');
+          }
+        } catch (e) { /* 다음 시도에서 다시 */ }
+      }, 30000);
+    } catch (e) {
+      setStatus('갱신 요청 실패: ' + (e && e.message ? e.message : e));
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  });
+  }
+})();
+</script>
 
 </body>
 </html>
