@@ -1,0 +1,42 @@
+name: market-breadth-daily
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # 평일 22:30 UTC = 미국 정규장 마감 뒤 (서머타임 18:30 ET / 겨울 17:30 ET).
+    # GitHub 스케줄은 몇 분 늦거나 가끔 건너뛸 수 있어요. 그날 놓쳐도
+    # 다음 실행 때 없는 날짜를 한꺼번에 채웁니다.
+    - cron: "30 22 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-breadth-daily
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: market breadth 일봉 계산
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python scripts/update_market_breadth.py --output data/market-breadth-daily.json
+      - name: 바뀐 JSON만 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/market-breadth-daily.json
+          if git diff --cached --quiet; then
+            echo "새 날짜가 없어 커밋하지 않습니다."
+          else
+            git commit -m "market breadth daily update"
+            git push
+          fi
