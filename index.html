@@ -1177,6 +1177,12 @@
         .mb-daily-controls .mb-daily-admin { display: inline-flex; align-items: stretch; }
         .mb-daily-controls .mb-daily-admin .mb-daily-btn { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; }
         .mb-daily-check .dot { flex: none; width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+        .mb-daily-controls > .mb-daily-logbtn { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; align-self: stretch; flex: none; display: inline-flex; align-items: center; font: inherit; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; color: inherit; background: rgba(128,128,140,.14); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 0 11px; cursor: pointer; opacity: .65; }
+        .mb-daily-logbtn:hover { opacity: .9; }
+        .mb-daily-logbtn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; opacity: 1; }
+        .mb-daily-head .hv { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+        .mb-daily-head .hv-date { opacity: .75; min-width: 74px; }
+        .mb-daily-head .hv-up { color: #00a182; } .mb-daily-head .hv-down { color: #f23645; }
         .mb-daily-pop canvas { display: block; width: 100%; height: clamp(306px, 49vh, 486px); cursor: crosshair; }
         @media (max-width: 640px) { .mb-daily-pop { width: calc(100vw - 16px); } .mb-daily-pop canvas { height: clamp(270px, 45vh, 396px); } }
         .mb-daily-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; min-height: 15px; }
@@ -8529,18 +8535,28 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     { key: 'pct200', label: '200일선 위 %', color: '#a78bfa', get: d => (d.above200 + d.below200) ? d.above200 / (d.above200 + d.below200) * 100 : null },
   ];
   let days = null, hist = HIST[0], hoverIdx = -1, loadedAt = 0, polling = null, pop = null;
+  // 5분봉 창과 같은 조작: 휠 확대/축소(마우스 중심), 끌어서 이동, 더블클릭 전체 복귀, 로그 토글.
+  let view = null, geom = null;   // view = 보이는 구간 {start,end} (봉 번호 단위, null이면 전체)
+  let logScale = true;
+  try { logScale = localStorage.getItem('mbDailyLogScale') !== '0'; } catch (e) {}
   const lineOn = { pct50: true, pct200: true };
   try {
     const pref = JSON.parse(localStorage.getItem('mbDailyChartPrefs') || 'null');
     if (pref) {
       hist = HIST.find(x => x.key === pref.hist) || HIST[0];
       LINES.forEach(l => { if (typeof pref[l.key] === 'boolean') lineOn[l.key] = pref[l.key]; });
+      if (typeof pref.log === 'boolean') logScale = pref.log;
     }
   } catch (e) {}
   function savePrefs() {
-    try { localStorage.setItem('mbDailyChartPrefs', JSON.stringify({ hist: hist.key, pct50: lineOn.pct50, pct200: lineOn.pct200 })); } catch (e) {}
+    try { localStorage.setItem('mbDailyChartPrefs', JSON.stringify({ hist: hist.key, pct50: lineOn.pct50, pct200: lineOn.pct200, log: logScale })); } catch (e) {}
+    try { localStorage.setItem('mbDailyLogScale', logScale ? '1' : '0'); } catch (e) {}
   }
 
+  function defaultView() {
+    if (!days || !days.length) return null;
+    return { start: Math.max(0, days.length - 252), end: days.length };
+  }
   function setStatus(t) { if (statusEl) statusEl.textContent = t || ''; }
   function syncAdminBtn() {
     const adm = !!(window.__breadthAdmin && window.__breadthAdmin.isAdmin);
@@ -8560,7 +8576,8 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const r = await fetch(BREADTH_DAILY_JSON_URL + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
-    days = Array.isArray(j.days) ? j.days : [];
+    days = (Array.isArray(j.days) ? j.days : []).slice(-504);   // 데이터는 2년(504거래일) 유지
+    view = defaultView(); hoverIdx = -1;   // 기본 표시는 최근 1년(252거래일)만, 축소하면 2년 전체
     loadedAt = Date.now();
     return days;
   }
@@ -8580,7 +8597,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     pop = document.createElement('div');
     pop.className = 'mb-daily-pop';
     pop.innerHTML =
-      '<div class="mb-daily-head"><span>시장 강도 일봉</span><span class="sub">왼쪽 축 개수 · 오른쪽 축 %</span><span class="mb-daily-status" id="mbDailyStatus"></span>' +
+      '<div class="mb-daily-head"><span>시장 강도 일봉</span>' +
+      '<span class="hv hv-date" id="mbDailyHvDate"></span><span class="hv hv-up" id="mbDailyHvUp"></span>' +
+      '<span class="hv hv-down" id="mbDailyHvDown"></span><span class="hv hv-net" id="mbDailyHvNet"></span>' +
+      '<span class="sub">왼쪽 축 개수 · 오른쪽 축 %</span><span class="mb-daily-status" id="mbDailyStatus"></span>' +
       '<a class="mb-daily-btn" id="mbDailyTokenGet" hidden href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" title="GitHub에서 새 토큰을 만들어 복사하는 페이지를 새 탭으로 열어요">토큰 받기</a>' +
       '<button type="button" class="mb-daily-btn" id="mbDailyRefresh" hidden title="GitHub Actions 백엔드를 실행해 없는 날짜를 채워요">백엔드 갱신</button>' +
       '<button type="button" class="mb-daily-close" id="mbDailyClose" aria-label="닫기">×</button></div>' +
@@ -8588,6 +8608,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       HIST.map(x => '<button type="button" data-hist="' + x.key + '">' + x.label + '</button>').join('') + '</span>' +
       LINES.map(l => '<label class="mb-daily-check" style="--chip:' + l.color + '"><input type="checkbox" data-line="' + l.key + '">' +
         '<span class="dot" style="background:' + l.color + '"></span>' + l.label + '</label>').join('') +
+      '<button type="button" class="mb-daily-logbtn" id="mbDailyLogBtn"></button>' +
       '<span class="mb-daily-admin"><button type="button" class="mb-daily-btn" id="mbDailyTokenDelete" hidden>토큰 삭제</button></span>' +
       '</div><canvas id="mbDailyCanvas"></canvas><div class="mb-daily-foot" id="mbDailyFoot"></div>';
     // 전체화면에서도 보이게 히트맵 오버레이 안에 둔다 (5분봉 창과 같은 자리).
@@ -8600,16 +8621,60 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     pop.querySelectorAll('[data-line]').forEach(c => c.addEventListener('change', () => {
       lineOn[c.dataset.line] = c.checked; savePrefs(); syncControls(); draw();
     }));
+    pop.querySelector('#mbDailyLogBtn').addEventListener('click', () => {
+      logScale = !logScale; savePrefs(); syncControls(); draw();
+    });
     const cv = pop.querySelector('#mbDailyCanvas');
+    const clampView = () => {
+      if (!days || !days.length || !view) return;
+      const n = days.length, span = Math.min(n, Math.max(Math.min(15, n), view.end - view.start));
+      view.start = Math.min(n - span, Math.max(0, view.start));
+      view.end = view.start + span;
+    };
     cv.addEventListener('mousemove', e => {
-      if (!days || !days.length) return;
+      if (!geom || !days || !days.length) return;
       const r = cv.getBoundingClientRect();
-      const padL = 44, padR = 40, iw = r.width - padL - padR;
-      const ratio = iw > 0 ? (e.clientX - r.left - padL) / iw : 0;
-      const idx = Math.max(0, Math.min(days.length - 1, Math.floor(ratio * days.length)));
+      const x = e.clientX - r.left;
+      if (x < geom.padL || x > geom.W - geom.padR) {
+        if (hoverIdx !== -1) { hoverIdx = -1; draw(); }
+        return;
+      }
+      const idx = Math.max(0, Math.min(days.length - 1,
+        Math.floor(geom.view.start + (x - geom.padL) / geom.iw * (geom.view.end - geom.view.start))));
       if (idx !== hoverIdx) { hoverIdx = idx; draw(); }
     });
     cv.addEventListener('mouseleave', () => { hoverIdx = -1; draw(); });
+    // 휠 확대/축소: 마우스 위치를 중심으로 구간을 줄이고 늘린다 (5분봉 창과 같음).
+    cv.addEventListener('wheel', e => {
+      if (!geom || !days || !days.length) return;
+      e.preventDefault();
+      const r = cv.getBoundingClientRect();
+      const x = Math.min(Math.max(e.clientX - r.left, geom.padL), geom.W - geom.padR);
+      const span = geom.view.end - geom.view.start;
+      const center = geom.view.start + (x - geom.padL) / geom.iw * span;
+      const next = Math.min(days.length, Math.max(Math.min(15, days.length), span * (e.deltaY < 0 ? 0.75 : 1.3333)));
+      if (Math.abs(next - span) < 0.1) return;
+      const ratio = (center - geom.view.start) / span;
+      view = { start: center - next * ratio, end: center - next * ratio + next };
+      clampView(); draw();
+    }, { passive: false });
+    // 확대한 뒤에는 끌어서 이동, 더블클릭하면 전체 구간으로 복귀.
+    let drag = null;
+    cv.addEventListener('mousedown', e => {
+      if (!geom || !days || !days.length) return;
+      drag = { x: e.clientX, start: geom.view.start, end: geom.view.end };
+      cv.style.cursor = 'grabbing';
+    });
+    window.addEventListener('mousemove', e => {
+      if (!drag || !geom || !days || !days.length) return;
+      const span = drag.end - drag.start;
+      if (span >= days.length) return;
+      const dm = (e.clientX - drag.x) / geom.iw * span;
+      view = { start: drag.start - dm, end: drag.start - dm + span };
+      clampView(); draw();
+    });
+    window.addEventListener('mouseup', () => { drag = null; cv.style.cursor = ''; });
+    cv.addEventListener('dblclick', () => { view = defaultView(); draw(); });   // 기본 구간(최근 1년)으로 복귀
     refreshBtn = pop.querySelector('#mbDailyRefresh');
     tokenGetBtn = pop.querySelector('#mbDailyTokenGet');
     tokenDeleteBtn = pop.querySelector('#mbDailyTokenDelete');
@@ -8625,6 +8690,12 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       const on = b.dataset.hist === hist.key;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    const logBtn = pop.querySelector('#mbDailyLogBtn');
+    if (logBtn) {
+      logBtn.textContent = logScale ? '로그 켜짐' : '로그 꺼짐';
+      logBtn.classList.toggle('on', logScale);
+      logBtn.setAttribute('aria-pressed', logScale ? 'true' : 'false');
+    }
     pop.querySelectorAll('[data-line]').forEach(c => {
       const on = !!lineOn[c.dataset.line];
       c.checked = on;
@@ -8663,6 +8734,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   async function showPop() {
     ensurePop();
     syncAdminBtn();
+    view = defaultView(); hoverIdx = -1;   // 열 때마다 최근 1년(252거래일) 기본 구간
     pop.classList.add('show');
     toggle.classList.add('open');
     toggle.setAttribute('aria-expanded', 'true');
@@ -8735,81 +8807,139 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       }
       ctx.fillStyle = 'rgba(160,160,170,.95)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('일봉 데이터가 아직 없어요', padL + iw / 2, y0 - 8);
+      geom = null;
+      ['#mbDailyHvDate', '#mbDailyHvUp', '#mbDailyHvDown', '#mbDailyHvNet'].forEach(id => {
+        const el = pop.querySelector(id); if (el) el.textContent = '';
+      });
       foot.textContent = latestText();
       if (isOpen()) positionPop();
       return;
     }
     const padL = 44, padR = 40, padT = 8, padB = 18;
     const iw = w - padL - padR, ih = h - padT - padB;
+    // 보이는 구간: 기본은 최근 1년(252거래일), 휠로 축소하면 2년 전체까지 보인다.
+    if (!view) view = defaultView();
+    const n = days.length;
+    const span = Math.min(n, Math.max(Math.min(15, n), view.end - view.start));
+    view.start = Math.min(n - span, Math.max(0, view.start));
+    view.end = view.start + span;
+    geom = { W: w, padL, padR, iw, view: { start: view.start, end: view.end } };
+    const i0 = Math.max(0, Math.floor(view.start)), i1 = Math.min(n - 1, Math.ceil(view.end) - 1);
     let ymax = 10;
-    days.forEach(d => { ymax = Math.max(ymax, hist.up(d) || 0, hist.down(d) || 0); });
-    const y0 = padT + ih / 2;
-    const Y = v => y0 - v / ymax * (ih / 2);          // 히스토그램 개수 축 (왼쪽)
-    const Ypct = v => padT + (100 - v) / 100 * ih;    // 50·200일선 % 축 (오른쪽, 0~100%)
-    const slot = iw / days.length;
-    const X = i => padL + slot * (i + 0.5);
-    ctx.font = '10px sans-serif';
-    // 왼쪽 개수 눈금
-    const rawStep = ymax / 2, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
-    const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= rawStep) || mag * 10;
-    ctx.textAlign = 'right';
-    for (let t = -Math.floor(ymax / step) * step; t <= ymax; t += step) {
-      ctx.strokeStyle = t === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.22)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(padL, Y(t)); ctx.lineTo(w - padR, Y(t)); ctx.stroke();
-      ctx.fillStyle = 'rgba(160,160,170,.9)';
-      ctx.fillText(String(Math.round(t)), padL - 5, Y(t) + 3);
+    for (let i = i0; i <= i1; i++) {
+      const d = days[i];
+      ymax = Math.max(ymax, hist.up(d) || 0, hist.down(d) || 0, Math.abs((hist.up(d) || 0) - (hist.down(d) || 0)));
     }
+    const y0 = padT + ih / 2;
+    // 로그 스케일(대칭): 5분봉 창처럼 0을 중심으로 log(1+|값|)로 눌러 그린다.
+    const logMax = Math.log1p(ymax);
+    const Y = logScale
+      ? (v => y0 - Math.sign(v) * Math.log1p(Math.abs(v)) / logMax * (ih / 2))
+      : (v => y0 - v / ymax * (ih / 2));
+    const Ypct = v => padT + (100 - v) / 100 * ih;    // 50·200일선 % 축 (오른쪽, 0~100%)
+    const slot = iw / span;
+    const X = i => padL + (i + 0.5 - view.start) / span * iw;
+    ctx.font = '10px sans-serif';
+    // 왼쪽 개수 눈금 (5분봉 창과 같은 눈금 방식)
+    const ticks = [0];
+    if (logScale) {
+      for (let t = 1; t <= ymax; t *= 10) { ticks.push(t, -t); }
+      if (ticks[ticks.length - 2] < ymax) ticks.push(ymax, -ymax);
+    } else {
+      const rawStep = ymax / 3, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= rawStep) || mag * 10;
+      for (let t = step; t < ymax; t += step) { ticks.push(t, -t); }
+      ticks.push(ymax, -ymax);
+    }
+    ctx.textAlign = 'right';
+    ticks.forEach(v => {
+      const yy = Y(v);
+      ctx.strokeStyle = v === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,160,170,.9)';
+      ctx.fillText(String(Math.round(v)), padL - 5, yy + 3);
+    });
     // 오른쪽 % 눈금 (선이 하나라도 켜져 있을 때만)
     if (LINES.some(l => lineOn[l.key])) {
       ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(160,160,170,.9)';
       [0, 50, 100].forEach(v => ctx.fillText(v + '%', w - padR + 5, Ypct(v) + 3));
     }
+    // 날짜 축: 보이는 구간에 맞춰 약 6개 눈금
+    ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'center';
+    const labelStep = Math.max(1, Math.round(span / 6));
+    for (let i = Math.ceil(view.start / labelStep) * labelStep; i < view.end && i < n; i += labelStep) {
+      const xx = X(i);
+      if (xx < padL + 24 || xx > w - padR - 24) continue;
+      ctx.fillText(days[i].date.slice(2), xx, h - 4);
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, iw, ih); ctx.clip();
     // 히스토그램: 위쪽 플러스 막대, 아래쪽 마이너스 막대 (5분봉 창과 같은 방식)
     const barW = Math.max(1, slot * 0.8);
-    days.forEach((d, i) => {
-      const xx = X(i) - barW / 2, up = hist.up(d) || 0, down = hist.down(d) || 0;
+    for (let i = i0; i <= i1; i++) {
+      const d = days[i], xx = X(i) - barW / 2, up = hist.up(d) || 0, down = hist.down(d) || 0;
       if (up > 0) { ctx.fillStyle = 'rgba(0,161,130,.85)'; ctx.fillRect(xx, Y(up), barW, y0 - Y(up)); }
       if (down > 0) { ctx.fillStyle = 'rgba(242,54,69,.85)'; ctx.fillRect(xx, y0, barW, Y(-down) - y0); }
-    });
+    }
+    // 순값(플러스-마이너스) 흰 선 (5분봉 창과 같음)
+    ctx.strokeStyle = '#f3f4f6'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = i0; i <= i1; i++) {
+      const d = days[i], xx = X(i), yy = Y((hist.up(d) || 0) - (hist.down(d) || 0));
+      if (i === i0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+    const lastD = days[n - 1];
+    if (n - 1 >= i0 && n - 1 <= i1) {
+      ctx.fillStyle = '#f3f4f6';
+      ctx.beginPath(); ctx.arc(X(n - 1), Y((hist.up(lastD) || 0) - (hist.down(lastD) || 0)), 3, 0, 7); ctx.fill();
+    }
     // 50일선·200일선 위 비율 선
     LINES.forEach(l => {
       if (!lineOn[l.key]) return;
       ctx.strokeStyle = l.color; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
       ctx.beginPath();
       let started = false;
-      days.forEach((d, i) => {
-        const v = l.get(d);
-        if (v == null || !isFinite(v)) { started = false; return; }
+      for (let i = i0; i <= i1; i++) {
+        const v = l.get(days[i]);
+        if (v == null || !isFinite(v)) { started = false; continue; }
         if (!started) { ctx.moveTo(X(i), Ypct(v)); started = true; } else ctx.lineTo(X(i), Ypct(v));
-      });
+      }
       ctx.stroke();
     });
-    ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'left';
-    ctx.fillText(days[0].date, padL, h - 4);
-    const last = days[days.length - 1].date;
-    ctx.textAlign = 'right';
-    ctx.fillText(last, w - padR, h - 4);
-    const idx = hoverIdx >= 0 && hoverIdx < days.length ? hoverIdx : days.length - 1;
+    const idx = hoverIdx >= 0 && hoverIdx < n ? hoverIdx : n - 1;
     const d = days[idx];
-    ctx.strokeStyle = 'rgba(220,220,230,.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(X(idx), padT); ctx.lineTo(X(idx), padT + ih); ctx.stroke();
-    ctx.setLineDash([]);
-    LINES.forEach(l => {
-      if (!lineOn[l.key]) return;
-      const v = l.get(d);
-      if (v == null || !isFinite(v)) return;
-      ctx.fillStyle = l.color;
-      ctx.beginPath(); ctx.arc(X(idx), Ypct(v), 3, 0, Math.PI * 2); ctx.fill();
-    });
+    if (hoverIdx >= 0) {
+      ctx.strokeStyle = 'rgba(220,220,230,.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(X(idx), padT); ctx.lineTo(X(idx), padT + ih); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#00a182'; ctx.beginPath(); ctx.arc(X(idx), Y(hist.up(d) || 0), 3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f23645'; ctx.beginPath(); ctx.arc(X(idx), Y(-(hist.down(d) || 0)), 3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f3f4f6'; ctx.beginPath(); ctx.arc(X(idx), Y((hist.up(d) || 0) - (hist.down(d) || 0)), 3.5, 0, 7); ctx.fill();
+      LINES.forEach(l => {
+        if (!lineOn[l.key]) return;
+        const v = l.get(d);
+        if (v == null || !isFinite(v)) return;
+        ctx.fillStyle = l.color;
+        ctx.beginPath(); ctx.arc(X(idx), Ypct(v), 3, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.restore();
+    // 제목 옆 날짜·값 (평소 마지막 값, 호버하면 그 봉 값 — 5분봉 창과 같음)
     const net = (hist.up(d) || 0) - (hist.down(d) || 0);
+    const setHv = (id, t) => { const el = pop.querySelector(id); if (el) el.textContent = t; };
+    setHv('#mbDailyHvDate', d.date);
+    setHv('#mbDailyHvUp', hist.upLabel + ' ' + (hist.up(d) || 0).toLocaleString('en-US'));
+    setHv('#mbDailyHvDown', hist.downLabel + ' ' + (hist.down(d) || 0).toLocaleString('en-US'));
+    setHv('#mbDailyHvNet', '순값 ' + (net > 0 ? '+' : '') + net.toLocaleString('en-US'));
     foot.textContent = d.date + ' · ' + hist.upLabel + ' ' + (hist.up(d) || 0).toLocaleString() +
       ' / ' + hist.downLabel + ' ' + (hist.down(d) || 0).toLocaleString() +
       ' · 순값 ' + (net > 0 ? '+' : '') + net.toLocaleString() +
       LINES.filter(l => lineOn[l.key]).map(l => {
         const v = l.get(d);
         return ' · ' + l.label + ' ' + (v == null ? '–' : v.toFixed(1) + '%');
-      }).join('');
+      }).join('') +
+      ' · 휠로 확대/축소, 끌어서 이동, 더블클릭하면 최근 1년으로 돌아와요. 축소하면 2년 전체를 볼 수 있어요.';
     if (isOpen()) positionPop();
   }
 
