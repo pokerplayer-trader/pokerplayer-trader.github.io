@@ -4525,27 +4525,42 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }
         return officialPrevCache;
     }
-    function snapshotLivePrice(sn) {
+    function snapshotLivePrice(sn, opts) {
         // IEX 체결이 뜸한 종목은 latestTrade가 몇 분 전 가격일 수 있다.
         // 체결이 20초 넘게 오래됐으면 더 새로운 분봉 종가·호가 중간값을 쓴다.
         // 어제 체결·호가가 오늘 가격으로 새지 않게 날짜도 확인한다.
-        const todayKey = nyDateKey(nyClock());
+        // 정규장이 시작된 뒤에는 프리장 체결·호가를 정규장 가격으로 쓰지
+        // 않는다. 09:30 ET 이후 시각의 체결·분봉·호가만 후보로 넣는다.
+        // (안 그러면 정규장 IEX 데이터가 없는 종목이 프리장 마지막 가격으로
+        // 세어져, 개장했는데 프리장 값이 남아 있는 것처럼 보인다.)
+        const nowNy = nyClock();
+        const todayKey = nyDateKey(nowNy);
+        const regularNow = !!(opts && opts.regularOnly) && !!nowNy && nowNy.min >= 570 && nowNy.min < 960;
         const cand = [];
         const push = (price, t, kind) => {
             if (!(price > 0) || !t) return;
             const at = Date.parse(t); if (!at) return;
             const ny = nyClock(new Date(at));
-            if (ny && nyDateKey(ny) === todayKey) cand.push({ price, at, kind });
+            if (!ny || nyDateKey(ny) !== todayKey) return;
+            if (regularNow && ny.min < 570) return;
+            cand.push({ price, at, kind });
         };
         if (sn.latestTrade) push(sn.latestTrade.p, sn.latestTrade.t, 'trade');
         if (sn.minuteBar) push(sn.minuteBar.c, sn.minuteBar.t ? new Date(Date.parse(sn.minuteBar.t) + 59999).toISOString() : null, 'minute');
         const q = sn.latestQuote;
-        if (q && q.bp > 0 && q.ap > 0 && q.ap >= q.bp && (q.ap - q.bp) / q.ap < 0.02) {
+        // 시장 강도 상승/하락 판정(wideQuote)에서는 스프레드가 넓은 호가도
+        // 중간값으로 센다. 체결이 없어도 정규장 호가가 있으면 프리장 값보다
+        // 낫기 때문이다. 히트맵 가격 표시에는 기존 2% 조건을 유지한다.
+        // 호가 중간값은 체결이 아니므로 신고가/신저가에는 쓰지 않는다
+        // (호출 쪽에서 _apHigh/_apLow에 넣지 않는 기존 규칙 유지).
+        const spreadLimit = opts && opts.wideQuote ? 0.10 : 0.02;
+        if (q && q.bp > 0 && q.ap > 0 && q.ap >= q.bp && (q.ap - q.bp) / q.ap < spreadLimit) {
             push((q.bp + q.ap) / 2, q.t, 'quote');
         }
         if (!cand.length) {
             const dailyAt = sn.dailyBar && sn.dailyBar.t ? nyClock(new Date(sn.dailyBar.t)) : null;
-            return (dailyAt && nyDateKey(dailyAt) === todayKey && sn.dailyBar.c > 0) ? sn.dailyBar.c : null;
+            // 거래량 0인 오늘 일봉 종가는 전일 종가 복사본일 수 있어 쓰지 않는다.
+            return (dailyAt && nyDateKey(dailyAt) === todayKey && sn.dailyBar.c > 0 && (!(opts && opts.regularOnly) || sn.dailyBar.v > 0)) ? sn.dailyBar.c : null;
         }
         const trade = cand.find(c => c.kind === 'trade');
         if (trade && Date.now() - trade.at <= 20000) return trade.price;
@@ -5356,7 +5371,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                             const dailyToday = dailyAt && nyDateKey(dailyAt) === todayKey;
                             const price = bSession === 'pre'
                                 ? (prev > 0 ? premarketSnapshotPrice(sn, prev) : null)
-                                : snapshotLivePrice(sn);
+                                : snapshotLivePrice(sn, { wideQuote: true, regularOnly: true });
                             r._ap = (price != null && prev > 0) ? price : null;
                             r._apPrev = prev > 0 ? prev : null;
                             // 신고가/신저가용 오늘 고가/저가는 오늘 실제 체결이
@@ -5383,7 +5398,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     breadthAlpaca = applied > 0;
                 } catch (e) { breadthAlpaca = false; }
             }
-            let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0, advDecCounted = 0;
+            let adv = 0, dec = 0, nh = 0, nl = 0, a50 = 0, b50 = 0, a200 = 0, b200 = 0, advDecCounted = 0, preFillCount = 0;
             const nhList = [], nlList = [];
             // 프리장(04:00~09:30 ET)에는 정규장 필드(change/high/low/close)가
             // 전일 값이라 그대로 세면 어제 숫자가 고정된다. 프리장 체결이 있는
@@ -5404,7 +5419,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 정규장 개장 직후(09:45 ET 전)에는 스캐너 고가/저가·등락률이
             // 아직 전일 값이다. 오늘 IEX 체결이 없는 종목(_ap 없음)이 아래
             // 스캐너 분기로 떨어지면 어제 신고가/신저가가 오늘 개수로 다시
-            // 세어져 폭등하므로, 그 종목은 오늘 데이터가 올 때까지 세지 않는다.
+            // 세어져 폭등하므로, 그 종목은 스캐너 정규장 필드로 세지 않고
+            // 프리장 종가/등락·프리장 고가/저가로만 채운다(아래 분기).
             const skipScanner = breadthAlpaca && bSession === 'regular' && phaseNow === 'early';
             // 신고가/신저가는 기준 거래일 데이터가 있는 종목만 센다.
             // 스캐너 time 열 위치는 프리장 열이 붙었는지에 따라 달라진다.
@@ -5507,12 +5523,34 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     const preLo2 = preCounts && d[17] > 0 && d[19] != null ? d[19] : Infinity;
                     if (thrH != null && Math.max(regHi, preHi2) >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
                     if (thrL != null && Math.min(regLo, preLo2) < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
-                } else if (skipScanner && preCounts && d[17] > 0) {
-                    // 개장 직후 지연 구간: Alpaca 오늘 가격이 없는 종목도
-                    // 프리장에서 찍은 신고가/신저가는 계속 센다. 스캐너
+                } else if (skipScanner) {
+                    // 개장 직후 지연 구간(09:30~09:45 ET): 정규장 IEX
+                    // 체결·호가까지 없는 종목만 프리장 종가/등락으로
+                    // 상승/하락을 채운다(최후 수단). 안 채우면 IEX 데이터
+                    // 있는 종목만 세어져 합계가 전체의 절반 수준으로
+                    // 떨어진다(1074/1957 사례). 무료 데이터로는 이 구간
+                    // 전 종목 정규장 실시간이 불가능하다: 전 거래소(SIP)
+                    // 실시간은 유료, 무료 SIP는 15분 지연, IEX는 한
+                    // 거래소라 체결·호가 없는 종목이 남는다. 채운 종목
+                    // 수는 아래 갱신 문구에 그대로 표시한다.
+                    // 스캐너 정규장 등락(d[0])은 아직 전날 값이라 쓰지 않고,
+                    // 프리장 등락(d[16], 없으면 프리장 종가 대 전일 종가
+                    // d[5])만 쓴다. 프리장 체결도 없는 종목은 보합으로
+                    // 남아 상승+하락+보합 = 전체 종목 수가 된다.
+                    // 09:45 이후에는 phaseNow가 late가 돼 스캐너 오늘
+                    // 등락 분기로 자연스럽게 넘어간다.
+                    if (preCounts && d[15] != null && d[17] > 0) {
+                        const pchg = d[16] != null ? d[16]
+                            : (d[5] > 0 ? (d[15] - d[5]) / d[5] * 100 : null);
+                        if (pchg != null) { advDecCounted++; preFillCount++; }
+                        if (pchg > 0) adv++; else if (pchg < 0) dec++;
+                    }
+                    // 프리장에서 찍은 신고가/신저가도 계속 센다. 스캐너
                     // 정규장 필드는 아직 전날 값이라 프리장 고가/저가만 본다.
-                    if (thrH != null && d[18] != null && d[18] >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
-                    if (thrL != null && d[19] != null && d[19] < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
+                    if (preCounts && d[17] > 0) {
+                        if (thrH != null && d[18] != null && d[18] >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
+                        if (thrL != null && d[19] != null && d[19] < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
+                    }
                 }
                 if (price != null && d[6] != null) { if (price > d[6]) a50++; else if (price < d[6]) b50++; }
                 if (price != null && d[7] != null) { if (price > d[7]) a200++; else if (price < d[7]) b200++; }
@@ -5567,7 +5605,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
             const mbTime = document.getElementById('mbTime');
-            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (preHold ? ' · 프리장 데이터 대기, 전날 값 표시' : breadthAlpaca ? (pre ? ' · 프리장 값 (Alpaca SIP 15분 지연)' : ' · Alpaca IEX 실시간') : pre ? ' · 프리장 값 (스캐너 지연)' : '') + ((isOpenZeroWindow() && !breadthAlpaca) ? ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영' : ''); }
+            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (preHold ? ' · 프리장 데이터 대기, 전날 값 표시' : breadthAlpaca ? (pre ? ' · 프리장 값 (Alpaca SIP 15분 지연)' : ' · Alpaca IEX 실시간') : pre ? ' · 프리장 값 (스캐너 지연)' : '') + ((isOpenZeroWindow() && !breadthAlpaca) ? ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영' : '') + (preFillCount > 0 ? ' · 개장 직후라 정규장 IEX 체결·호가 없는 ' + preFillCount.toLocaleString('en-US') + '개는 프리장 값으로 채움, 09:45부터 전 거래소 지연값' : ''); }
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
