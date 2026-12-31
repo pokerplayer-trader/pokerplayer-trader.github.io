@@ -189,6 +189,18 @@
       }
       .download-btn svg { flex: none; color: var(--blue-bright); }
       .download-note { color: var(--faint); font-size: 0.82rem; text-align: right; }
+      /* 마지막 저장 거래일: 갱신할지 바로 판단할 수 있게 버튼 아래 고정 표시.
+         자리를 미리 잡아 둬서 값이 들어와도 아래가 밀리지 않는다. */
+      .rs-last-day {
+        min-height: 1.35rem; box-sizing: border-box; display: inline-flex; align-items: center;
+        color: var(--muted); font-size: 0.86rem; font-weight: 700; text-align: right;
+        border: 1px solid transparent; border-radius: 999px; padding: 2px 10px;
+      }
+      .rs-last-day.fresh { color: #6ee7b7; }
+      .rs-last-day.stale {
+        color: #fcd34d; background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.55);
+      }
 
       /* RS랭킹 백엔드 실행 중 표시: 일봉 창과 같은 깜빡이는 점 */
       .download-note.running { color: #93c5fd; font-weight: 700; }
@@ -1553,6 +1565,7 @@
               RS RATING.zip 다운로드
             </a>
             <button type="button" class="download-btn" id="rsBuildBtn" title="GitHub에서 RS 랭킹과 산업 랭킹을 새로 만듭니다">RS랭킹 새로 만들기</button>
+            <span class="rs-last-day" id="rsLastDay">마지막 저장 거래일 확인 중…</span>
             <span class="download-note" id="rsBuildNote">누르면 GitHub에서 RS·산업 랭킹을 만들어 마지막 미국 거래일 폴더에 저장해요</span>
             <button type="button" class="download-btn" id="rsFilesBtn" aria-expanded="false" title="GitHub data/rs 날짜 폴더에 저장된 CSV를 봅니다">저장된 RS 파일 보기</button>
             <div class="rs-files-panel" id="rsFilesPanel" hidden>
@@ -7559,7 +7572,8 @@
 // 일봉 백엔드와 같은 키를 재사용하고, 로그인하면 계정 private 문서에도 저장된다.
 // 토큰 입력 창과 실행 중 표시는 index 일봉 창과 같은 방식이다.
 (function(){
-  var btn=document.getElementById('rsBuildBtn'), note=document.getElementById('rsBuildNote');
+  var btn=document.getElementById('rsBuildBtn'), note=document.getElementById('rsBuildNote'),
+      lastDayEl=document.getElementById('rsLastDay');
   var filesBtn=document.getElementById('rsFilesBtn'), filesPanel=document.getElementById('rsFilesPanel'),
       filesBody=document.getElementById('rsFilesBody'), filesRefresh=document.getElementById('rsFilesRefresh'),
       filesSearch=document.getElementById('rsFilesSearch'),
@@ -7574,6 +7588,36 @@
     return {owner:m?m[1]:'pokerplayer-trader', repo:m?location.hostname:'pokerplayer-trader.github.io', ref:'main'};
   }
   function setNote(html, running){ note.innerHTML=html; note.classList.toggle('running', !!running); }
+  // 마지막으로 마감된 미국 거래일(뉴욕 시간, 평일 기준). 장중이면 전날,
+  // 마감(16:00 ET) 뒤면 오늘, 주말이면 금요일이다. 휴장일은 평일처럼 세므로
+  // 휴장 다음 날에는 하루 오래된 것처럼 보일 수 있다.
+  function expectedLastTradingDay(){
+    var parts={};
+    new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',
+      day:'2-digit',hour:'2-digit',hourCycle:'h23',weekday:'short'})
+      .formatToParts(new Date()).forEach(function(x){ parts[x.type]=x.value; });
+    var d=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day));
+    var back=function(){ do{ d.setUTCDate(d.getUTCDate()-1); }while(d.getUTCDay()===0||d.getUTCDay()===6); };
+    if(d.getUTCDay()===0||d.getUTCDay()===6){ back(); }
+    else if(+parts.hour<16){ back(); }
+    return d.toISOString().slice(0,10);
+  }
+  function updateLastDay(dateStr){
+    if(!lastDayEl) return;
+    if(!dateStr){
+      lastDayEl.textContent='마지막 저장 거래일: 아직 없어요 · 갱신이 필요해요';
+      lastDayEl.className='rs-last-day stale';
+      return;
+    }
+    var expected=expectedLastTradingDay();
+    if(dateStr>=expected){
+      lastDayEl.textContent='마지막 저장 거래일 '+dateStr+' · 최신이에요';
+      lastDayEl.className='rs-last-day fresh';
+    }else{
+      lastDayEl.textContent='마지막 저장 거래일 '+dateStr+' · 새 거래일이 지났어요, 갱신이 필요해요';
+      lastDayEl.className='rs-last-day stale';
+    }
+  }
   function latestHtml(j, prefix){
     return (prefix||'최근 결과 ')+j.date+': '+j.files.map(function(f){
       return '<a href="data/rs/'+j.date+'/'+encodeURIComponent(f)+'" download>'+f+'</a>';
@@ -7587,6 +7631,7 @@
   }
   function showLatest(){
     return fetchLatest().then(function(j){
+      updateLastDay(j?j.date:null);
       if(!j) return null;
       latestSig=j.date+'|'+j.files.join(',')+'|'+(j.updated_at||'');
       if(!watching) setNote(latestHtml(j), false);
@@ -7699,6 +7744,7 @@
     filesBody.innerHTML='<div class="rs-files-msg">GitHub에서 파일 목록을 불러오는 중이에요…</div>';
     fetchRsFileGroups().then(function(result){
       rsFilesGroups=result.groups||[];
+      if(rsFilesGroups.length) updateLastDay(rsFilesGroups[0].date);
       renderRsFiles();
     }).catch(function(e){
       filesBody.innerHTML='<div class="rs-files-msg">'+escHtml(e&&e.message?e.message:'파일 목록을 불러오지 못했어요.')+'</div>';
@@ -7788,7 +7834,7 @@
         if(j){
           var sig=j.date+'|'+j.files.join(',')+'|'+(j.updated_at||'');
           if(sig!==beforeSig){
-            latestSig=sig; watching=false; clearInterval(timer);
+            latestSig=sig; watching=false; clearInterval(timer); updateLastDay(j.date);
             setNote(latestHtml(j,'완료됐어요. 최근 결과 '), false);
             if(filesPanel&&!filesPanel.hidden) loadRsFiles();
             return;
@@ -7809,7 +7855,7 @@
             if(finishing>=15){
               watching=false; clearInterval(timer);
               fetchLatest().then(function(j2){
-                if(j2) setNote(latestHtml(j2,'완료됐어요. 최근 결과 '), false);
+                if(j2){ updateLastDay(j2.date); setNote(latestHtml(j2,'완료됐어요. 최근 결과 '), false); }
                 else setNote('완료됐어요. 결과 파일이 아직 안 보여요. 잠시 뒤 새로고침해 주세요.', false);
               });
             }
