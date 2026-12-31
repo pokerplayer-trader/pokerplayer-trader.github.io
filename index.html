@@ -1249,6 +1249,8 @@
         .hm-nhnl-head .tm { font-variant-numeric: tabular-nums; opacity: .75; min-width: 42px; }
         .hm-nhnl-head .nh, .hm-nhnl-head .nl, .hm-nhnl-head .net { font-variant-numeric: tabular-nums; }
         .hm-nhnl-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; }
+        .hm-nhnl-spin { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -2px; border-radius: 50%; border: 2px solid rgba(255,152,0,.25); border-top-color: #ff9800; animation: hmNhNlSpin .8s linear infinite; }
+        @keyframes hmNhNlSpin { to { transform: rotate(360deg); } }
         @media (max-width: 640px) { .hm-breadth { grid-template-columns: repeat(2, 1fr); } }
         .hm-body { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
         .hm-body::before { content: '히트맵 불러오는 중…'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; opacity: .5; }
@@ -6382,8 +6384,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 막대와 순값 선)이 뜨고, X·화살표 다시 클릭·창 밖 클릭으로 닫힌다.
     let nhnlPop = null, nhnlHoverIdx = null, nhnlHoverMinute = null, nhnlGeom = null;
     let nhnlView = { start: 240, end: 960 };   // 휠 확대/축소 구간 (뉴욕 분)
-    let nhnlLog = true, nhnlManualYmax = null;   // 수동 스케일 고정값 (null=오토, 차트 이동/확대에도 그대로)
-    try { nhnlLog = localStorage.getItem('nhnlLogScale') !== '0'; } catch (e) {}
+    let nhnlLog = false, nhnlManualYmax = null;   // 로그 기본값 끔, 수동 스케일 고정값 (null=오토, 차트 이동/확대에도 그대로)
+    try { nhnlLog = localStorage.getItem('nhnlLogScale2') === '1'; } catch (e) {}   // 옛 저장값(nhnlLogScale)은 무시해 기본 끔으로 시작
     // Alpaca 요청 제한(429)에 걸리면 전체를 실패시키지 않고 쉬었다가 같은 요청을 다시 보낸다.
     async function alpacaFetch(url, keys) {
         let res = null;
@@ -6417,7 +6419,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         nhnlPop.querySelector('#nhnlAutoBtn').addEventListener('click', () => { nhnlManualYmax = null; drawNhNl(); });
         nhnlPop.querySelector('#nhnlLogBtn').addEventListener('click', () => {
             nhnlLog = !nhnlLog;
-            try { localStorage.setItem('nhnlLogScale', nhnlLog ? '1' : '0'); } catch (e) {}
+            try { localStorage.setItem('nhnlLogScale2', nhnlLog ? '1' : '0'); } catch (e) {}
             drawNhNl();
         });
         const cv0 = nhnlPop.querySelector('#nhnlPopCanvas');
@@ -6582,11 +6584,27 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const logBtn = pop.querySelector('#nhnlLogBtn');
         logBtn.textContent = 'L'; logBtn.title = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
         logBtn.classList.toggle('on', nhnlLog);
-        // 역산 중이면 데이터가 이미 있어도 아래 줄에 표시하고, 끝나면 사라진다.
+        // 역산 중이면 도움말을 숨기고 그 자리에 주황색으로 역산 중임을 표시한다.
         // (buildNhNl 시작에서 nhnlBusy=true로 다시 그리고, finally에서 false로 다시 그린다.)
-        pop.querySelector('#nhnlPopFoot').textContent = pts.length
-            ? (foot + (nhnlBusy ? ' · 역산 중…' : (nhnlMsg ? ' (' + nhnlMsg + ')' : '')))
-            : (nhnlBusy ? '역산 중…' : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.'));
+        const footEl = pop.querySelector('#nhnlPopFoot');
+        if (nhnlBusy) {
+            // 다시 그릴 때마다 innerHTML을 새로 넣으면 동그라미 애니메이션이 처음부터 다시 돌아서, 이미 표시 중이면 그대로 둔다.
+            if (footEl.dataset.busy !== '1') {
+                footEl.dataset.busy = '1';
+                footEl.innerHTML = '<span class="hm-nhnl-spin" aria-hidden="true"></span>신고가·신저가 종목의 5분봉을 받아서, 각 종목이 처음 도달한 시각을 역산하는 중이에요. 잠시만 기다려 주세요…';
+            }
+            footEl.style.color = '#ff9800';
+            footEl.style.opacity = '1';
+            footEl.style.fontWeight = '700';
+        } else {
+            footEl.dataset.busy = '';
+            footEl.textContent = pts.length
+                ? (foot + (nhnlMsg ? ' (' + nhnlMsg + ')' : ''))
+                : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
+            footEl.style.color = '';
+            footEl.style.opacity = '';
+            footEl.style.fontWeight = '';
+        }
         const cv = pop.querySelector('#nhnlPopCanvas');
         // 캔버스 실제 크기는 화면에 보이는 크기(clientWidth/Height)와 같아야 한다.
         // 높이를 옛날 값(180)으로 고정하면 CSS 높이(240)만큼 늘려 보여줘 픽셀이 깨진다.
