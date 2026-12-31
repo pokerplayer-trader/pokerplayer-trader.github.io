@@ -2160,7 +2160,7 @@
             <a class="hm-link-btn" href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener noreferrer" title="Alpaca 대시보드에서 API 키 받기 (새 창)">Alpaca API 받기 ↗</a>
             <span class="hm-note" id="hmAlpacaStatus"></span>
         </div>
-        <div class="hm-note">Alpaca 키·시크릿이 있으면 히트맵 가격·등락률(무료 Basic: 프리장 04:00~09:30 ET는 전 거래소 SIP 15분 지연, 정규장은 IEX 실시간, 그 밖의 시간은 SIP 15분 지연 종가)과 시장 강도·신고가/신저가 5분 동향 차트를 Alpaca로 받아요. 섹터·산업·시가총액 같은 구조 정보는 Alpaca에 없어서 기존 스캐너에서 가져와요. 키가 없으면 스캐너의 프리장·정규장 값으로 표시해요 (약 15분 지연). 키는 로그인한 계정에만 저장되고 다른 계정에는 공유되지 않아요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요. Finnhub 키는 달력 휴장 정보에만 써요 (달력에서 입력).</div>
+        <div class="hm-note">Alpaca 키·시크릿이 있으면 히트맵 가격·등락률(무료 Basic: 프리장 04:00~09:30 ET는 전 거래소 SIP 15분 지연, 정규장은 IEX 실시간, 그 밖의 시간은 SIP 15분 지연 종가)과 시장 강도·신고가/신저가 5분 동향 차트를 Alpaca로 받아요. 섹터·산업·시가총액 같은 구조 정보는 Alpaca에 없어서 기존 스캐너에서 가져와요. 키가 없으면 스캐너의 프리장·정규장 값으로 표시해요 (약 15분 지연). 키는 로그인한 계정 본인만 읽을 수 있는 곳에 저장돼 다른 기기에서도 그대로 써요. 실거래 키는 주문 권한이 있으니 Paper(모의) 계정 키를 권해요. Finnhub 키는 달력 휴장 정보에만 써요 (달력에서 입력).</div>
     </div>
     <div class="hm-body" id="hmBody"></div>
     <div class="hm-breadth-wrap">
@@ -2186,7 +2186,7 @@
     <label class="fh-modal-field"><span>Finnhub 키</span><span class="fh-key-wrap"><input type="password" id="fhModalKey" placeholder="무료 API 키를 붙여넣으세요" autocomplete="off"><button type="button" class="fh-eye-btn" id="fhModalEye" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span></label>
     <div class="fh-modal-status" id="fhModalStatus"></div>
     <div class="fh-modal-actions"><button type="button" id="fhModalClear">지우기</button><button type="button" id="fhModalCancel">취소</button><button type="button" class="primary" id="fhModalSave">저장·연결</button></div>
-    <div class="fh-modal-note">키는 로그인한 계정에만 저장되고 Finnhub에만 보내요. 무료 키 발급: finnhub.io → 무료 가입 → 대시보드에서 API Key 복사.</div>
+    <div class="fh-modal-note">키는 로그인한 계정 본인만 읽을 수 있는 곳에 저장되고 Finnhub에만 보내요. 무료 키 발급: finnhub.io → 무료 가입 → 대시보드에서 API Key 복사.</div>
   </section>
 </div>
 
@@ -7471,7 +7471,7 @@ setTimeout(function(){var b=document.getElementById('cloudBoot');if(b&&!b.datase
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ▼▼▼ Firebase 콘솔에서 복사한 설정값 ▼▼▼
 const firebaseConfig = {
@@ -7500,15 +7500,18 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 
   // 기기별로 두는 값(동기화 제외): 시세 캐시, 차트 탭/페이지, 통화 선택 등
   const IGNORE = new Set(['atrPositionSizing_lastQuote', 'atrPositionSizing_marketTf', 'atrPositionSizing_marketPage', 'atrPositionSizing_marketGroup', 'atrPositionSizing_currency']);
-  const isSync = k => typeof k === 'string' && k.startsWith('atrPositionSizing_') && !IGNORE.has(k);
+  // API 키·토큰은 일반 동기화 문서가 아니라 본인만 읽는 private 문서에 따로 둡니다.
+  const PRIVATE_FIELDS = { 'atrPositionSizing_alpacaKey': 'alpacaKey', 'atrPositionSizing_alpacaSecret': 'alpacaSecret', 'atrPositionSizing_finnhubKey': 'finnhubKey', 'mbDailyGithubToken': 'githubToken', 'mbDailyGithubRepo': 'githubRepo' };
+  const isSync = k => typeof k === 'string' && k.startsWith('atrPositionSizing_') && !IGNORE.has(k) && !(k in PRIVATE_FIELDS);
   const collect = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isSync(k)) o[k] = localStorage.getItem(k); } return o; };
 
   // Finnhub 키는 계정별로만 기억합니다. Firestore 동기화 문서(users/{uid}/sync/data)는
   // 계정(uid)마다 따로 있어서, 다른 계정의 문서에는 절대 들어가지 않습니다.
   // 다만 같은 브라우저에서 계정을 바꾸면 localStorage에 남은 이전 계정 키가
   // 새 계정 문서로 올라가는 것을 막아야 해서, 계정이 바뀔 때 로컬 키를 지웁니다.
-  const FH_KEYS = ['atrPositionSizing_finnhubKey', 'atrFinnhubKey', 'atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret'];
-  const clearLocalFhKeys = () => { try { FH_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} };
+  const FH_KEYS = ['atrPositionSizing_finnhubKey', 'atrFinnhubKey', 'atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret', 'mbDailyGithubToken', 'mbDailyGithubRepo'];
+  let suppressKeyPush = false;
+  const clearLocalFhKeys = () => { suppressKeyPush = true; try { FH_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} suppressKeyPush = false; try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} };
   let lastSyncUid = null;
 
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -7524,6 +7527,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   Storage.prototype.setItem = function (k, v) {
     rawSet.call(this, k, v);
     if (this === localStorage && ready && isSync(k)) { clearTimeout(timer); timer = setTimeout(push, 600); }
+    if (this === localStorage && !suppressKeyPush && (k in PRIVATE_FIELDS)) scheduleKeyPush();
   };
   // 지우기도 동기화해야 합니다. removeItem만으로는 push가 안 돼서, 한 기기에서 키를
   // 지워도 클라우드에 옛날 키가 남아 다른 기기에서 다시 살아나는 것을 막습니다.
@@ -7531,6 +7535,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   Storage.prototype.removeItem = function (k) {
     rawRemove.call(this, k);
     if (this === localStorage && ready && isSync(k)) { clearTimeout(timer); timer = setTimeout(push, 600); }
+    if (this === localStorage && !suppressKeyPush && (k in PRIVATE_FIELDS)) scheduleKeyPush();
   };
 
   async function push() {
@@ -7548,13 +7553,9 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     for (const k of Object.keys(remote)) {
       if (isSync(k) && localStorage.getItem(k) !== remote[k]) { rawSet.call(localStorage, k, remote[k]); changed = true; }
     }
-    // 같은 계정의 다른 기기에서 키를 지웠으면, 이 기기 로컬 키도 지웁니다 (삭제 전파).
-    // 첫 동기화 때는 지우지 않습니다. 로그인 전에 이 기기에서만 입력한 키가 있을 수 있어서, 그건 다음 push 때 클라우드로 올라갑니다.
-    if (fromOtherDevice) {
-      ['atrPositionSizing_finnhubKey', 'atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret'].forEach(k => {
-        if (!(k in remote)) { try { if (localStorage.getItem(k)) { localStorage.removeItem(k); changed = true; } } catch (e) {} }
-      });
-    }
+    // 예전 동기화 문서에 들어 있던 키는 private 문서로 옮기기 위해 잠시 보관만 합니다.
+    Object.keys(PRIVATE_FIELDS).forEach(k => { if (remote[k]) legacyKeys[k] = remote[k]; });
+    maybeMigrateLegacyKeys();
     lastJson = json;
     if (changed) { try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
     if (changed) {
@@ -7563,7 +7564,74 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }
   }
 
+  // ── API 키·토큰 계정 저장: users/{uid}/private/keys (본인만 읽기/쓰기 규칙 필요) ──
+  let keyRef = null, keyUnsub = null, keyTimer = null, keyUid = null, keyLoaded = false, legacyKeys = {};
+  function scheduleKeyPush() {
+    if (!keyRef || !keyLoaded) return;
+    clearTimeout(keyTimer); keyTimer = setTimeout(pushKeys, 600);
+  }
+  async function pushKeys() {
+    if (!keyRef || auth.currentUser?.uid !== keyUid) return;
+    const data = { device: DEVICE, ts: Date.now() };
+    for (const [local, field] of Object.entries(PRIVATE_FIELDS)) {
+      const v = (localStorage.getItem(local) || '').trim();
+      data[field] = v || deleteField();
+    }
+    try { await setDoc(keyRef, data, { merge: true }); }
+    catch (e) { console.warn('키 계정 저장 실패 (Firestore 규칙 확인)', e); }
+  }
+  function applyAccountKeys(data) {
+    suppressKeyPush = true;
+    let changed = false;
+    for (const [local, field] of Object.entries(PRIVATE_FIELDS)) {
+      const v = typeof data[field] === 'string' ? data[field] : '';
+      if (v && localStorage.getItem(local) !== v) { rawSet.call(localStorage, local, v); changed = true; }
+      if (!v && localStorage.getItem(local)) { rawRemove.call(localStorage, local); changed = true; }
+    }
+    suppressKeyPush = false;
+    if (changed) { try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
+  }
+  function maybeMigrateLegacyKeys() {
+    if (!keyLoaded || !keyRef) return;
+    const hasLocal = Object.keys(PRIVATE_FIELDS).some(k => (localStorage.getItem(k) || '').trim());
+    if (hasLocal) return;
+    const legacy = Object.keys(PRIVATE_FIELDS).filter(k => legacyKeys[k]);
+    if (!legacy.length) return;
+    suppressKeyPush = true;
+    legacy.forEach(k => rawSet.call(localStorage, k, legacyKeys[k]));
+    suppressKeyPush = false;
+    try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
+    pushKeys();
+  }
+  function startAccountKeys(user) {
+    if (keyUnsub && keyUid === user.uid) return;
+    stopAccountKeys();
+    keyUid = user.uid; keyLoaded = false;
+    keyRef = doc(db, 'users', user.uid, 'private', 'keys');
+    let first = true;
+    keyUnsub = onSnapshot(keyRef, snap => {
+      if (snap.metadata.hasPendingWrites) return;
+      if (first) {
+        first = false;
+        if (snap.exists()) { applyAccountKeys(snap.data()); keyLoaded = true; }
+        else if (!snap.metadata.fromCache) {
+          keyLoaded = true;
+          // private 문서가 처음이면 이 기기(또는 예전 동기화 문서)에 있던 키를 올려서 옮깁니다.
+          const hasLocal = Object.keys(PRIVATE_FIELDS).some(k => (localStorage.getItem(k) || '').trim());
+          if (hasLocal) pushKeys(); else maybeMigrateLegacyKeys();
+        }
+        return;
+      }
+      if (snap.exists() && snap.data().device !== DEVICE) applyAccountKeys(snap.data());
+    }, err => { console.warn('키 계정 불러오기 실패 (Firestore 규칙 확인)', err); });
+  }
+  function stopAccountKeys() {
+    if (keyUnsub) { keyUnsub(); keyUnsub = null; }
+    clearTimeout(keyTimer); keyRef = null; keyUid = null; keyLoaded = false; legacyKeys = {};
+  }
+
   function startSync(user) {
+    startAccountKeys(user);
     if (syncUnsub) return;
     ref = doc(db, 'users', user.uid, 'sync', 'data');
     ready = false;
@@ -7582,6 +7650,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }, err => { console.warn(err); setStatus('err'); });
   }
   function stopSync() {
+    stopAccountKeys();
     if (syncUnsub) { syncUnsub(); syncUnsub = null; }
     clearTimeout(timer); ref = null; ready = false;
   }
@@ -8694,7 +8763,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 // ---- market breadth 일봉 히스토리: 백엔드 JSON만 읽는다 ----
 // 전 종목 일봉 계산은 GitHub Actions(scripts/update_market_breadth.py)가 하고,
 // 여기서는 작은 JSON 파일만 읽어 그린다. 갱신 버튼은 Firebase 관리자
-// 로그인일 때만 보인다. GitHub 토큰은 이 파일에 넣지 않으며, 처음 갱신할 때
+// 로그인일 때만 보인다. GitHub 토큰은 이 파일에 넣지 않으며 계정 private 문서에 저장하고, 처음 갱신할 때
 // 입력한 토큰을 이 브라우저 localStorage에만 저장해 workflow_dispatch를 실행한다.
 (function () {
   const BREADTH_DAILY_JSON_URL = 'data/market-breadth-daily.json';
@@ -8751,7 +8820,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     if (tokenDeleteBtn) {
       tokenDeleteBtn.hidden = !adm;
       tokenDeleteBtn.disabled = !localStorage.getItem(BREADTH_TOKEN_KEY);
-      tokenDeleteBtn.title = tokenDeleteBtn.disabled ? '저장된 GitHub 토큰이 없어요' : '이 브라우저에 저장된 GitHub 토큰을 지워요';
+      tokenDeleteBtn.title = tokenDeleteBtn.disabled ? '저장된 GitHub 토큰이 없어요' : '저장된 GitHub 토큰을 지워요 (계정 저장에서도 지워져요)';
     }
   }
   window.addEventListener('breadth-admin-changed', syncAdminBtn);
@@ -9258,7 +9327,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       backdrop.innerHTML =
         '<div class="mb-token-box" role="dialog" aria-modal="true" aria-labelledby="mbTokenTitle">' +
         '<h3 id="mbTokenTitle">GitHub 토큰 입력</h3>' +
-        '<p>토큰은 index 파일에 들어가지 않고 이 브라우저에만 저장돼요. 해당 저장소만 선택한 fine-grained 토큰에 Actions Read and write 권한만 주세요. 이미 만든 토큰 코드는 GitHub에서 다시 볼 수 없으니, 저장해 둔 코드가 없으면 새 토큰을 만들어 바로 복사해 오세요.</p>' +
+        '<p>토큰은 index 파일에 들어가지 않고 로그인한 계정 본인만 읽을 수 있는 곳에 저장돼요. 해당 저장소만 선택한 fine-grained 토큰에 Actions Read and write 권한만 주세요. 이미 만든 토큰 코드는 GitHub에서 다시 볼 수 없으니, 저장해 둔 코드가 없으면 새 토큰을 만들어 바로 복사해 오세요.</p>' +
         '<label>저장소 소유자<input id="mbTokenOwner" autocomplete="off"></label>' +
         '<label>저장소 이름<input id="mbTokenRepo" autocomplete="off"></label>' +
         '<label>브랜치<input id="mbTokenRef" autocomplete="off"></label>' +
@@ -9291,7 +9360,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   if (tokenDeleteBtn) tokenDeleteBtn.addEventListener('click', () => {
     localStorage.removeItem(BREADTH_TOKEN_KEY);
     syncAdminBtn();
-    setStatus('이 브라우저에 저장된 GitHub 토큰을 지웠어요');
+    setStatus('저장된 GitHub 토큰을 지웠어요');
   });
 
   if (!refreshBtn) return;

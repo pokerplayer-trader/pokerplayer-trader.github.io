@@ -843,7 +843,7 @@
 .stock-chart-keypanel input{height:30px;min-width:150px;flex:1 1 150px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;box-sizing:border-box}
 .stock-chart-keypanel button,.stock-chart-keypanel a{height:30px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap;box-sizing:border-box}
 .stock-chart-keypanel .sc-key-status{flex:1 1 100%;opacity:.7}
-.stock-chart-keypanel button.fh-eye-btn{position:static;transform:none;display:inline-flex;align-items:center;width:30px;height:30px;padding:0;justify-content:center;flex:none;opacity:1;color:inherit}.stock-chart-keypanel button.fh-eye-btn svg{width:18px;height:18px;display:block}.stock-chart-keypanel button.fh-eye-btn svg.fh-eye-on{display:none}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-on{display:block}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-off{display:none}
+.stock-chart-keypanel button.fh-eye-btn{position:static;transform:none;display:inline-flex;align-items:center;justify-content:center;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0;margin:0;gap:0;flex:0 0 30px;box-sizing:border-box;overflow:hidden;opacity:1;color:inherit}.stock-chart-keypanel button.fh-eye-btn svg{width:18px;height:18px;flex:none;display:block}.stock-chart-keypanel button.fh-eye-btn svg.fh-eye-on{display:none !important}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-on{display:block !important}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-off{display:none !important}
 
       .stock-chart-body .tradingview-widget-container { width: 100%; height: 100%; }
       .alpaca-chart-wrap { position: absolute; inset: 0; }
@@ -1487,7 +1487,8 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
               RS RATING.zip 다운로드
             </a>
-            <span class="download-note">RS 랭킹 파일을 만드는 스크립트</span>
+            <button type="button" class="download-btn" id="rsBuildBtn" title="GitHub에서 RS 랭킹과 산업 랭킹을 새로 만듭니다">RS랭킹 새로 만들기</button>
+            <span class="download-note" id="rsBuildNote">누르면 GitHub에서 RS·산업 랭킹을 만들어 날짜 폴더에 저장해요</span>
           </div>
         </div>
         <p class="lead">
@@ -2424,12 +2425,85 @@
           expandedByList = {};
         }
 
+        // ── API 키·토큰 계정 저장 (대시보드와 같은 private 문서 공유) ──
+        var ACCOUNT_KEY_FIELDS = {
+          'atrPositionSizing_alpacaKey': 'alpacaKey',
+          'atrPositionSizing_alpacaSecret': 'alpacaSecret',
+          'atrPositionSizing_finnhubKey': 'finnhubKey',
+          'mbDailyGithubToken': 'githubToken',
+          'mbDailyGithubRepo': 'githubRepo'
+        };
+        var accountKeyUid = null, accountKeysLoaded = false, accountKeyTimer = null, suppressAccountKeyPush = false;
+        var rawLsSet = Storage.prototype.setItem, rawLsRemove = Storage.prototype.removeItem;
+        function scheduleAccountKeyPush() {
+          if (!accountKeyUid || !accountKeysLoaded || !fb) return;
+          clearTimeout(accountKeyTimer);
+          accountKeyTimer = setTimeout(pushAccountKeys, 600);
+        }
+        function pushAccountKeys() {
+          if (!accountKeyUid || !fb) return;
+          if (!state.auth.user || state.auth.user.uid !== accountKeyUid) return;
+          var data = { ts: Date.now() };
+          Object.keys(ACCOUNT_KEY_FIELDS).forEach(function (local) {
+            var v = '';
+            try { v = (localStorage.getItem(local) || '').trim(); } catch (e) {}
+            data[ACCOUNT_KEY_FIELDS[local]] = v || null; // null = 계정 문서에서 지움
+          });
+          fb.store.setPrivateKeys(accountKeyUid, data).catch(function (err) {
+            console.warn('키 계정 저장 실패 (Firestore 규칙 확인)', err);
+          });
+        }
+        Storage.prototype.setItem = function (k, v) {
+          rawLsSet.call(this, k, v);
+          if (this === localStorage && !suppressAccountKeyPush && (k in ACCOUNT_KEY_FIELDS)) scheduleAccountKeyPush();
+        };
+        Storage.prototype.removeItem = function (k) {
+          rawLsRemove.call(this, k);
+          if (this === localStorage && !suppressAccountKeyPush && (k in ACCOUNT_KEY_FIELDS)) scheduleAccountKeyPush();
+        };
+        function clearLocalAccountKeys() {
+          suppressAccountKeyPush = true;
+          try { Object.keys(ACCOUNT_KEY_FIELDS).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+          suppressAccountKeyPush = false;
+          try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
+        }
+        function loadAccountKeys(user) {
+          accountKeyUid = user.uid; accountKeysLoaded = false;
+          if (!fb) return;
+          fb.store.getPrivateKeys(user.uid).then(function (data) {
+            if (!state.auth.user || state.auth.user.uid !== user.uid) return;
+            if (data) {
+              suppressAccountKeyPush = true;
+              Object.keys(ACCOUNT_KEY_FIELDS).forEach(function (local) {
+                var v = data[ACCOUNT_KEY_FIELDS[local]];
+                if (typeof v === 'string' && v) rawLsSet.call(localStorage, local, v);
+                else rawLsRemove.call(localStorage, local);
+              });
+              suppressAccountKeyPush = false;
+              accountKeysLoaded = true;
+              try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
+            } else {
+              accountKeysLoaded = true;
+              // 계정 문서가 처음이면 이 기기에 있던 키를 올려서 옮깁니다.
+              var hasLocal = Object.keys(ACCOUNT_KEY_FIELDS).some(function (k) {
+                try { return !!(localStorage.getItem(k) || '').trim(); } catch (e) { return false; }
+              });
+              if (hasLocal) pushAccountKeys();
+            }
+          }).catch(function (err) {
+            console.warn('키 계정 불러오기 실패 (Firestore 규칙 확인)', err);
+          });
+        }
+
         var lastUid = null;
         function handleAuthUser(user) {
           var uid = user ? user.uid : null;
           if (lastUid && uid !== lastUid) {
             // 로그아웃/계정 변경: 다른 계정 파일이 남지 않게 슬롯을 비웁니다.
             clearSlots();
+            // 이전 계정 키·토큰도 이 기기에서 지웁니다 (새 계정 문서로 올라가는 것 방지).
+            accountKeyUid = null; accountKeysLoaded = false;
+            clearLocalAccountKeys();
           }
           lastUid = uid;
           state.auth.user = user
@@ -2439,6 +2513,7 @@
           renderAuth();
           render();
           if (user) {
+            loadAccountKeys(user);
             restoreSlotFromServer(0);
             restoreSlotFromServer(1);
           }
@@ -2593,6 +2668,18 @@
                 },
                 deleteChunk: function (slotKey, chunkId) {
                   return fsMod.deleteDoc(chunkRef(slotKey, chunkId));
+                },
+                // API 키·토큰 계정 저장: users/{uid}/private/keys (본인만 읽기/쓰기 규칙 필요)
+                getPrivateKeys: function (uid) {
+                  return fsMod.getDoc(fsMod.doc(db, 'users', uid, 'private', 'keys'))
+                    .then(function (snap) { return snap.exists() ? snap.data() : null; });
+                },
+                setPrivateKeys: function (uid, data) {
+                  var out = {};
+                  Object.keys(data).forEach(function (k) {
+                    out[k] = data[k] === null ? fsMod.deleteField() : data[k];
+                  });
+                  return fsMod.setDoc(fsMod.doc(db, 'users', uid, 'private', 'keys'), out, { merge: true });
                 }
               }
             };
@@ -7383,6 +7470,44 @@
             btn.setAttribute('aria-label', btn.title);
         });
     });
+})();
+</script>
+
+<script>
+// RS랭킹 새로 만들기: 관리자만 보이는 버튼(scriptDownload 안). GitHub 토큰은
+// 일봉 백엔드와 같은 키를 재사용하고, 로그인하면 계정 private 문서에도 저장된다.
+(function(){
+  var btn=document.getElementById('rsBuildBtn'), note=document.getElementById('rsBuildNote');
+  if(!btn) return;
+  var TOKEN_KEY='mbDailyGithubToken', REPO_KEY='mbDailyGithubRepo';
+  function repoInfo(){
+    try{ var r=JSON.parse(localStorage.getItem(REPO_KEY)||'null'); if(r&&r.owner&&r.repo) return r; }catch(e){}
+    var m=location.hostname.match(/^([^.]+)\.github\.io$/);
+    return {owner:m?m[1]:'pokerplayer-trader', repo:m?location.hostname:'pokerplayer-trader.github.io', ref:'main'};
+  }
+  function showLatest(){
+    fetch('data/rs/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(!j||!j.date) return;
+      note.innerHTML='최근 결과 '+j.date+': '+j.files.map(function(f){
+        return '<a href="data/rs/'+j.date+'/'+encodeURIComponent(f)+'" download>'+f+'</a>';
+      }).join(' · ');
+    }).catch(function(){});
+  }
+  showLatest();
+  btn.addEventListener('click',function(){
+    var token=localStorage.getItem(TOKEN_KEY)||'';
+    if(!token){ token=prompt('GitHub 토큰을 붙여넣으세요 (로그인한 계정 본인만 읽을 수 있는 곳에 저장돼요)'); if(!token) return; localStorage.setItem(TOKEN_KEY,token.trim()); }
+    var r=repoInfo(); btn.disabled=true; note.textContent='GitHub에 실행을 요청하는 중이에요…';
+    fetch('https://api.github.com/repos/'+r.owner+'/'+r.repo+'/actions/workflows/rs-download.yml/dispatches',{
+      method:'POST',headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify({ref:r.ref||'main'})
+    }).then(function(res){
+      if(res.status===204){ note.textContent='만드는 중이에요. 몇 분~수십 분 걸릴 수 있고, 끝나면 여기에 다운로드 링크가 떠요.';
+        var n=0,t=setInterval(function(){ showLatest(); if(++n>60) clearInterval(t); },30000);
+      } else { note.textContent='실행 요청 실패 (HTTP '+res.status+'). 토큰 권한(Actions 쓰기)을 확인하세요.'; }
+    }).catch(function(){ note.textContent='실행 요청에 실패했어요. 네트워크를 확인하세요.'; })
+    .then(function(){ btn.disabled=false; });
+  });
 })();
 </script>
 </body>
