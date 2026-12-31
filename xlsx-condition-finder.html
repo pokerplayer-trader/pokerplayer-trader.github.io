@@ -1105,7 +1105,7 @@
         .chevron, .small-btn { transition: none; }
       }
 
-      /* ---------- 지수 수익률 ---------- */
+      /* ---------- 지수·매크로 동향 ---------- */
       .index-section {
         margin-top: 20px;
         background: linear-gradient(180deg, var(--card-2), var(--card));
@@ -1131,6 +1131,14 @@
         padding: 13px 16px; min-height: 3.5rem;
       }
       .index-row + .index-row { border-top: 1px solid var(--line); }
+      .index-chart-btn {
+        flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        border: 1px solid var(--line); border-radius: 9px;
+        background: var(--card-2); color: var(--muted); cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+      .index-chart-btn:hover { border-color: var(--blue); color: var(--blue-bright); }
       .index-name {
         flex: 0 1 auto; min-width: 0;
         font-weight: 750; font-size: 1.02rem;
@@ -1631,7 +1639,9 @@
         <div id="industryRanking" class="industry-ranking-wrap"></div>
       </section>
 
-      <section class="index-section" id="indexPerf" aria-label="지수 수익률"></section>
+      <section class="index-section" id="indexPerf" aria-label="지수 동향"></section>
+
+      <section class="index-section" id="macroPerf" aria-label="매크로 동향"></section>
 
       <div class="results" id="results"></div>
     </main>
@@ -1699,6 +1709,7 @@
         var industryRankingEl = document.getElementById('industryRanking');
         var industryViewEl = document.getElementById('industryView');
         var indexEl = document.getElementById('indexPerf');
+        var macroEl = document.getElementById('macroPerf');
         var resultsEl = document.getElementById('results');
         var authBoxEl = document.getElementById('authBox');
         var scriptDownloadEl = document.getElementById('scriptDownload');
@@ -3808,45 +3819,56 @@
           return value > 0 ? 'pvalue pos' : 'pvalue neg';
         }
 
-        // ---------- 지수 수익률 ----------
+        // ---------- 지수·매크로 동향 ----------
         // 파일 업로드와 무관하게 페이지가 열리면 TradingView 스캐너에서
-        // 네 지수의 기간별 수익률(Perf.1M/3M/6M/Y, % 단위)을 조회해
-        // 산업 헤더와 같은 형식(Perf Month → Quart → Half → Year)으로
-        // 보여 줍니다. 조회에 실패해도 이 섹션 안에서만 안내하고
-        // 나머지 기능은 그대로 동작합니다.
+        // 기간별 수익률(Perf.1M/3M/6M/Y, % 단위)을 조회해 산업 헤더와
+        // 같은 형식(Perf Month → Quart → Half → Year)으로 보여 줍니다.
+        // 각 행 오른쪽 차트 버튼은 기존 종목 차트 창을 TradingView
+        // 차트로 엽니다(지수·원자재·코인은 Alpaca 주식 일봉이 없음).
+        // 조회에 실패해도 해당 섹션 안에서만 안내하고 나머지 기능은
+        // 그대로 동작합니다.
         var INDEX_DEFS = [
           { ticker: 'SP:SPX', name: 'S&P 500' },
           { ticker: 'NASDAQ:NDX', name: 'NASDAQ 100' },
           { ticker: 'DJ:DJI', name: 'DOW 30' },
-          { ticker: 'TVC:RUT', name: 'RUSSELL 2000' }
+          { ticker: 'TVC:RUT', name: 'RUSSELL 2000' },
+          { ticker: 'NASDAQ:SOX', name: 'PHLX SOX' }
         ];
-        var indexState = { status: 'loading', values: null, fetchedAt: null };
-        var indexRequestSeq = 0;
+        var MACRO_DEFS = [
+          { ticker: 'TVC:GOLD', name: 'Gold' },
+          { ticker: 'TVC:SILVER', name: 'Silver' },
+          { ticker: 'TVC:USOIL', name: 'WTI Crude Oil' },
+          { ticker: 'BITSTAMP:BTCUSD', name: 'Bitcoin' },
+          { ticker: 'BITSTAMP:ETHUSD', name: 'Ethereum' }
+        ];
+        var indexState = { status: 'loading', values: null, fetchedAt: null, seq: 0 };
+        var macroState = { status: 'loading', values: null, fetchedAt: null, seq: 0 };
 
-        function renderIndex() {
-          indexEl.innerHTML = '';
+        function renderPerfSection(sectionEl, defs, state, title, fetchFn) {
+          if (!sectionEl) return;
+          sectionEl.innerHTML = '';
           var head = el('div', 'index-head');
-          head.appendChild(el('h2', null, '지수 수익률'));
+          head.appendChild(el('h2', null, title));
           head.appendChild(el('span', 'acc-spacer'));
-          if (indexState.fetchedAt) {
+          if (state.fetchedAt) {
             head.appendChild(el('span', 'index-meta',
-              formatDateTime(indexState.fetchedAt) + ' 조회'));
-          } else if (indexState.status === 'loading') {
+              formatDateTime(state.fetchedAt) + ' 조회'));
+          } else if (state.status === 'loading') {
             head.appendChild(el('span', 'index-meta', '불러오는 중…'));
           }
           var refreshBtn = el('button', 'small-btn index-refresh');
           refreshBtn.type = 'button';
-          refreshBtn.disabled = indexState.status === 'loading';
+          refreshBtn.disabled = state.status === 'loading';
           refreshBtn.appendChild(iconSpan(ICONS.change));
           refreshBtn.appendChild(el('span', null, '새로고침'));
-          refreshBtn.addEventListener('click', fetchIndexPerf);
+          refreshBtn.addEventListener('click', fetchFn);
           head.appendChild(refreshBtn);
-          indexEl.appendChild(head);
+          sectionEl.appendChild(head);
 
-          if (indexState.values) {
+          if (state.values) {
             var rows = el('div', 'index-rows');
-            INDEX_DEFS.forEach(function (def) {
-              var item = indexState.values[def.ticker] || {};
+            defs.forEach(function (def) {
+              var item = state.values[def.ticker] || {};
               var row = el('div', 'index-row');
               var nameEl = el('span', 'index-name', def.name);
               nameEl.title = def.name;
@@ -3861,36 +3883,54 @@
                 perfGroup.appendChild(perf);
               });
               row.appendChild(perfGroup);
+              var chartBtn = el('button', 'index-chart-btn');
+              chartBtn.type = 'button';
+              chartBtn.title = def.name + ' 차트';
+              chartBtn.setAttribute('aria-label', def.name + ' 차트 열기');
+              chartBtn.appendChild(iconSpan(ICONS.chart));
+              chartBtn.addEventListener('click', function () {
+                if (window.__openStockChart) {
+                  window.__openStockChart(def.ticker, { tvOnly: true });
+                }
+              });
+              row.appendChild(chartBtn);
               rows.appendChild(row);
             });
-            indexEl.appendChild(rows);
+            sectionEl.appendChild(rows);
           }
 
-          if (indexState.status === 'error') {
+          if (state.status === 'error') {
             var note = el('div', 'index-note');
-            note.appendChild(el('strong', null, '지수 수익률을 불러오지 못했습니다.'));
+            note.appendChild(el('strong', null, title + '을 불러오지 못했습니다.'));
             note.appendChild(document.createTextNode(
               '네트워크 연결을 확인한 뒤 다시 시도해 주세요.' +
-              (indexState.values ? ' 위 값은 마지막으로 조회한 값입니다.' : '')));
+              (state.values ? ' 위 값은 마지막으로 조회한 값입니다.' : '')));
             var retryBtn = el('button', 'small-btn', '다시 시도');
             retryBtn.type = 'button';
-            retryBtn.addEventListener('click', fetchIndexPerf);
+            retryBtn.addEventListener('click', fetchFn);
             note.appendChild(document.createElement('br'));
             note.appendChild(retryBtn);
-            indexEl.appendChild(note);
-          } else if (!indexState.values) {
+            sectionEl.appendChild(note);
+          } else if (!state.values) {
             var loading = el('div', 'index-note');
-            loading.appendChild(el('strong', null, '지수 수익률을 불러오는 중입니다.'));
+            loading.appendChild(el('strong', null, title + '을 불러오는 중입니다.'));
             loading.appendChild(document.createTextNode(
-              'S&P 500 · NASDAQ 100 · DOW 30 · RUSSELL 2000'));
-            indexEl.appendChild(loading);
+              defs.map(function (d) { return d.name; }).join(' · ')));
+            sectionEl.appendChild(loading);
           }
         }
 
-        function fetchIndexPerf() {
-          var seq = ++indexRequestSeq;
-          indexState.status = 'loading';
-          renderIndex();
+        function renderIndex() {
+          renderPerfSection(indexEl, INDEX_DEFS, indexState, '지수 동향', fetchIndexPerf);
+        }
+        function renderMacro() {
+          renderPerfSection(macroEl, MACRO_DEFS, macroState, '매크로 동향', fetchMacroPerf);
+        }
+
+        function fetchPerf(defs, state, renderFn) {
+          var seq = ++state.seq;
+          state.status = 'loading';
+          renderFn();
           var controller = null;
           var timer = null;
           if (typeof AbortController !== 'undefined') {
@@ -3904,25 +3944,25 @@
             headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify({
               symbols: {
-                tickers: INDEX_DEFS.map(function (d) { return d.ticker; }),
+                tickers: defs.map(function (d) { return d.ticker; }),
                 query: { types: [] }
               },
               columns: ['name', 'close', 'Perf.1M', 'Perf.3M', 'Perf.6M', 'Perf.Y'],
-              range: [0, INDEX_DEFS.length]
+              range: [0, defs.length]
             }),
             signal: controller ? controller.signal : undefined
           }).then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
             return res.json();
           }).then(function (json) {
-            if (seq !== indexRequestSeq) return;
+            if (seq !== state.seq) return;
             var byTicker = {};
             (json && json.data ? json.data : []).forEach(function (row) {
               if (row && row.s && Array.isArray(row.d)) byTicker[row.s] = row.d;
             });
             var values = {};
             var found = 0;
-            INDEX_DEFS.forEach(function (def) {
+            defs.forEach(function (def) {
               var d = byTicker[def.ticker];
               if (!d) return;
               found++;
@@ -3934,19 +3974,22 @@
                 half: num(d[4]), year: num(d[5])
               };
             });
-            if (!found) throw new Error('no index data');
-            indexState.values = values;
-            indexState.fetchedAt = Date.now();
-            indexState.status = 'ready';
-            renderIndex();
+            if (!found) throw new Error('no perf data');
+            state.values = values;
+            state.fetchedAt = Date.now();
+            state.status = 'ready';
+            renderFn();
           }).catch(function () {
-            if (seq !== indexRequestSeq) return;
-            indexState.status = 'error';
-            renderIndex();
+            if (seq !== state.seq) return;
+            state.status = 'error';
+            renderFn();
           }).then(function () {
             if (timer) clearTimeout(timer);
           });
         }
+
+        function fetchIndexPerf() { fetchPerf(INDEX_DEFS, indexState, renderIndex); }
+        function fetchMacroPerf() { fetchPerf(MACRO_DEFS, macroState, renderMacro); }
 
         // 분류별 펼침 상태. 처음에는 전부 닫힌 상태로 시작하고,
         // 파일 재업로드·롱/숏 토글 전환 시에도 닫힌 상태가 기본입니다.
@@ -6923,6 +6966,7 @@
         renderAuth();
         render();
         fetchIndexPerf();
+        fetchMacroPerf();
         initFirebase();
       })();
     </script>
@@ -6980,7 +7024,7 @@
         function applyKeyChange() {
             try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
             syncKeyPanel();
-            if (chartFullSymbol && backdrop.classList.contains('open')) openChart(chartFullSymbol);
+            if (chartFullSymbol && backdrop.classList.contains('open')) openChart(chartFullSymbol, chartTvOnly ? { tvOnly: true } : undefined);
         }
         if (saveKeyBtn) saveKeyBtn.addEventListener('click', function () {
             var k = (keyInput.value || '').trim(), sec = (secretInput.value || '').trim();
@@ -6995,7 +7039,7 @@
         [keyInput, secretInput].forEach(function (inp) { inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && saveKeyBtn) saveKeyBtn.click(); e.stopPropagation(); }); });
     })();
 
-        var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '';
+        var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '', chartTvOnly = false;
         if (!backdrop || !body || !modal || !head) return;
         // Alpaca 키는 대시보드와 같은 localStorage 이름으로 저장해 같은 주소에서는 공유한다.
         function getAlpacaKeys() {
@@ -7407,15 +7451,16 @@
             }
         } catch (e) {}
     }
-    function openChart(symbol) {
+    function openChart(symbol, opts) {
         chartFullSymbol = symbol;
+        chartTvOnly = !!(opts && opts.tvOnly);
         modal.removeAttribute('style'); backdrop.classList.remove('dragging');
         title.textContent = symbol;
         chartSymbol = String(symbol).split(':').pop().replace('/', '.').replace('-', '.');
         var seq = ++chartSeq;
         if (chartTimer) { clearInterval(chartTimer); chartTimer = null; }
         backdrop.classList.add('open'); backdrop.setAttribute('aria-hidden', 'false');
-        if (window.__alpaca && window.__alpaca.has()) {
+        if (!chartTvOnly && window.__alpaca && window.__alpaca.has()) {
             if (sub) sub.textContent = '일봉 · Alpaca 실시간';
             if (saveBtn) saveBtn.classList.remove('show');
             body.innerHTML = '<div class="alpaca-chart-msg">Alpaca 일봉 불러오는 중…</div>';
