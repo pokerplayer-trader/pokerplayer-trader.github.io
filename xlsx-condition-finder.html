@@ -234,6 +234,26 @@
       .rs-files-links a { color: #93c5fd; text-decoration: none; overflow-wrap: anywhere; }
       .rs-files-links a:hover { text-decoration: underline; }
       .rs-files-msg { color: var(--faint); line-height: 1.55; }
+      .rs-files-search { margin-top: 10px; }
+      .rs-files-search input {
+        width: 100%; box-sizing: border-box; border: 1px solid var(--line-strong);
+        border-radius: 8px; background: rgba(255,255,255,.06); color: inherit;
+        padding: 8px 10px; font: inherit; font-size: 0.86rem;
+      }
+      .rs-files-search input::placeholder { color: var(--faint); }
+      .rs-files-pager {
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+        font-size: 0.84rem; color: var(--muted); min-height: 32px; box-sizing: border-box;
+      }
+      .rs-files-pager button {
+        border: 1px solid rgba(96,165,250,.55); background: var(--blue-soft); color: #dbeafe;
+        border-radius: 999px; width: 32px; height: 32px; padding: 0; font: inherit;
+        font-size: 1rem; font-weight: 800; line-height: 1; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .rs-files-pager button:disabled { opacity: .35; cursor: default; }
+      .rs-files-page-info { min-width: 150px; text-align: center; font-weight: 700; }
       @media (prefers-reduced-motion: reduce) { .download-btn { transition: none; } }
       @media (max-width: 640px) {
         .script-download { align-items: flex-start; width: 100%; padding-top: 0; }
@@ -1540,7 +1560,15 @@
                 <span class="rs-files-title">GitHub에 저장된 RS 파일</span>
                 <button type="button" class="rs-files-refresh" id="rsFilesRefresh">새로고침</button>
               </div>
+              <div class="rs-files-search">
+                <input type="search" id="rsFilesSearch" placeholder="날짜나 파일명으로 검색 (예: 2026-12-31)" aria-label="저장된 RS 파일 검색">
+              </div>
               <div class="rs-files-body" id="rsFilesBody"><div class="rs-files-msg">불러오는 중이에요…</div></div>
+              <div class="rs-files-pager">
+                <button type="button" id="rsFilesPrev" aria-label="이전 페이지" title="이전 페이지" disabled>&#8249;</button>
+                <span class="rs-files-page-info" id="rsFilesPageInfo">1 / 1 페이지</span>
+                <button type="button" id="rsFilesNext" aria-label="다음 페이지" title="다음 페이지" disabled>&#8250;</button>
+              </div>
             </div>
           </div>
         </div>
@@ -7533,7 +7561,10 @@
 (function(){
   var btn=document.getElementById('rsBuildBtn'), note=document.getElementById('rsBuildNote');
   var filesBtn=document.getElementById('rsFilesBtn'), filesPanel=document.getElementById('rsFilesPanel'),
-      filesBody=document.getElementById('rsFilesBody'), filesRefresh=document.getElementById('rsFilesRefresh');
+      filesBody=document.getElementById('rsFilesBody'), filesRefresh=document.getElementById('rsFilesRefresh'),
+      filesSearch=document.getElementById('rsFilesSearch'),
+      filesPrev=document.getElementById('rsFilesPrev'), filesNext=document.getElementById('rsFilesNext'),
+      filesPageInfo=document.getElementById('rsFilesPageInfo');
   if(!btn||!note) return;
   var TOKEN_KEY='mbDailyGithubToken', REPO_KEY='mbDailyGithubRepo', WORKFLOW='rs-download.yml';
   var latestSig='', watching=false;
@@ -7603,14 +7634,54 @@
       });
     });
   }
-  function renderRsFiles(result){
+  // 날짜 폴더 기준 한 페이지 20개, 화살표로 넘기고 날짜/파일명으로 검색한다.
+  var RS_FILES_PER_PAGE=20;
+  var rsFilesGroups=null, rsFilesPage=1, rsFilesQuery='';
+  function filteredRsGroups(){
+    if(!rsFilesGroups) return [];
+    var q=rsFilesQuery.trim().toLowerCase();
+    if(!q) return rsFilesGroups;
+    var out=[];
+    rsFilesGroups.forEach(function(g){
+      if(g.date.toLowerCase().indexOf(q)>=0){ out.push(g); return; }
+      var matched=g.files.filter(function(f){ return f.name.toLowerCase().indexOf(q)>=0; });
+      if(matched.length) out.push({date:g.date, files:matched});
+    });
+    return out;
+  }
+  function renderRsFiles(){
     if(!filesBody) return;
-    if(!result.groups.length){
-      filesBody.innerHTML='<div class="rs-files-msg">아직 저장된 RS 파일이 없어요. '+
-        '&quot;RS랭킹 새로 만들기&quot;를 눌러 먼저 만들어 주세요.</div>';
+    if(!rsFilesGroups){
+      filesBody.innerHTML='<div class="rs-files-msg">불러오는 중이에요…</div>';
+      if(filesPageInfo) filesPageInfo.textContent='1 / 1 페이지';
+      if(filesPrev) filesPrev.disabled=true;
+      if(filesNext) filesNext.disabled=true;
       return;
     }
-    filesBody.innerHTML=result.groups.map(function(g){
+    if(!rsFilesGroups.length){
+      filesBody.innerHTML='<div class="rs-files-msg">아직 저장된 RS 파일이 없어요. '+
+        '&quot;RS랭킹 새로 만들기&quot;를 눌러 먼저 만들어 주세요.</div>';
+      if(filesPageInfo) filesPageInfo.textContent='1 / 1 페이지';
+      if(filesPrev) filesPrev.disabled=true;
+      if(filesNext) filesNext.disabled=true;
+      return;
+    }
+    var groups=filteredRsGroups();
+    var totalPages=Math.max(1, Math.ceil(groups.length/RS_FILES_PER_PAGE));
+    if(rsFilesPage>totalPages) rsFilesPage=totalPages;
+    if(rsFilesPage<1) rsFilesPage=1;
+    if(filesPageInfo){
+      filesPageInfo.textContent=rsFilesPage+' / '+totalPages+' 페이지 · '+
+        (rsFilesQuery.trim()?'검색 결과 ':'전체 ')+groups.length+'개 날짜';
+    }
+    if(filesPrev) filesPrev.disabled=rsFilesPage<=1;
+    if(filesNext) filesNext.disabled=rsFilesPage>=totalPages;
+    if(!groups.length){
+      filesBody.innerHTML='<div class="rs-files-msg">검색 결과가 없어요. 날짜나 파일명을 다르게 입력해 보세요.</div>';
+      return;
+    }
+    var start=(rsFilesPage-1)*RS_FILES_PER_PAGE;
+    filesBody.innerHTML=groups.slice(start,start+RS_FILES_PER_PAGE).map(function(g){
       var links=g.files.map(function(f){
         return '<a href="'+escHtml(rawFileUrl(f.path))+'" data-rs-path="'+escHtml(f.path)+
           '" data-rs-name="'+escHtml(f.name)+'" download>'+escHtml(f.name)+'</a>';
@@ -7618,6 +7689,7 @@
       return '<div class="rs-files-date"><div class="rs-files-date-name">'+escHtml(g.date)+
         '</div><div class="rs-files-links">'+links+'</div></div>';
     }).join('');
+    filesBody.scrollTop=0;
   }
   var rsFilesLoading=false;
   function loadRsFiles(){
@@ -7625,7 +7697,10 @@
     rsFilesLoading=true;
     if(filesRefresh) filesRefresh.disabled=true;
     filesBody.innerHTML='<div class="rs-files-msg">GitHub에서 파일 목록을 불러오는 중이에요…</div>';
-    fetchRsFileGroups().then(renderRsFiles).catch(function(e){
+    fetchRsFileGroups().then(function(result){
+      rsFilesGroups=result.groups||[];
+      renderRsFiles();
+    }).catch(function(e){
       filesBody.innerHTML='<div class="rs-files-msg">'+escHtml(e&&e.message?e.message:'파일 목록을 불러오지 못했어요.')+'</div>';
     }).then(function(){
       rsFilesLoading=false;
@@ -7641,6 +7716,18 @@
       if(open) loadRsFiles();
     });
     if(filesRefresh) filesRefresh.addEventListener('click',loadRsFiles);
+    if(filesSearch) filesSearch.addEventListener('input',function(){
+      rsFilesQuery=filesSearch.value||'';
+      rsFilesPage=1;
+      renderRsFiles();
+    });
+    if(filesPrev) filesPrev.addEventListener('click',function(){
+      if(rsFilesPage>1){ rsFilesPage--; renderRsFiles(); }
+    });
+    if(filesNext) filesNext.addEventListener('click',function(){
+      var totalPages=Math.max(1, Math.ceil(filteredRsGroups().length/RS_FILES_PER_PAGE));
+      if(rsFilesPage<totalPages){ rsFilesPage++; renderRsFiles(); }
+    });
     // CSV는 화면에 열리지 않고 파일로 받아지게 한다.
     filesBody.addEventListener('click',function(e){
       var a=e.target.closest?e.target.closest('a[data-rs-path]'):null;
