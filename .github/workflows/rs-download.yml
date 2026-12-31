@@ -1,0 +1,48 @@
+name: RS 랭킹 + 산업 랭킹 만들기
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rs-download
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 패키지 설치
+        run: pip install yfinance pandas requests
+      - name: 날짜 폴더 정하기 (뉴욕 날짜)
+        id: d
+        run: echo "date=$(TZ=America/New_York date +%F)" >> "$GITHUB_OUTPUT"
+      - name: RS 랭킹 실행
+        env:
+          RS_AUTO: "1"
+          RS_OUTPUT_DIR: ${{ github.workspace }}/data/rs/${{ steps.d.outputs.date }}
+        run: python scripts/rs_rating.py
+      - name: Finviz 산업 랭킹 실행
+        run: python scripts/finviz_industry.py --no-pause --output "data/rs/${{ steps.d.outputs.date }}/industry_${{ steps.d.outputs.date }}.csv"
+      - name: 최신 안내 파일 쓰기
+        run: |
+          python - <<'PY'
+          import json, os, glob
+          date = "${{ steps.d.outputs.date }}"
+          files = sorted(os.path.basename(p) for p in glob.glob(f"data/rs/{date}/*.csv"))
+          assert any(f.startswith("RS_Rating_") for f in files), files
+          assert any(f.startswith("industry_") for f in files), files
+          with open("data/rs/latest.json", "w", encoding="utf-8") as f:
+              json.dump({"date": date, "files": files}, f, ensure_ascii=False)
+          print(date, files)
+          PY
+      - name: 결과 저장소에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "data/rs/${{ steps.d.outputs.date }}" data/rs/latest.json
+          git diff --cached --quiet || git commit -m "RS ranking ${{ steps.d.outputs.date }}"
+          git push
