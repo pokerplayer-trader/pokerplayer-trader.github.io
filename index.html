@@ -5711,7 +5711,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { hasNh.add(x.sym); nh++; nhList.push(x); }
                         for (const x of saved.nl || []) if (!hasNl.has(x.sym)) { hasNl.add(x.sym); nl++; nlList.push(x); }
                     }
-                    // 5분 역산 저장본(nhnlEst10)은 카드 개수에 합치지 않는다.
+                    // 5분 역산 저장본(nhnlEst12)은 카드 개수에 합치지 않는다.
                     // 역산 목록은 장중 어느 시점의 목록이라, 최종 확정에서
                     // 빠진 종목이 남아 있을 수 있다. 합치면 전날 확정값
                     // 101/325가 101/326으로 바뀐다(2026-12-31 사례).
@@ -5769,12 +5769,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 // 않고, 차트 쪽이 필요할 때 오늘 목록을 직접 받게 둔다.
                 if (!(preHold && nyNow && nyNow.min >= 256)) {
                     nhnlLists = { nh: nhList, nl: nlList, nhCount: nh, nlCount: nl, date: listDate };
-                    // 카드에 표시한 값을 5분 구간별로 그대로 저장 (차트는 이 값을 우선 사용)
+                    // 카드에 표시한 값을 5분 구간별로 저장 (차트는 이 값을 우선 사용).
+                    // 프리장 카드 값은 15분 지연 데이터라 현재 시각 구간에 찍으면
+                    // 04:36에 04:35 봉이 생긴다. 데이터 시각(16분 전 안전마진
+                    // 포함) 구간에 기록해 04:36에는 04:20 봉까지만 생기게 한다.
+                    // 정규장은 IEX 실시간이라 현재 구간 그대로 기록한다.
                     const today = lp ? lp.year + '-' + String(lp.month).padStart(2, '0') + '-' + String(lp.day).padStart(2, '0') : null;
                     if (listDate && listDate === today && lp.min >= 240 && lp.min < 960 && heatmapSession() !== 'closed' && !preHold) {
-                        const rec = readNhNlRec(listDate);
-                        rec[Math.floor(lp.min / 5) * 5] = [nh, nl];
-                        try { localStorage.setItem('nhnlCardRec10', JSON.stringify({ date: listDate, rec })); } catch (e) {}
+                        const recMin = pre ? lp.min - 16 : lp.min;
+                        if (recMin >= 240) {
+                            const rec = readNhNlRec(listDate);
+                            rec[Math.floor(recMin / 5) * 5] = [nh, nl];
+                            try { localStorage.setItem('nhnlCardRec11', JSON.stringify({ date: listDate, rec })); } catch (e) {}
+                        }
                     }
                 }
             }
@@ -5819,7 +5826,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
     function readNhNlRec(date) {
-        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec10') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
+        // nhnlCardRec11: 프리장 기록을 데이터 시각 구간으로 옮긴 뒤의 저장본.
+        // 옛 nhnlCardRec10은 현재 시각 구간에 찍힌 봉(예: 04:35)이 섞여 버린다.
+        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec11') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
     }
     function getAlpacaKeys() {
         try {
@@ -6013,7 +6022,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (nhnlEst && nhnlEst.date === date) return nhnlEst;
         nhnlEst = null;
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlEst10') || 'null');
+            const o = JSON.parse(localStorage.getItem('nhnlEst12') || 'null');
             if (o && o.date === date && o.entries) nhnlEst = o;
             // 날짜가 다르면 오늘 것으로 쓰지 않지만, 새 거래일 데이터가
             // 확인돼 새 저장본으로 덮어쓸 때까지 전날 저장본은 지우지 않는다.
@@ -6021,7 +6030,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         return nhnlEst;
     }
     function nhnlEstSave() {
-        try { localStorage.setItem('nhnlEst10', JSON.stringify(nhnlEst)); } catch (e) {}
+        try { localStorage.setItem('nhnlEst12', JSON.stringify(nhnlEst)); } catch (e) {}
     }
     function nhnlEstLists(est) {
         return {
@@ -6375,21 +6384,45 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (sess && !(nhnlData && nhnlData.date === sess.date)) hydrateNhNlEst(sess);
         const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
         const rec = sess ? readNhNlRec(sess.date) : {};
-        const recM = Object.keys(rec).map(Number).sort((a, b) => a - b);
+        const todayKey0 = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
+        // 지연 구간은 한 봉 더 물리지 않는다. 15분 지연이면 04:00 봉부터
+        // 그려야 하고, 건너뛰고 04:15 봉부터 생기면 안 된다.
+        // 04:36 ET면 지연으로 확인된 구간은 04:20 봉까지다.
+        const estCutoff = (sess && sess.date === todayKey0 && p.min < 976)
+            ? 240 + Math.floor(Math.max(0, p.min - 16 - 240) / 5) * 5 : Infinity;
+        // 프리장 실제 기록 봉도 지연 구간 밖은 그리지 않는다. 기록을 데이터
+        // 시각 구간으로 옮겼지만, 옛 저장본이나 시계 어긋남으로 현재 시각
+        // 봉(예: 04:35)이 남아 있어도 화면에 뜨지 않게 이중으로 막는다.
+        // 정규장은 IEX 실시간 기록이라 제한하지 않는다.
+        const recCutoff = (sess && sess.date === todayKey0 && p.min >= 240 && p.min < 570)
+            ? estCutoff : Infinity;
+        const recM = Object.keys(rec).map(Number).filter(m => m <= recCutoff).sort((a, b) => a - b);
         // 실제 기록이 있는 구간은 진하게, 기록이 빈 구간은 이전 값으로 채우지 않고
         // 역산 추정값을 투명 봉으로 그린다. 추정값도 없으면 빈칸으로 둔다.
         const byM = new Map();
-        // 추정 봉은 실제 기록이 시작되기 전까지만. 기록 봉 뒤에 추정값을
-        // 이어 붙이면 현재 누적값보다 낮아 삐죽 솟았다 꺼지는 모양이 된다.
-        const firstRecM = recM.length ? recM[0] : Infinity;
-        // 오늘 차트에서는 지연 SIP로 확인된 구간 밖 추정 봉을 그리지 않는다.
-        // 저장본이 옛 방식이어도 15분 공백 과거 봉이 현재값을 따라오지 않는다.
-        const todayKey0 = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
-        const estCutoff = (sess && sess.date === todayKey0 && p.min < 976)
-            ? 240 + Math.floor(Math.max(0, p.min - 16 - 240) / 5) * 5 : Infinity;
-        raw.forEach(pt => { if (!rec[pt.m] && pt.m < firstRecM && pt.m <= estCutoff) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
+        const lastRecM = recM.length ? recM[recM.length - 1] : -Infinity;
+        raw.forEach(pt => {
+            if (rec[pt.m] && pt.m <= recCutoff) return;
+            if (pt.m > estCutoff) return;
+            // 추정 봉은 실제 기록 구간 안의 빈 구간과 기록 시작 전까지만.
+            // 마지막 기록 봉 뒤로 연장하면 과거 공백 봉이 현재값을 따라온다.
+            // (프리장 기록을 데이터 시각으로 옮겨 정규장 개장 때 09:15~09:25
+            // 구간이 비는데, 그 빈 구간은 이 규칙으로 추정 봉이 메운다.)
+            if (recM.length && pt.m > lastRecM) return;
+            if (!pt.nh && !pt.nl) return;   // 0인 첫 봉이 순값 선을 V자로 꺾는다
+            // 추정 봉이 다음 실제 기록 값보다 크면 현재 누적값이 과거로
+            // 새어 들어간 것이므로 다음 기록 이하로 묶는다.
+            const nextM = recM.find(m => m > pt.m);
+            const cap = nextM != null ? rec[nextM] : null;
+            byM.set(pt.m, { m: pt.m, up: cap ? Math.min(pt.nh, cap[0]) : pt.nh, down: cap ? Math.min(pt.nl, cap[1]) : pt.nl, est: true });
+        });
         recM.forEach(m => byM.set(m, { m, up: rec[m][0], down: rec[m][1] }));
         let pts = [...byM.values()].sort((a, b) => a.m - b.m);
+        // 누적 개수는 줄어들 수 없다. 추정->실제 경계에서 값이 튀지 않게
+        // 단조 증가로 맞춘다(실제 기록 값 자체는 바꾸지 않는다).
+        for (let i = 1; i < pts.length; i++) {
+            if (pts[i].est) { pts[i].up = Math.max(pts[i].up, pts[i-1].up); pts[i].down = Math.max(pts[i].down, pts[i-1].down); }
+        }
         // 전날 확정 개수가 심어진 날짜는 차트 마지막 봉도 그 개수로 맞춘다.
         // 역산 목록만으로는 프리장에서만 찍은 종목이 빠져 91/316처럼
         // 카드(101/325)와 어긋난다.
