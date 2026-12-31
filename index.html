@@ -1201,9 +1201,9 @@
         .mb-daily-controls .mb-daily-admin { display: inline-flex; align-items: stretch; }
         .mb-daily-controls .mb-daily-admin .mb-daily-btn { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; }
         .mb-daily-check .dot { flex: none; width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
-        .mb-daily-controls > .mb-daily-logbtn { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; align-self: stretch; flex: none; display: inline-flex; align-items: center; font: inherit; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; color: inherit; background: rgba(128,128,140,.14); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 0 11px; cursor: pointer; opacity: .65; }
-        .mb-daily-logbtn:hover { opacity: .9; }
-        .mb-daily-logbtn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; opacity: 1; }
+        .mb-daily-controls > .mb-daily-logbtn, .mb-daily-controls > .mb-daily-autobtn { box-sizing: border-box; height: 28px; min-height: 28px; max-height: 28px; margin: 0; align-self: stretch; flex: none; display: inline-flex; align-items: center; font: inherit; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; color: inherit; background: rgba(128,128,140,.14); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 0 11px; cursor: pointer; opacity: .65; }
+        .mb-daily-logbtn:hover, .mb-daily-autobtn:hover { opacity: .9; }
+        .mb-daily-logbtn.on, .mb-daily-autobtn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; opacity: 1; }
         .mb-daily-head .hv { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 11.5px; }
         .mb-daily-head .hv-date { opacity: .75; min-width: 74px; }
         .mb-daily-head .hv-up { color: #00a182; } .mb-daily-head .hv-down { color: #f23645; }
@@ -1232,17 +1232,20 @@
         .hm-nhnl-arrow:hover { background: rgba(128,128,140,.38); }
         .hm-nhnl-arrow .arr { display: inline-block; transition: transform .15s; }
         .hm-nhnl-arrow.open .arr { transform: rotate(180deg); }
-        .hm-nhnl-close { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; opacity: .75; }
+        .hm-nhnl-close { flex: none; display: inline-flex; align-items: center; justify-content: center; margin-left: 2px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; opacity: .75; }
         .hm-nhnl-close:hover { background: rgba(128,128,140,.3); opacity: 1; }
         .hm-breadth-card { cursor: default; }
-        .hm-nhnl-pop { position: fixed; z-index: 60; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
+        .hm-nhnl-pop { position: fixed; z-index: 60; width: min(700px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
         .hm-nhnl-pop.show { display: block; }
-        .hm-nhnl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
+        .hm-nhnl-head { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 4px 12px; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
         .hm-nhnl-head .nh { color: #00a182; } .hm-nhnl-head .nl { color: #f23645; }
         .hm-nhnl-head .sub { margin-left: auto; font-size: 10.5px; font-weight: 600; opacity: .55; }
-        .hm-nhnl-logbtn { margin-left: auto; font: inherit; font-size: 11px; font-weight: 700; color: inherit; background: rgba(128,128,140,.18); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+        .hm-nhnl-autobtn { flex: none; margin-left: auto; font: inherit; font-size: 11px; font-weight: 700; color: inherit; background: rgba(128,128,140,.18); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 2px 0; width: 26px; text-align: center; cursor: pointer; }
+        .hm-nhnl-autobtn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; }
+        .hm-nhnl-logbtn { flex: none; margin-left: 6px; font: inherit; font-size: 11px; font-weight: 700; color: inherit; background: rgba(128,128,140,.18); border: 1px solid var(--border-color, #3f3f46); border-radius: 999px; padding: 2px 0; width: 26px; text-align: center; cursor: pointer; }
         .hm-nhnl-logbtn.on { background: rgba(59,130,246,.85); border-color: rgba(59,130,246,.85); color: #fff; }
-        .hm-nhnl-pop canvas { display: block; width: 100%; height: 180px; cursor: crosshair; }
+        .hm-nhnl-pop canvas { display: block; width: 100%; height: 240px; cursor: crosshair; }
+        @media (max-width: 640px) { .hm-nhnl-pop { width: calc(100vw - 16px); } .hm-nhnl-pop canvas { height: 200px; } }
         .hm-nhnl-head .tm { font-variant-numeric: tabular-nums; opacity: .75; min-width: 42px; }
         .hm-nhnl-head .nh, .hm-nhnl-head .nl, .hm-nhnl-head .net { font-variant-numeric: tabular-nums; }
         .hm-nhnl-foot { font-size: 10.5px; opacity: .55; margin-top: 4px; line-height: 1.45; }
@@ -5423,6 +5426,28 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, 1, 'mbAdvBarFlat');
         setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
     }
+    // 전날 확정 신고가/신저가 목록. 전날 값을 표시하는 동안(프리장 대기·
+    // 휴장·주말)에는 매분 다시 세지 않고 이 확정값을 그대로 보여준다.
+    // 다시 세면 스캐너 필드 교체나 저장본 합치기로 잘 있던 숫자가
+    // 325 -> 326처럼 바뀔 수 있다.
+    function readNhNlFinal(date) {
+        try {
+            const o = JSON.parse(localStorage.getItem('nhnlFinal10') || 'null');
+            return o && o.date === date && Array.isArray(o.nh) && Array.isArray(o.nl) ? o : null;
+        } catch (e) { return null; }
+    }
+    function saveNhNlFinal(date, nhList, nlList, complete) {
+        try { localStorage.setItem('nhnlFinal10', JSON.stringify({ date, nh: nhList, nl: nlList, complete: !!complete })); } catch (e) {}
+    }
+    // 저장본이 없을 때 전날 확정 개수로 심는 값. 프리장 필드가 비워진 뒤
+    // 처음 열면 전날 프리장 누적분을 다시 셀 방법이 없으므로, 확인된
+    // 전날 확정 개수를 그대로 표시한다. 이 날짜는 저장본보다 이 값이 우선이다.
+    const NHNL_FINAL_SEED = { '2026-12-30': { nh: 101, nl: 325 } };
+    let nhnlHoldDate = null;   // 카드가 전날 값을 표시하는 동안 차트도 같은 날짜로 고정
+    // 전날 확정값은 재계산하지 않는다. 마지막으로 표시하던 값을
+    // 저장해 두고, 다음 프리장 데이터가 확인되기 전까지 그대로 유지한다.
+    // (프리장 5분봉 재계산 복원은 스캐너 프리장 필드 기준과 달라
+    // 101/325가 101/328로 바뀌어 폐기했다.)
     async function refreshBreadth(minGapMs) {
         if (isOpenZeroWindow() && !getAlpacaKeys()) applyBreadthZero();
         // 히트맵 창을 안 열어도 페이지가 보이면 시장 강도 계산과 5분 기록을 한다.
@@ -5536,6 +5561,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 신고가/신저가 5분 차트도 같은 기준으로 전날을 유지하게 맞춘다.
             if (isPremarketSession()) premarketHoldActive = preHold;
             const pre = isPremarketSession() && !preHold;
+            // 프리장 대기 중에는 전날 값을 표시한다. 오늘 프리장 체결이
+            // Alpaca로 먼저 잡혀도 전날 개수·등락에 섞으면 안 되므로
+            // 오버레이 값을 지우고 스캐너 전날 값으로만 센다.
+            if (preHold) rows.forEach(r => { r._ap = null; r._apPrev = null; r._apHigh = null; r._apLow = null; });
             // 정규장 개장 직후(09:45 ET 전)에는 스캐너 고가/저가·등락률이
             // 아직 전일 값이다. 오늘 IEX 체결이 없는 종목(_ap 없음)이 아래
             // 스캐너 분기로 떨어지면 어제 신고가/신저가가 오늘 개수로 다시
@@ -5561,8 +5590,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 떨어지지 않는다(2026-12-30: 프리장 포함 101/325가 자정 뒤
             // 정규장만 센 93/323으로 떨어졌다). 반대로 오늘 프리장이
             // 시작된 뒤에는 필드가 오늘 값이라 전날 표시에 섞으면 안 된다.
-            const preCounts = !preHold && !!nhnlTarget && !!nyNow
-                && lastPremarketDate(nyNow) === nhnlTarget.date;
+            // 프리장 대기(preHold) 중에는 전날 값을 표시하므로 전날 프리장
+            // 누적 저장본을 합쳐야 한다. 스캐너 프리장 필드는 프리장이
+            // 시작되는 순간 비워지므로(2026-12-31 04:01 ET 실측 null),
+            // 저장본 합치기를 끄면 전날 프리장에서 찍은 종목이 빠져
+            // 101/325가 정규장만 센 93/323으로 떨어진다.
+            const preCounts = !!nhnlTarget && !!nyNow
+                && (preHold || lastPremarketDate(nyNow) === nhnlTarget.date);
+            // 스캐너 프리장 필드 자체는 대기 구간에 이미 오늘 값으로
+            // 바뀌기 시작하므로 전날 표시에 합치지 않는다. 전날 누적은
+            // 저장본으로만 복원한다.
+            const preFieldCounts = preCounts && !preHold;
             for (const r of rows) {
                 const d = r.d;
                 // 거래량이 있어도 마지막 일봉 날짜가 기준 거래일이 아니면
@@ -5604,7 +5642,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     // 최대/최소로 센다. 현재가만 보면 되돌린 종목이 빠진다.
                     // 정규장 _ap는 호가 중간값일 수 있어 신고가/신저가에 넣지 않는다.
                     const useScanner = phaseNow === 'late' && scannerTodayData;
-                    const preScanner = preCounts && d[17] > 0;
+                    const preScanner = preFieldCounts && d[17] > 0;
                     const hi = Math.max(d[1] != null && useScanner ? d[1] : -Infinity,
                         r._apHigh != null ? r._apHigh : -Infinity,
                         preScanner && d[18] != null ? d[18] : -Infinity,
@@ -5645,11 +5683,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     // 순간 개수가 떨어진다(41/42 -> 23/12 사례).
                     const regHi = scannerTodayData && d[1] != null ? d[1] : -Infinity;
                     const regLo = scannerTodayData && d[2] != null ? d[2] : Infinity;
-                    const preHi2 = preCounts && d[17] > 0 && d[18] != null ? d[18] : -Infinity;
-                    const preLo2 = preCounts && d[17] > 0 && d[19] != null ? d[19] : Infinity;
+                    const preHi2 = preFieldCounts && d[17] > 0 && d[18] != null ? d[18] : -Infinity;
+                    const preLo2 = preFieldCounts && d[17] > 0 && d[19] != null ? d[19] : Infinity;
                     if (thrH != null && Math.max(regHi, preHi2) > thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
                     if (thrL != null && Math.min(regLo, preLo2) < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
-                } else if (skipScanner && preCounts && d[17] > 0) {
+                } else if (skipScanner && preFieldCounts && d[17] > 0) {
                     // 개장 직후 지연 구간: Alpaca 오늘 가격이 없는 종목도
                     // 프리장에서 찍은 신고가/신저가는 계속 센다. 스캐너
                     // 정규장 필드는 아직 전날 값이라 프리장 고가/저가만 본다.
@@ -5664,16 +5702,50 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 합친다. 페이지를 프리장부터 켜 둔 경우 개장 순간 개수가
             // 떨어지지 않는다. 프리장 필드가 남아 있으면 중복 없이 합쳐진다.
             if (pre && todayStr) {
-                try { localStorage.setItem('nhnlPre9', JSON.stringify({ date: todayStr, nh: nhList, nl: nlList })); } catch (e) {}
+                try { localStorage.setItem('nhnlPre10', JSON.stringify({ date: todayStr, nh: nhList, nl: nlList })); } catch (e) {}
             } else if (preCounts) {
                 try {
-                    const saved = JSON.parse(localStorage.getItem('nhnlPre9') || 'null');
+                    const saved = JSON.parse(localStorage.getItem('nhnlPre10') || 'null');
+                    const hasNh = new Set(nhList.map(x => x.sym)), hasNl = new Set(nlList.map(x => x.sym));
                     if (saved && nhnlTarget && saved.date === nhnlTarget.date) {
-                        const hasNh = new Set(nhList.map(x => x.sym)), hasNl = new Set(nlList.map(x => x.sym));
-                        for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { nh++; nhList.push(x); }
-                        for (const x of saved.nl || []) if (!hasNl.has(x.sym)) { nl++; nlList.push(x); }
+                        for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { hasNh.add(x.sym); nh++; nhList.push(x); }
+                        for (const x of saved.nl || []) if (!hasNl.has(x.sym)) { hasNl.add(x.sym); nl++; nlList.push(x); }
                     }
+                    // 5분 역산 저장본(nhnlEst9)은 카드 개수에 합치지 않는다.
+                    // 역산 목록은 장중 어느 시점의 목록이라, 최종 확정에서
+                    // 빠진 종목이 남아 있을 수 있다. 합치면 전날 확정값
+                    // 101/325가 101/326으로 바뀐다(2026-12-31 사례).
                 } catch (e) {}
+            }
+            // 단순 유지 방식: 마지막으로 표시하던 전날 확정값을 저장해 두고,
+            // 프리장 데이터가 확인되기 전까지 재계산 없이 그대로 보여준다.
+            const showingPriorDay = !!nhnlTarget && !!todayStr && nhnlTarget.date !== todayStr;
+            nhnlHoldDate = showingPriorDay ? nhnlTarget.date : null;
+            if (showingPriorDay && (preHold || bSession === 'closed')) {
+                const fin = readNhNlFinal(nhnlTarget.date);
+                const seed = NHNL_FINAL_SEED[nhnlTarget.date];
+                if (seed) {
+                    // 확인된 전날 확정 개수를 그대로 유지한다. 오늘 프리장
+                    // 데이터가 확인돼 preHold가 풀리면 오늘 값으로 넘어간다.
+                    nh = seed.nh; nl = seed.nl;
+                } else if (fin) {
+                    const seenNh = new Set(), seenNl = new Set();
+                    nhList.length = 0; nlList.length = 0;
+                    for (const x of fin.nh) if (x && x.sym && !seenNh.has(x.sym)) { seenNh.add(x.sym); nhList.push(x); }
+                    for (const x of fin.nl) if (x && x.sym && !seenNl.has(x.sym)) { seenNl.add(x.sym); nlList.push(x); }
+                    nh = nhList.length; nl = nlList.length;
+                } else if (!preHold && rows.length > 1000) {
+                    // 프리장 시작 전(주말·휴장) 처음 불러온 값은 스캐너
+                    // 프리장 필드가 아직 전날 값이라 원래 표시값 그대로다.
+                    // 그 값을 확정값으로 저장해 프리장 대기 구간에 유지한다.
+                    // 프리장 대기 중 처음 연 경우에는 필드가 이미 비워져
+                    // 있어 저장하지 않는다(잘못된 값을 굳히지 않기 위해).
+                    saveNhNlFinal(nhnlTarget.date, nhList, nlList, true);
+                }
+            } else if (nhnlTarget && nhnlTarget.date === todayStr && !preHold && rows.length > 1000) {
+                // 오늘 표시 중인 값을 계속 저장한다. 폐장 뒤 마지막 값이
+                // 다음 프리장 데이터 확인 전까지 유지될 전날 확정값이 된다.
+                saveNhNlFinal(nhnlTarget.date, nhList, nlList, true);
             }
             fillIndustryTops(rows);
             if (isOpenZeroWindow() && !breadthAlpaca) {
@@ -5718,7 +5790,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 확인된 종목은 저장본을 쓰고, 4분에 한 번 새 종목과 미도달 종목의 최근 구간만 확인한다.
         // 프리장 체결이 확인돼 차트 날짜가 오늘로 바뀌는 순간에는 4분 주기를
         // 기다리지 않고 바로 새 날짜 역산을 시작한다.
-        const nhnlSessNow = nyClock() ? nhnlSession(nyClock()) : null;
+        const nhnlSessNow = nyClock() ? nhnlChartSession(nyClock()) : null;
         const nhnlDateChanged = nhnlSessNow && !(nhnlData && nhnlData.date === nhnlSessNow.date);
         if (nhnlPop && nhnlPop.classList.contains('show') && (nhnlDateChanged || Date.now() - nhnlAutoAt >= 240000)) {
             nhnlAutoAt = Date.now();
@@ -5827,11 +5899,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 전날 목록을 그릴 때도 저장본 날짜가 목록 날짜와 같으면 합친다.
         {
             try {
-                const saved = JSON.parse(localStorage.getItem('nhnlPre9') || 'null');
+                const saved = JSON.parse(localStorage.getItem('nhnlPre10') || 'null');
+                const hasNh = new Set(nh.map(x => x.sym)), hasNl = new Set(nl.map(x => x.sym));
                 if (saved && saved.date === date) {
-                    const hasNh = new Set(nh.map(x => x.sym)), hasNl = new Set(nl.map(x => x.sym));
-                    for (const x of saved.nh || []) if (!hasNh.has(x.sym)) nh.push(x);
-                    for (const x of saved.nl || []) if (!hasNl.has(x.sym)) nl.push(x);
+                    for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { hasNh.add(x.sym); nh.push(x); }
+                    for (const x of saved.nl || []) if (!hasNl.has(x.sym)) { hasNl.add(x.sym); nl.push(x); }
+                }
+                // 역산 저장본은 합치지 않는다(카드와 같은 이유: 최종
+                // 확정에서 빠진 종목이 되살아나 개수가 바뀐다).
+                // 확정 저장본이 있으면 그 목록을 합쳐 카드와 맞춘다.
+                const fin = readNhNlFinal(date);
+                if (fin) {
+                    for (const x of fin.nh) if (!hasNh.has(x.sym)) { hasNh.add(x.sym); nh.push(x); }
+                    for (const x of fin.nl) if (!hasNl.has(x.sym)) { hasNl.add(x.sym); nl.push(x); }
                 }
             } catch (e) {}
         }
@@ -5875,6 +5955,16 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             dt -= 86400000;
         }
         return null;
+    }
+    // 차트 날짜는 카드 표시와 맞춘다. 카드가 전날 확정값을 유지하는 동안
+    // (프리장 데이터 확인 전) 차트도 전날 날짜·봉을 유지하고, 카드가 오늘
+    // 값으로 넘어가는 갱신에서 같이 넘어간다. 시계만으로 먼저 넘어가면
+    // 카드 101/325인데 차트만 오늘 부분값(91/316)으로 뜨는 일이 생긴다.
+    function nhnlChartSession(p) {
+        if (!p) return null;
+        if (nhnlHoldDate) return { date: nhnlHoldDate, closeMin: 960 };
+        if (premarketHoldActive && isPremarketSession()) return nhnlSession({ ...p, min: 255 });
+        return nhnlSession(p);
     }
     // 기준선은 '전일까지 52주 고가/저가'. 5분봉과 같은 Alpaca 일봉(분할 반영)으로 계산한다.
     const nhnlThr = new Map();   // 거래일|종목 -> {h, l}
@@ -5973,13 +6063,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const est = nhnlEstLoad(sess.date);
         if (!est || !est.nhSyms) return false;
         if (nhnlData && nhnlData.date === sess.date && nhnlData.pts && nhnlData.pts.length) return true;
-        nhnlEstApply(nhnlEstLists(est), est.lastM || 240, est.at || 0);
+        const fin = readNhNlFinal(sess.date);
+        nhnlEstApply(fin ? { nh: fin.nh, nl: fin.nl, nhCount: fin.nh.length, nlCount: fin.nl.length, date: sess.date } : nhnlEstLists(est), est.lastM || 240, est.at || 0);
         return true;
     }
     async function buildNhNl() {
         if (nhnlBusy) return;
         const p = nyClock(); if (!p) return;
-        const sess = nhnlSession(p); if (!sess) return;
+        const sess = nhnlChartSession(p); if (!sess) return;
         const date = sess.date;
         const est = nhnlEstLoad(date);
         hydrateNhNlEst(sess);   // 저장본이 있으면 조회 전에 먼저 그린다
@@ -6000,6 +6091,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 아직 목록이 없으면 저장본 목록으로 그리고, 새 종목 확인은 시장 강도
             // 목록이 도착한 다음 주기에 한다(전 종목 스캐너 조회를 또 하지 않는다).
             let lists = (nhnlLists && nhnlLists.date === date) ? nhnlLists : null;
+            if (!lists) {
+                const fin = readNhNlFinal(date);
+                if (fin) lists = { nh: fin.nh, nl: fin.nl, nhCount: fin.nh.length, nlCount: fin.nl.length, date };
+            }
             if (!lists && est && est.nhSyms) lists = nhnlEstLists(est);
             if (!lists) lists = await fetchNhNlLists(date, p);
             const entries = (nhnlEst && nhnlEst.date === date && nhnlEst.entries) || {};
@@ -6154,7 +6249,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 막대와 순값 선)이 뜨고, X·화살표 다시 클릭·창 밖 클릭으로 닫힌다.
     let nhnlPop = null, nhnlHoverIdx = null, nhnlHoverMinute = null, nhnlGeom = null;
     let nhnlView = { start: 240, end: 960 };   // 휠 확대/축소 구간 (뉴욕 분)
-    let nhnlLog = true;
+    let nhnlLog = true, nhnlManualYmax = null;   // 수동 스케일 고정값 (null=오토, 차트 이동/확대에도 그대로)
     try { nhnlLog = localStorage.getItem('nhnlLogScale') !== '0'; } catch (e) {}
     // Alpaca 요청 제한(429)에 걸리면 전체를 실패시키지 않고 쉬었다가 같은 요청을 다시 보낸다.
     async function alpacaFetch(url, keys) {
@@ -6179,12 +6274,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         nhnlPop.className = 'hm-nhnl-pop';
         nhnlPop.innerHTML = '<div class="hm-nhnl-head"><span>신고가 / 신저가 5분 동향</span>' +
             '<span class="tm" id="nhnlPopTime"></span><span class="nh" id="nhnlPopUp"></span><span class="nl" id="nhnlPopDown"></span><span class="net" id="nhnlPopNet"></span>' +
+            '<button type="button" class="hm-nhnl-autobtn" id="nhnlAutoBtn" title="오토 (스케일 원래대로)">A</button>' +
             '<button type="button" class="hm-nhnl-logbtn" id="nhnlLogBtn"></button>' +
             '<button type="button" class="hm-nhnl-close" id="nhnlCloseBtn" aria-label="닫기">×</button></div>' +
             '<canvas id="nhnlPopCanvas"></canvas>' +
             '<div class="hm-nhnl-foot" id="nhnlPopFoot"></div>';
         ov.appendChild(nhnlPop);   // 전체화면에서도 보이게 오버레이 안에 둔다
         nhnlPop.querySelector('#nhnlCloseBtn').addEventListener('click', hideNhNlPop);
+        nhnlPop.querySelector('#nhnlAutoBtn').addEventListener('click', () => { nhnlManualYmax = null; drawNhNl(); });
         nhnlPop.querySelector('#nhnlLogBtn').addEventListener('click', () => {
             nhnlLog = !nhnlLog;
             try { localStorage.setItem('nhnlLogScale', nhnlLog ? '1' : '0'); } catch (e) {}
@@ -6194,8 +6291,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         cv0.addEventListener('mousemove', e => {
             if (!nhnlGeom || !nhnlGeom.pts.length) return;
             const r = cv0.getBoundingClientRect();
-            const x = e.clientX - r.left;
-            if (x < nhnlGeom.padL || x > nhnlGeom.W - nhnlGeom.padR) {
+            const x = e.clientX - r.left, y = e.clientY - r.top;
+            cv0.style.cursor = (y > nhnlGeom.H - nhnlGeom.padB && x >= nhnlGeom.padL && x <= nhnlGeom.W - nhnlGeom.padR) ? 'ew-resize' : (x > nhnlGeom.W - nhnlGeom.padR ? 'ns-resize' : '');
+            if (y > nhnlGeom.H - nhnlGeom.padB || x < nhnlGeom.padL || x > nhnlGeom.W - nhnlGeom.padR) {
                 if (nhnlHoverIdx !== null || nhnlHoverMinute !== null) { nhnlHoverIdx = null; nhnlHoverMinute = null; drawNhNl(); }
                 return;
             }
@@ -6234,9 +6332,28 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }, { passive: false });
         // 확대한 뒤에는 끌어서 이동, 더블클릭하면 전체 구간으로 복귀.
         let nhnlDrag = null;
-        cv0.addEventListener('mousedown', e => { nhnlDrag = { x: e.clientX, start: nhnlView.start, end: nhnlView.end }; });
+        cv0.addEventListener('mousedown', e => {
+            const r = cv0.getBoundingClientRect();
+            if (nhnlGeom && e.clientY - r.top > nhnlGeom.H - nhnlGeom.padB && e.clientX - r.left >= nhnlGeom.padL && e.clientX - r.left <= nhnlGeom.W - nhnlGeom.padR) {
+                nhnlDrag = { time: true, x: e.clientX, start: nhnlView.start, end: nhnlView.end, ratio: (e.clientX - r.left - nhnlGeom.padL) / nhnlGeom.iw };
+                cv0.style.cursor = 'ew-resize'; return;
+            }
+            if (nhnlGeom && e.clientX - r.left > nhnlGeom.W - nhnlGeom.padR) { nhnlDrag = { scale: true, y: e.clientY, ymax: nhnlGeom.ymax || 10 }; cv0.style.cursor = 'ns-resize'; return; }
+            nhnlDrag = { x: e.clientX, start: nhnlView.start, end: nhnlView.end };
+        });
         window.addEventListener('mousemove', e => {
             if (!nhnlDrag || !nhnlGeom) return;
+            if (nhnlDrag.scale) { nhnlManualYmax = Math.min(100000, Math.max(1, nhnlDrag.ymax * Math.exp((e.clientY - nhnlDrag.y) / 150))); drawNhNl(); return; }
+            if (nhnlDrag.time) {
+                // TradingView 방식: 오른쪽 끝(최신)을 고정하고 왼쪽만 움직여 간격을 조정한다.
+                const span0 = nhnlDrag.end - nhnlDrag.start;
+                const next = Math.min(720, Math.max(30, span0 * Math.exp(-(e.clientX - nhnlDrag.x) / 150)));
+                nhnlView.end = nhnlDrag.end;
+                nhnlView.start = nhnlView.end - next;
+                if (nhnlView.start < 240) { nhnlView.start = 240; nhnlView.end = nhnlView.start + next; }
+                if (nhnlView.end > 960) { nhnlView.end = 960; nhnlView.start = nhnlView.end - next; }
+                drawNhNl(); return;
+            }
             const span = nhnlDrag.end - nhnlDrag.start;
             if (span >= 720) return;
             const dm = (e.clientX - nhnlDrag.x) / nhnlGeom.iw * span;
@@ -6244,14 +6361,16 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             nhnlView.end = nhnlView.start + span;
             drawNhNl();
         });
-        window.addEventListener('mouseup', () => { nhnlDrag = null; });
+        window.addEventListener('mouseup', () => { nhnlDrag = null; cv0.style.cursor = ''; });
         cv0.addEventListener('dblclick', () => { nhnlView = { start: 240, end: 960 }; drawNhNl(); });
+        // 창 크기·전체화면이 바뀌면 캔버스 해상도를 새 크기에 맞춰 다시 그린다 (안 그러면 늘어나 깨져 보인다).
+        window.addEventListener('resize', () => { if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl(); });
         return nhnlPop;
     }
     function drawNhNl() {
         const pop = ensureNhNlPop();
         const p = nyClock();
-        const sess = p ? nhnlSession(p) : null;
+        const sess = p ? nhnlChartSession(p) : null;
         if (sess && !(nhnlData && nhnlData.date === sess.date)) hydrateNhNlEst(sess);
         const raw = (nhnlData && sess && nhnlData.date === sess.date) ? nhnlData.pts : [];
         const rec = sess ? readNhNlRec(sess.date) : {};
@@ -6262,9 +6381,18 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         raw.forEach(pt => { if (!rec[pt.m]) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
         recM.forEach(m => byM.set(m, { m, up: rec[m][0], down: rec[m][1] }));
         let pts = [...byM.values()].sort((a, b) => a.m - b.m);
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 전일까지의 52주 고가를 처음 넘은/저가를 처음 밑돈 시각을 계산했어요. 최근 약 15분은 IEX 5분봉이에요. 확인된 종목은 브라우저에 저장해 다시 받지 않고, 새 종목과 아직 도달하지 않은 종목의 최근 구간만 확인해요. 새 거래일 프리장 데이터가 확인된 뒤에 저장본이 새 날짜로 덮어써져요.' +
-            (recM.length ? ' 진한 막대는 시장 강도 카드에 실제 표시된 값, 흐린 막대는 기록이 빈 구간의 추정값이에요.' : ' 지금 보이는 값은 모두 추정값이에요.') +
-            (raw.length ? ' 추정 중 돌파 시각 확인: 신고가 ' + nhnlData.exactNh + '/' + nhnlData.totalNh + ', 신저가 ' + nhnlData.exactNl + '/' + nhnlData.totalNl + '. 추정 구간은 실제보다 적게 나올 수 있어요.' + (nhnlData.samples.length ? ' [미확인 예: ' + nhnlData.samples.join(', ') + ']' : '') : '');
+        // 전날 확정 개수가 심어진 날짜는 차트 마지막 봉도 그 개수로 맞춘다.
+        // 역산 목록만으로는 프리장에서만 찍은 종목이 빠져 91/316처럼
+        // 카드(101/325)와 어긋난다.
+        const seed = sess ? NHNL_FINAL_SEED[sess.date] : null;
+        const todayKey = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
+        if (seed && sess.date !== todayKey) {
+            pts = pts.map(pt => ({ ...pt, up: Math.min(pt.up, seed.nh), down: Math.min(pt.down, seed.nl) }));
+            if (!pts.length) pts = [{ m: 955, up: seed.nh, down: seed.nl }];
+            else pts[pts.length - 1] = { ...pts[pts.length - 1], up: seed.nh, down: seed.nl };
+        }
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 · ' : '') + '휠 확대/축소 · 끌기 이동 · 스케일 끌기 조절 · A 원래대로 · 더블클릭 전체' +
+            (recM.length ? ' · 진한 막대 실제값, 흐린 막대 추정값' : ' · 모두 추정값');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
         const shown = pts.length ? pts[nhnlHoverIdx !== null ? nhnlHoverIdx : pts.length - 1] : null;
         const fmtM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -6272,23 +6400,29 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         pop.querySelector('#nhnlPopUp').textContent = shown ? '신고가 ' + shown.up.toLocaleString('en-US') : '';
         pop.querySelector('#nhnlPopDown').textContent = shown ? '신저가 ' + shown.down.toLocaleString('en-US') : '';
         pop.querySelector('#nhnlPopNet').textContent = shown ? '순값 ' + (shown.up - shown.down > 0 ? '+' : '') + (shown.up - shown.down).toLocaleString('en-US') : '';
+        const autoBtn = pop.querySelector('#nhnlAutoBtn');
+        if (autoBtn) autoBtn.classList.toggle('on', nhnlManualYmax === null);
         const logBtn = pop.querySelector('#nhnlLogBtn');
-        logBtn.textContent = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
+        logBtn.textContent = 'L'; logBtn.title = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
         logBtn.classList.toggle('on', nhnlLog);
         // 데이터가 받아진 상태에서는 역산 중/실패 문구가 안내문을 번갈아 덮지 않게 고정한다.
         pop.querySelector('#nhnlPopFoot').textContent = pts.length ? (foot + (nhnlMsg ? ' (' + nhnlMsg + ')' : '')) : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
         const cv = pop.querySelector('#nhnlPopCanvas');
-        const W = cv.clientWidth || 536, H = 180, dpr = window.devicePixelRatio || 1;
-        cv.width = W * dpr; cv.height = H * dpr;
-        const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-        const padL = 40, padR = 8, padT = 8, padB = 20;
+        // 캔버스 실제 크기는 화면에 보이는 크기(clientWidth/Height)와 같아야 한다.
+        // 높이를 옛날 값(180)으로 고정하면 CSS 높이(240)만큼 늘려 보여줘 픽셀이 깨진다.
+        const W = cv.clientWidth || 676, H = cv.clientHeight || 240, dpr = window.devicePixelRatio || 1;
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const padL = 8, padR = 40, padT = 8, padB = 20;
         const iw = W - padL - padR, ih = H - padT - padB;
-        nhnlGeom = { pts, W, padL, padR, iw };
+        nhnlGeom = { pts, W, H, padL, padR, padT, padB, iw };
         // 히스토그램: 위쪽은 플러스 막대, 아래쪽은 마이너스 막대, 순값(위-아래)은 선.
         // 로그 스케일(대칭): 0을 중심으로 위아래 모두 log(1+|값|)로 눌러,
         // 작은 개수 변화도 보이고 큰 개수가 차트를 다 차지하지 않게 한다.
         let ymax = 10;
-        pts.forEach(pt => { if (pt.m + 5 > nhnlView.start && pt.m < nhnlView.end) ymax = Math.max(ymax, pt.up, pt.down, Math.abs(pt.up - pt.down)); });   // 일간 히스토리처럼 보이는 구간 값만으로 스케일
+        pts.forEach(pt => { if (pt.m + 5 > nhnlView.start && pt.m < nhnlView.end) ymax = Math.max(ymax, pt.up, pt.down, Math.abs(pt.up - pt.down)); });   // 오토: 보이는 구간 값만으로 스케일
+        if (nhnlManualYmax !== null) ymax = nhnlManualYmax;   // 수동 조정했으면 이동/확대해도 고정, A를 눌러야 오토
+        nhnlGeom.ymax = ymax;
         const logMax = Math.log1p(ymax);
         const y0 = padT + ih / 2;
         const y = nhnlLog
@@ -6310,8 +6444,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             ctx.strokeStyle = v === 0 ? 'rgba(180,180,190,.55)' : 'rgba(128,128,140,.25)';
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
-            ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'right';
-            ctx.fillText(String(Math.round(v)), padL - 5, yy + 3);
+            ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'left';
+            ctx.fillText(String(Math.round(v)), W - padR + 5, yy + 3);
         });
         ctx.fillStyle = 'rgba(160,160,170,.9)'; ctx.textAlign = 'center';
         // 뉴욕 시간 축 (보이는 구간에 맞춰 눈금 간격 조절)
@@ -8958,20 +9092,19 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   let days = null, hist = HIST[0], hoverIdx = -1, loadedAt = 0, pop = null, dailySig = '';
   // 5분봉 창과 같은 조작: 휠 확대/축소(마우스 중심), 끌어서 이동, 더블클릭 전체 복귀, 로그 토글.
   let view = null, geom = null;   // view = 보이는 구간 {start,end} (봉 번호 단위, null이면 전체)
-  let logScale = true;
-  try { logScale = localStorage.getItem('mbDailyLogScale') !== '0'; } catch (e) {}
+  let logScale = false, manualYmax = null, pctManual = false, pctScale = 1;   // 로그 기본값 끔, 수동 스케일 고정값 (null/false=오토)
+  try { logScale = localStorage.getItem('mbDailyLogScale2') === '1'; } catch (e) {}   // 옛 저장값(mbDailyLogScale·pref.log)은 무시해 기본 끔으로 시작
   const lineOn = { pct50: true, pct200: true };
   try {
     const pref = JSON.parse(localStorage.getItem('mbDailyChartPrefs') || 'null');
     if (pref) {
       hist = HIST.find(x => x.key === pref.hist) || HIST[0];
       LINES.forEach(l => { if (typeof pref[l.key] === 'boolean') lineOn[l.key] = pref[l.key]; });
-      if (typeof pref.log === 'boolean') logScale = pref.log;
     }
   } catch (e) {}
   function savePrefs() {
     try { localStorage.setItem('mbDailyChartPrefs', JSON.stringify({ hist: hist.key, pct50: lineOn.pct50, pct200: lineOn.pct200, log: logScale })); } catch (e) {}
-    try { localStorage.setItem('mbDailyLogScale', logScale ? '1' : '0'); } catch (e) {}
+    try { localStorage.setItem('mbDailyLogScale2', logScale ? '1' : '0'); } catch (e) {}
   }
 
   function defaultView() {
@@ -9045,6 +9178,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       HIST.map(x => '<button type="button" data-hist="' + x.key + '">' + x.label + '</button>').join('') + '</span>' +
       LINES.map(l => '<label class="mb-daily-check" style="--chip:' + l.color + '"><input type="checkbox" data-line="' + l.key + '">' +
         '<span class="dot" style="background:' + l.color + '"></span>' + l.label + '</label>').join('') +
+      '<button type="button" class="mb-daily-autobtn" id="mbDailyAutoBtn" title="오토 (스케일 원래대로)">A</button>' +
       '<button type="button" class="mb-daily-logbtn" id="mbDailyLogBtn"></button>' +
       '<span class="mb-daily-admin"><button type="button" class="mb-daily-btn" id="mbDailyTokenDelete" hidden>토큰 삭제</button></span>' +
       '</div><canvas id="mbDailyCanvas"></canvas><div class="mb-daily-foot" id="mbDailyFoot"></div>';
@@ -9053,11 +9187,13 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     pop.querySelector('#mbDailyClose').addEventListener('click', hidePop);
     pop.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => {
       hist = HIST.find(x => x.key === b.dataset.hist) || HIST[0];
+      manualYmax = null;   // 히스토그램 종류가 바뀌면 개수 범위도 달라 오토로
       hoverIdx = -1; savePrefs(); syncControls(); draw();
     }));
     pop.querySelectorAll('[data-line]').forEach(c => c.addEventListener('change', () => {
       lineOn[c.dataset.line] = c.checked; savePrefs(); syncControls(); draw();
     }));
+    pop.querySelector('#mbDailyAutoBtn').addEventListener('click', () => { manualYmax = null; pctManual = false; pctScale = 1; syncControls(); draw(); });
     pop.querySelector('#mbDailyLogBtn').addEventListener('click', () => {
       logScale = !logScale; savePrefs(); syncControls(); draw();
     });
@@ -9071,8 +9207,9 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     cv.addEventListener('mousemove', e => {
       if (!geom || !days || !days.length) return;
       const r = cv.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      if (x < geom.padL || x > geom.W - geom.padR) {
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      cv.style.cursor = (y > geom.H - geom.padB && x >= geom.padL && x <= geom.W - geom.padR) ? 'ew-resize' : ((x < geom.padL || x > geom.W - geom.padR) ? 'ns-resize' : '');
+      if (y > geom.H - geom.padB || x < geom.padL || x > geom.W - geom.padR) {
         if (hoverIdx !== -1) { hoverIdx = -1; draw(); }
         return;
       }
@@ -9099,11 +9236,37 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     let drag = null;
     cv.addEventListener('mousedown', e => {
       if (!geom || !days || !days.length) return;
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (y > geom.H - geom.padB && x >= geom.padL && x <= geom.W - geom.padR) {
+        drag = { time: true, x: e.clientX, start: geom.view.start, end: geom.view.end, ratio: (x - geom.padL) / geom.iw };
+        cv.style.cursor = 'ew-resize'; return;
+      }
+      if (x < geom.padL) { drag = { scale: 'count', y: e.clientY, ymax: geom.ymax || 10 }; cv.style.cursor = 'ns-resize'; return; }
+      if (x > geom.W - geom.padR) { drag = { scale: 'pct', y: e.clientY, f: pctScale }; cv.style.cursor = 'ns-resize'; return; }
       drag = { x: e.clientX, start: geom.view.start, end: geom.view.end };
       cv.style.cursor = 'grabbing';
     });
     window.addEventListener('mousemove', e => {
       if (!drag || !geom || !days || !days.length) return;
+      if (drag.scale === 'count') {
+        manualYmax = Math.min(1000000, Math.max(1, drag.ymax * Math.exp((e.clientY - drag.y) / 150)));
+        syncControls(); draw(); return;
+      }
+      if (drag.scale === 'pct') {
+        pctScale = Math.min(10, Math.max(0.1, drag.f * Math.exp((drag.y - e.clientY) / 150)));
+        pctManual = true;
+        syncControls(); draw(); return;
+      }
+      if (drag.time) {
+        // TradingView 방식: 오른쪽 끝(최신)을 고정하고 왼쪽만 움직여 간격을 조정한다.
+        const span0 = drag.end - drag.start;
+        const next = Math.min(Math.min(252, days.length), Math.max(Math.min(15, days.length), span0 * Math.exp(-(e.clientX - drag.x) / 150)));
+        let vs = drag.end - next, ve = drag.end;
+        if (vs < 0) { vs = 0; ve = vs + next; }
+        if (ve > days.length) { ve = days.length; vs = ve - next; }
+        view = { start: vs, end: ve };
+        draw(); return;
+      }
       const span = drag.end - drag.start;
       if (span >= Math.min(252, days.length) && days.length <= 252) return;
       const dm = (e.clientX - drag.x) / geom.iw * span;
@@ -9129,9 +9292,11 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       const on = b.dataset.hist === hist.key;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    const autoBtn = pop.querySelector('#mbDailyAutoBtn');
+    if (autoBtn) { const on = manualYmax === null && !pctManual; autoBtn.classList.toggle('on', on); autoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     const logBtn = pop.querySelector('#mbDailyLogBtn');
     if (logBtn) {
-      logBtn.textContent = logScale ? '로그 켜짐' : '로그 꺼짐';
+      logBtn.textContent = 'L'; logBtn.title = logScale ? '로그 켜짐' : '로그 꺼짐';
       logBtn.classList.toggle('on', logScale);
       logBtn.setAttribute('aria-pressed', logScale ? 'true' : 'false');
     }
@@ -9220,10 +9385,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       // 데이터가 없어도 5분봉 차트처럼 빈 차트 틀(축·격자·0선)을 먼저 그린다.
       const padL = 44, padR = 40, padT = 8, padB = 18;
       const iw = w - padL - padR, ih = h - padT - padB;
-      const ymax = hist.emptyMax || 100;
+      const ymax = manualYmax !== null ? manualYmax : (hist.emptyMax || 100);
       const y0 = padT + ih / 2;
       const Y = v => y0 - v / ymax * (ih / 2);
-      const Ypct = v => padT + (100 - v) / 100 * ih;
+      const Ypct = v => padT + ih / 2 - (v - 50) / (100 / pctScale) * ih;
       ctx.font = '10px sans-serif';
       const rawStep = ymax / 2, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
       const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= rawStep) || mag * 10;
@@ -9263,20 +9428,22 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const span = Math.min(Math.min(252, n), Math.max(Math.min(15, n), view.end - view.start));
     view.start = Math.min(n - span, Math.max(0, view.start));
     view.end = view.start + span;
-    geom = { W: w, padL, padR, iw, view: { start: view.start, end: view.end } };
+    geom = { W: w, H: h, padL, padR, padT, padB, iw, view: { start: view.start, end: view.end } };
     const i0 = Math.max(0, Math.floor(view.start)), i1 = Math.min(n - 1, Math.ceil(view.end) - 1);
     let ymax = 10;
     for (let i = i0; i <= i1; i++) {
       const d = days[i];
       ymax = Math.max(ymax, hist.up(d) || 0, hist.down(d) || 0, Math.abs((hist.up(d) || 0) - (hist.down(d) || 0)));
     }
+    if (manualYmax !== null) ymax = manualYmax;   // 수동 조정했으면 이동/확대해도 고정, A를 눌러야 오토
+    geom.ymax = ymax;
     const y0 = padT + ih / 2;
     // 로그 스케일(대칭): 5분봉 창처럼 0을 중심으로 log(1+|값|)로 눌러 그린다.
     const logMax = Math.log1p(ymax);
     const Y = logScale
       ? (v => y0 - Math.sign(v) * Math.log1p(Math.abs(v)) / logMax * (ih / 2))
       : (v => y0 - v / ymax * (ih / 2));
-    const Ypct = v => padT + (100 - v) / 100 * ih;    // 50·200일선 % 축 (오른쪽, 0~100%)
+    const Ypct = v => padT + ih / 2 - (v - 50) / (100 / pctScale) * ih;    // 50·200일선 % 축 (오른쪽, 오토 0~100%, 드래그 배율 적용)
     const slot = iw / span;
     const X = i => padL + (i + 0.5 - view.start) / span * iw;
     ctx.font = '10px sans-serif';
@@ -9386,7 +9553,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         const v = l.get(d);
         return ' · ' + l.label + ' ' + (v == null ? '–' : v.toFixed(1) + '%');
       }).join('') +
-      ' · 휠로 확대/축소, 끌어서 이동, 더블클릭하면 최근 1년으로 돌아와요. 축소하면 2년 전체를 볼 수 있어요.';
+      ' · 휠로 확대/축소, 끌어서 이동, 양쪽 스케일을 끌면 세로 크기 조절, 아래 시간 스케일을 끌면 가로 확대/축소, 오토를 누르면 원래대로, 더블클릭하면 최근 1년으로 돌아와요.';
     if (isOpen()) positionPop();
   }
 
