@@ -5711,7 +5711,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { hasNh.add(x.sym); nh++; nhList.push(x); }
                         for (const x of saved.nl || []) if (!hasNl.has(x.sym)) { hasNl.add(x.sym); nl++; nlList.push(x); }
                     }
-                    // 5분 역산 저장본(nhnlEst9)은 카드 개수에 합치지 않는다.
+                    // 5분 역산 저장본(nhnlEst10)은 카드 개수에 합치지 않는다.
                     // 역산 목록은 장중 어느 시점의 목록이라, 최종 확정에서
                     // 빠진 종목이 남아 있을 수 있다. 합치면 전날 확정값
                     // 101/325가 101/326으로 바뀐다(2026-12-31 사례).
@@ -5774,7 +5774,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     if (listDate && listDate === today && lp.min >= 240 && lp.min < 960 && heatmapSession() !== 'closed' && !preHold) {
                         const rec = readNhNlRec(listDate);
                         rec[Math.floor(lp.min / 5) * 5] = [nh, nl];
-                        try { localStorage.setItem('nhnlCardRec9', JSON.stringify({ date: listDate, rec })); } catch (e) {}
+                        try { localStorage.setItem('nhnlCardRec10', JSON.stringify({ date: listDate, rec })); } catch (e) {}
                     }
                 }
             }
@@ -5819,7 +5819,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
     function readNhNlRec(date) {
-        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec9') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
+        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec10') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
     }
     function getAlpacaKeys() {
         try {
@@ -6013,7 +6013,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (nhnlEst && nhnlEst.date === date) return nhnlEst;
         nhnlEst = null;
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlEst9') || 'null');
+            const o = JSON.parse(localStorage.getItem('nhnlEst10') || 'null');
             if (o && o.date === date && o.entries) nhnlEst = o;
             // 날짜가 다르면 오늘 것으로 쓰지 않지만, 새 거래일 데이터가
             // 확인돼 새 저장본으로 덮어쓸 때까지 전날 저장본은 지우지 않는다.
@@ -6021,7 +6021,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         return nhnlEst;
     }
     function nhnlEstSave() {
-        try { localStorage.setItem('nhnlEst9', JSON.stringify(nhnlEst)); } catch (e) {}
+        try { localStorage.setItem('nhnlEst10', JSON.stringify(nhnlEst)); } catch (e) {}
     }
     function nhnlEstLists(est) {
         return {
@@ -6112,6 +6112,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 공백은 비워 두고, 현재값은 실제 기록(진한 봉)으로만 표시한다.
             // 현재 누적값을 과거 공백 봉에 복사하면 과거값이 현재를 따라온다.
             const lastM = isToday ? sipLastM : sess.closeMin - 5;
+            // 지연 SIP 구간 밖(최근 15분 공백)의 도달 기록은 버린다.
+            // 옛 방식(IEX로 공백을 채우던 코드)의 저장본이 남아 있어도
+            // 과거 공백 봉이 현재 누적값을 따라오지 않게 한다.
+            if (isToday) for (const id in entries) { const e = entries[id]; if (e && e[0] != null && e[0] > sipLastM) { e[0] = null; e[2] = 0; } }
             // 처음 보는 종목과 봉을 한 번도 못 받은 종목만 처음부터 받는다.
             // 봉은 받았지만 아직 도달하지 않은 종목은 최근 구간만 확인한다.
             const brandNew = all.filter(x => !entries[x.sym + '|' + x.side]);
@@ -6378,7 +6382,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 추정 봉은 실제 기록이 시작되기 전까지만. 기록 봉 뒤에 추정값을
         // 이어 붙이면 현재 누적값보다 낮아 삐죽 솟았다 꺼지는 모양이 된다.
         const firstRecM = recM.length ? recM[0] : Infinity;
-        raw.forEach(pt => { if (!rec[pt.m] && pt.m < firstRecM) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
+        // 오늘 차트에서는 지연 SIP로 확인된 구간 밖 추정 봉을 그리지 않는다.
+        // 저장본이 옛 방식이어도 15분 공백 과거 봉이 현재값을 따라오지 않는다.
+        const todayKey0 = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
+        const estCutoff = (sess && sess.date === todayKey0 && p.min < 976)
+            ? 240 + Math.floor(Math.max(0, p.min - 16 - 240) / 5) * 5 : Infinity;
+        raw.forEach(pt => { if (!rec[pt.m] && pt.m < firstRecM && pt.m <= estCutoff) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
         recM.forEach(m => byM.set(m, { m, up: rec[m][0], down: rec[m][1] }));
         let pts = [...byM.values()].sort((a, b) => a.m - b.m);
         // 전날 확정 개수가 심어진 날짜는 차트 마지막 봉도 그 개수로 맞춘다.
