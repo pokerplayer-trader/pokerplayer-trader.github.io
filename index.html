@@ -6033,6 +6033,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         };
     }
     function nhnlEstApply(lists, lastM, at) {
+        // 추정 봉은 지연 SIP로 실제 확인된 구간(lastM)까지만 만든다.
+        // 현재 시각까지 연장하면 15분 공백 과거 봉이 현재 누적값을 따라온다.
         const entries = (nhnlEst && nhnlEst.entries) || {};
         const pts = [];
         for (let m = 240; m <= lastM; m += 5) {
@@ -6064,7 +6066,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (!est || !est.nhSyms) return false;
         if (nhnlData && nhnlData.date === sess.date && nhnlData.pts && nhnlData.pts.length) return true;
         const fin = readNhNlFinal(sess.date);
-        nhnlEstApply(fin ? { nh: fin.nh, nl: fin.nl, nhCount: fin.nh.length, nlCount: fin.nl.length, date: sess.date } : nhnlEstLists(est), est.lastM || 240, est.at || 0);
+        nhnlEstApply(fin ? { nh: fin.nh, nl: fin.nl, nhCount: fin.nh.length, nlCount: fin.nl.length, date: sess.date } : nhnlEstLists(est), Math.min(est.lastM || 240, est.sipLastM != null ? est.sipLastM : (est.lastM || 240)), est.at || 0);
         return true;
     }
     async function buildNhNl() {
@@ -6106,9 +6108,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const todayStr = p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
             const isToday = date === todayStr;
             const sipLastM = Math.min(sess.closeMin - 5, 240 + Math.floor((end.getTime() - start.getTime()) / 300000) * 5);
-            const lastM = isToday
-                ? Math.min(sess.closeMin - 5, Math.max(sipLastM, Math.floor(p.min / 5) * 5))
-                : sess.closeMin - 5;
+            // 오늘 추정 봉은 지연 SIP가 확인된 구간까지만. 그 뒤 15분
+            // 공백은 비워 두고, 현재값은 실제 기록(진한 봉)으로만 표시한다.
+            // 현재 누적값을 과거 공백 봉에 복사하면 과거값이 현재를 따라온다.
+            const lastM = isToday ? sipLastM : sess.closeMin - 5;
             // 처음 보는 종목과 봉을 한 번도 못 받은 종목만 처음부터 받는다.
             // 봉은 받았지만 아직 도달하지 않은 종목은 최근 구간만 확인한다.
             const brandNew = all.filter(x => !entries[x.sym + '|' + x.side]);
@@ -6117,7 +6120,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 방금 확인했고 새 종목도 없으면 아무것도 받지 않는다. 창을 닫았다
             // 다시 열거나 새로고침해도 저장본으로 즉시 그려지는 이유다.
             if (est && est.at && Date.now() - est.at < 180000 && !brandNew.length) {
-                nhnlEstApply(lists, Math.max(lastM, est.lastM || 240), est.at);
+                nhnlEstApply(lists, Math.min(lastM, est.sipLastM != null ? est.sipLastM : (est.lastM || 240)), est.at);
                 nhnlMsg = '';
                 return;
             }
@@ -6208,25 +6211,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 const fromM = Math.max(240, Math.min(sipLastM, est && est.sipLastM != null ? est.sipLastM : sipLastM));
                 await fetchBars('sip', nyTimeToUtc(date, fromM), end, recentItems);
             }
-            // 최근 구간(무료 SIP가 아직 못 주는 약 15분)은 IEX 실시간 5분봉으로 채운다.
-            if (isToday && end < close) {
-                const recentFrom = nyTimeToUtc(date, Math.max(240, sipLastM));
-                const recentTo = new Date(Math.min(close.getTime(), Date.now()));
-                try { await fetchBars('iex', recentFrom, recentTo, [...fullItems, ...recentItems]); } catch (e) { /* IEX 실패해도 SIP 구간은 그린다 */ }
-            }
+            // 최근 15분 공백은 IEX 봉으로 추정 도달 시각을 만들지 않는다.
+            // 그 구간 종목은 현재 카드 실제 기록(진한 봉)에만 들어가고,
+            // 공백 과거 봉은 비워 둔다. SIP가 따라오면 그때 역산된다.
             // 봉이 하나도 안 온 종목은 작은 덩어리로 한 번 더 받아 본다.
             const missing = fullItems.filter(x => !entries[x.sym + '|' + x.side][3]);
             if (missing.length) {
                 try { await fetchBars('sip', start, end, missing, 10); } catch (e) { /* 아래 추정 배치로 메운다 */ }
-                const stillMissing = missing.filter(x => !entries[x.sym + '|' + x.side][3]);
-                if (stillMissing.length && isToday && end < close) {
-                    try { await fetchBars('iex', nyTimeToUtc(date, Math.max(240, sipLastM)), new Date(Math.min(close.getTime(), Date.now())), stillMissing, 10); } catch (e) { /* 추정 배치 */ }
-                }
+                // 봉 없는 종목도 공백 구간에 현재값으로 배치하지 않는다.
             }
             for (const x of all) {
                 const e = entries[x.sym + '|' + x.side];
                 if (!e || e[0] != null) continue;
-                if (e[4] != null && (e[1] == null || (x.side === 0 ? e[4] > e[1] : e[4] < e[1]))) e[0] = e[5];
+                if (e[4] != null && e[1] != null && (x.side === 0 ? e[4] > e[1] : e[4] < e[1])) e[0] = e[5];
             }
             nhnlEst = {
                 date, closeMin: sess.closeMin, entries,
@@ -6378,7 +6375,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 실제 기록이 있는 구간은 진하게, 기록이 빈 구간은 이전 값으로 채우지 않고
         // 역산 추정값을 투명 봉으로 그린다. 추정값도 없으면 빈칸으로 둔다.
         const byM = new Map();
-        raw.forEach(pt => { if (!rec[pt.m]) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
+        // 추정 봉은 실제 기록이 시작되기 전까지만. 기록 봉 뒤에 추정값을
+        // 이어 붙이면 현재 누적값보다 낮아 삐죽 솟았다 꺼지는 모양이 된다.
+        const firstRecM = recM.length ? recM[0] : Infinity;
+        raw.forEach(pt => { if (!rec[pt.m] && pt.m < firstRecM) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
         recM.forEach(m => byM.set(m, { m, up: rec[m][0], down: rec[m][1] }));
         let pts = [...byM.values()].sort((a, b) => a.m - b.m);
         // 전날 확정 개수가 심어진 날짜는 차트 마지막 봉도 그 개수로 맞춘다.
@@ -9553,7 +9553,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         const v = l.get(d);
         return ' · ' + l.label + ' ' + (v == null ? '–' : v.toFixed(1) + '%');
       }).join('') +
-      ' · 휠로 확대/축소, 끌어서 이동, 양쪽 스케일을 끌면 세로 크기 조절, 아래 시간 스케일을 끌면 가로 확대/축소, 오토를 누르면 원래대로, 더블클릭하면 최근 1년으로 돌아와요.';
+      ' · 휠 확대/축소 · 끌기 이동 · 스케일 끌기 · A 원래대로 · 더블클릭 최근 1년';
     if (isOpen()) positionPop();
   }
 
