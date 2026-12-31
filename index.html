@@ -4819,7 +4819,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             return res.json();
         };
         const p = scannerQueue.then(run, run);
-        const gap = () => new Promise(r => setTimeout(r, 120));
+        // 숨긴 탭에서는 setTimeout이 브라우저에 늦춰져 다음 스캐너 조회까지
+        // 같이 밀릴 수 있다. 화면이 안 보일 때는 간격 대기를 건너뛴다.
+        const gap = () => document.hidden ? Promise.resolve() : new Promise(r => setTimeout(r, 120));
         scannerQueue = p.then(gap, gap);
         return p;
     }
@@ -5396,7 +5398,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         }
     }
 // ---- 시장 강도 (Market Breadth): 히트맵 아래 4칸, 60초마다 갱신 ----
-    let breadthBusy = false, breadthLastAt = 0, breadthTimer = null, nhnlAutoAt = 0;
+    let breadthBusy = false, breadthLastAt = 0, breadthTimer = null, breadthWorker = null, breadthWorkerFailed = false, nhnlAutoAt = 0;
     // Finviz 시장 강도와 같은 종목 범위: NYSE·NASDAQ·AMEX의 보통주 + ADR + 리츠.
     // 우선주·ETF·폐쇄형 펀드·워런트·유닛은 뺀다. 행의 d 끝 두 칸은 type, typespecs.
     function finvizUniverse(data) {
@@ -5450,13 +5452,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 101/325가 101/328로 바뀌어 폐기했다.)
     async function refreshBreadth(minGapMs) {
         if (isOpenZeroWindow() && !getAlpacaKeys()) applyBreadthZero();
-        // 히트맵 창을 안 열어도 페이지가 보이면 시장 강도 계산과 5분 기록을 한다.
-        // 탭이 숨겨지면 브라우저가 타이머를 늦추므로 그 구간은 기록이 비고,
-        // 다시 보일 때 visibilitychange가 바로 이어서 갱신한다.
-        if (breadthBusy || document.hidden) return;
+        // 히트맵 창을 안 열어도, 다른 탭·다른 브라우저 창을 보고 있어도
+        // 시장 강도 계산과 5분 기록을 한다. 숨긴 탭에서는 일반 타이머가
+        // 늦춰지므로 scheduleBreadth의 워커 타이머가 60초 주기로 깨운다.
+        // 예전에는 여기서 document.hidden이면 그냥 돌아갔고, 그때 다음
+        // 예약도 없어서 탭으로 돌아올 때까지 기록이 통째로 멈췄다.
+        if (breadthBusy) { scheduleBreadth(); return; }
         // 창을 껐다 켤 때의 조회는 마지막 조회 후 30초가 지났을 때만 한다.
         // 30초 안이면 기존 숫자를 그대로 두고, 예약된 60초 타이머가 갱신한다.
-        if (minGapMs && Date.now() - breadthLastAt < minGapMs) return;
+        if (minGapMs && Date.now() - breadthLastAt < minGapMs) { scheduleBreadth(); return; }
         breadthBusy = true; breadthLastAt = Date.now();
         try {
             // 전 종목 구조·기준값(SMA·52주 문턱)은 5분 캐시로 재사용해 렉을 줄이고,
@@ -5538,7 +5542,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                             }
                             if (r._ap != null) applied++;
                         });
-                        await new Promise(res => setTimeout(res, 0));
+                        // 숨긴 탭에서는 이 0ms 대기도 브라우저가 늦춰 덩어리마다
+                        // 갱신이 밀릴 수 있다. 렉 방지는 화면이 보일 때만 한다.
+                        if (!document.hidden) await new Promise(res => setTimeout(res, 0));
                     }
                     breadthAlpaca = applied > 0;
                 } catch (e) { breadthAlpaca = false; }
@@ -5792,26 +5798,60 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
-        if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
+        if (!document.hidden && nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
         // 신고가/신저가 창을 열어 둔 채로도 차트가 따라오게 한다.
         // 확인된 종목은 저장본을 쓰고, 4분에 한 번 새 종목과 미도달 종목의 최근 구간만 확인한다.
         // 프리장 체결이 확인돼 차트 날짜가 오늘로 바뀌는 순간에는 4분 주기를
         // 기다리지 않고 바로 새 날짜 역산을 시작한다.
         const nhnlSessNow = nyClock() ? nhnlChartSession(nyClock()) : null;
         const nhnlDateChanged = nhnlSessNow && !(nhnlData && nhnlData.date === nhnlSessNow.date);
-        if (nhnlPop && nhnlPop.classList.contains('show') && (nhnlDateChanged || Date.now() - nhnlAutoAt >= 240000)) {
+        if (!document.hidden && nhnlPop && nhnlPop.classList.contains('show') && (nhnlDateChanged || Date.now() - nhnlAutoAt >= 240000)) {
             nhnlAutoAt = Date.now();
             buildNhNl();
         }
     }
-    // 히트맵 갱신과 분리된 별도 타이머. 페이지 연 시각 기준이 아니라
-    // 마지막 조회 시작 후 정확히 60초 뒤에 다음 조회를 예약한다.
-    // 탭이 숨겨진 채 예약 시각이 지나면 조회하지 않고,
-    // 탭으로 돌아올 때 30초 제한을 거쳐 조회한다.
+    // 히트맵 갱신과 분리된 별도 타이머. 마지막 조회 시작 후 60초가 지나면
+    // 다음 조회를 한다. 숨긴 탭에서는 일반 setTimeout이 브라우저에 늦춰지므로
+    // 워커 타이머가 5초마다 깨워서 60초 경과를 확인한다. 다른 탭이나 다른
+    // 브라우저 창을 보고 있어도 기록이 계속 쌓이는 것은 이 워커 덕분이다.
+    // 워커를 못 만들면 일반 타이머로 떨어진다. 그 경우 숨긴 탭에서는
+    // 브라우저가 타이머를 늦추는 만큼 기록 간격이 벌어질 수 있다.
+    function breadthHiddenWindow() {
+        // 숨긴 탭에서는 기록이 필요한 시간에만 조회한다: 프리장 시작 5분 전부터
+        // 폐장 15분 뒤까지(폐장 직후 확정값 저장 포함). 밤새·주말에 숨겨 둔
+        // 페이지가 60초마다 스캐너를 두드리지 않게 한다.
+        const p = nyClock();
+        if (!p || p.wd < 1 || p.wd > 5) return false;
+        let closeMin = 960;
+        if (window.usDayInfo) {
+            const info = window.usDayInfo(p.year, p.month, p.day);
+            if (!info.trading) return false;
+            closeMin = info.closeMin || (info.early ? 780 : 960);
+        }
+        return p.min >= 235 && p.min < closeMin + 15;
+    }
+    function breadthDue() {
+        if (breadthBusy || Date.now() - breadthLastAt < 60000) return;
+        if (document.hidden && !breadthHiddenWindow()) return;
+        refreshBreadth();
+    }
     function scheduleBreadth() {
-        if (breadthTimer) clearTimeout(breadthTimer);
-        const wait = Math.max(10000, breadthLastAt + 60000 - Date.now());
-        breadthTimer = setTimeout(() => { breadthTimer = null; refreshBreadth(); }, wait);
+        if (breadthWorker) return;
+        try {
+            if (breadthWorkerFailed) throw new Error('워커 사용 불가');
+            breadthWorker = new Worker(URL.createObjectURL(new Blob(
+                ['setInterval(()=>postMessage(1),5000)'], { type: 'text/javascript' })));
+            breadthWorker.onmessage = breadthDue;
+            breadthWorker.onerror = () => { breadthWorker = null; breadthWorkerFailed = true; scheduleBreadth(); };
+            if (breadthTimer) { clearTimeout(breadthTimer); breadthTimer = null; }
+        } catch (e) {
+            breadthWorker = null; breadthWorkerFailed = true;
+            if (breadthTimer) clearTimeout(breadthTimer);
+            const wait = (document.hidden && !breadthHiddenWindow())
+                ? 60000
+                : Math.max(10000, breadthLastAt + 60000 - Date.now());
+            breadthTimer = setTimeout(() => { breadthTimer = null; breadthDue(); scheduleBreadth(); }, wait);
+        }
     }
     // ---- 신고가/신저가 5분 동향 (역산 방식) ----
     // 켜 두고 쌓는 방식이 아니다. 지금 신고가/신저가인 종목 목록과 어제까지의
@@ -6250,7 +6290,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             nhnlMsg = '역산 실패: ' + e.message;
         } finally {
             nhnlBusy = false;
-            if (nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
+            if (!document.hidden && nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
         }
     }
     // ---- 신고가/신저가 5분 동향 창 (화살표 버튼 토글) ----
@@ -6710,9 +6750,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     $('hmClose').addEventListener('click', close);
     $('hmRefresh').addEventListener('click', () => { if (isOpen()) refresh(true); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen() && !isFs()) close(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (isOpen() && !tvMode) refresh(false); refreshBreadth(30000); } });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { scheduleBreadth(); return; }   // 숨겨도 워커 타이머로 기록 계속
+        if (isOpen() && !tvMode) refresh(false);
+        refreshBreadth(30000);
+    });
     // 페이지를 열면 히트맵 창을 열지 않아도 시장 강도·5분 기록을 바로 시작한다.
+    // 워커 타이머도 같이 켜서 다른 탭·창을 보는 동안에도 60초 주기가 이어진다.
     refreshBreadth();
+    scheduleBreadth();
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (isOpen() && !tvMode) render(); });
 
     // ---- 설정 패널 (Alpaca 키 / 종목 수 / 갱신 간격) ----
