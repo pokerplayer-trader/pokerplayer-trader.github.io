@@ -3516,9 +3516,19 @@ const hiddenIndustries = new Set();
     setInterval(() => { if (!document.hidden) updateMarketStatus(); }, 30000);
 
         // 한 카드의 차트 위젯을 (다시) 만든다. 확대/축소/이동한 상태는 이걸로 초기화된다.
+    // 위젯 iframe을 먼저 about:blank로 비우고 제거한다.
+    // 그냥 DOM에서 떼기만 하면 브라우저가 iframe 문서를 늦게 정리해 메모리가 안 줄어든 것처럼 보인다.
+    function destroyTvWidgets(root) {
+        if (!root) return;
+        root.querySelectorAll('iframe').forEach(f => {
+            try { f.removeAttribute('src'); f.src = 'about:blank'; } catch (e) {}
+        });
+        root.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
+    }
     function unmountMarketChart(card) {   // 차트 위젯(iframe)을 없애 메모리를 돌려줌.
         card._mounted = false;
-        card.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
+        destroyTvWidgets(card);
+        card._quoteSymbol = null;
     }
     // 메모리 절약: 각 탭(지수/선물)마다 '지금 보는 페이지'의 차트만 켜 둠 → 탭 전환은 로딩 없이 바로 보이고, 안 보는 페이지는 꺼 둠
     function isCardWanted(card) {
@@ -3533,28 +3543,23 @@ const hiddenIndustries = new Set();
         });
     }
 
-    // TradingView 위젯 1개를 만든다. hideLegend=true → 캔들만, false → 범례 포함
+    // TradingView 차트 위젯 1개를 만든다. hideLegend=true → 캔들만, false → 범례 포함
+    // 임베드 스크립트(embed-widget-advanced-chart.js)를 쓰지 않고 iframe을 직접 만든다.
+    // 그 스크립트는 위젯을 만들 때마다 부모 창(window/document)에 message·
+    // securitypolicyviolation 리스너를 붙이고 지우는 코드가 없어서, 전체화면을
+    // 열고 닫을 때마다 리스너와 떨어진 iframe 참조가 쌓여 메모리가 안 줄어든다.
+    // iframe 주소·설정 해시는 그 스크립트가 만들던 것과 같은 형식이다.
     function addTvChart(parent, c, hideLegend) {
         const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         const wrap = document.createElement('div');
         wrap.className = 'tradingview-widget-container';
-        const inner = document.createElement('div');
-        inner.className = 'tradingview-widget-container__widget';
-        inner.style.cssText = 'width:100%;height:100%;';
-        wrap.appendChild(inner);
-        parent.appendChild(wrap);
-
-        const s = document.createElement('script');
-        s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-        s.async = true;
-        s.innerHTML = JSON.stringify({
+        const settings = {
             autosize: true,
             symbol: c._activeSymbol || c.symbol,
             interval: tfOf(c),
             timezone: 'America/New_York',
             theme: dark ? 'dark' : 'light',
             style: '1',
-            locale: 'kr',
             backgroundColor: dark ? '#2a2a32' : '#ffffff',
             gridColor: hideLegend ? (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)') : 'rgba(0,0,0,0)',
             allow_symbol_change: false,
@@ -3565,18 +3570,38 @@ const hiddenIndustries = new Set();
             withdateranges: false,
             save_image: false,
             calendar: false,
-            support_host: 'https://www.tradingview.com'
-        });
-        wrap.appendChild(s);
+            support_host: 'https://www.tradingview.com',
+            utm_source: location.hostname,
+            utm_medium: 'widget',
+            utm_campaign: 'advanced-chart'
+        };
+        const frame = document.createElement('iframe');
+        frame.setAttribute('scrolling', 'no');
+        frame.setAttribute('allowtransparency', 'true');
+        frame.setAttribute('frameborder', '0');
+        frame.title = 'advanced chart TradingView widget';
+        frame.lang = 'en';
+        frame.style.cssText = 'user-select:none;box-sizing:border-box;display:block;height:100%;width:100%;';
+        frame.src = 'https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=kr#'
+            + encodeURIComponent(JSON.stringify(settings));
+        wrap.appendChild(frame);
+        parent.appendChild(wrap);
     }
 
     function mountMarketChart(card, c) {
         card._mounted = true;
         const body = card.querySelector('.market-body');
-        card.querySelectorAll('.tradingview-widget-container').forEach(n => n.remove());
+        destroyTvWidgets(body);
         addTvChart(body, c, true);    // 차트(캔들)는 범례 없이
         const strip = card.querySelector('.mq-widget');
-        if (strip) addSingleQuote(strip, c);   // 위쪽 띠: 가벼운 TradingView 시세 위젯
+        // 시세 띠는 심볼이 바뀔 때만 다시 만든다. 전체화면을 닫을 때 차트만
+        // 다시 만들어도 띠까지 재생성하면 위젯이 계속 쌓인다.
+        const sym = c._activeSymbol || c.symbol;
+        if (strip && card._quoteSymbol !== sym) {
+            destroyTvWidgets(strip);
+            addSingleQuote(strip, c);   // 위쪽 띠: 가벼운 TradingView 시세 위젯
+            card._quoteSymbol = sym;
+        }
     }
 
     // 지수 거래소 피드가 멈추면 대체 거래소 심볼로 자동 전환한다.
@@ -3769,19 +3794,32 @@ const hiddenIndustries = new Set();
 
     // 전체화면: 지수·선물 모든 차트를 한눈에 (닫기/Esc, 닫으면 위젯 제거)
     let allChartsOverlay = null;
-    function closeAllCharts() {
+    let allChartsTimers = [];   // 열기/닫기 때 건 타이머. 닫으면 전부 취소해 오버레이 참조가 남지 않게 한다
+    function clearAllChartsTimers() {
+        allChartsTimers.forEach(t => clearTimeout(t));
+        allChartsTimers = [];
+    }
+    function closeAllCharts(remountBehind) {
         if (!allChartsOverlay) return;
-        allChartsOverlay.remove(); allChartsOverlay = null;
+        clearAllChartsTimers();
+        const ov = allChartsOverlay;
+        allChartsOverlay = null;
+        destroyTvWidgets(ov);
+        ov.innerHTML = '';
+        ov.remove();
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        if (remountBehind === false) return;
         // 전체화면 전환으로 뒤쪽 차트 크기가 바뀌어 스케일이 틀어지므로, 보이는 차트만 다시 만들어 되돌리기 버튼 없이 맞춘다
-        setTimeout(() => {
+        allChartsTimers.push(setTimeout(() => {
+            allChartsTimers = [];
+            if (allChartsOverlay) return;   // 그사이 다시 열었으면 뒤쪽을 건드리지 않는다
             document.querySelectorAll('#marketCards .market-card').forEach(card => {
                 if (card._mounted && card._chart && isCardWanted(card)) mountMarketChart(card, card._chart);
             });
-        }, 350);
+        }, 350));
     }
     function openAllCharts() {
-        closeAllCharts();
+        closeAllCharts(false);   // 이미 열려 있으면 뒤쪽 차트 재생성 없이 교체
         const ov = document.createElement('div');
         ov.className = 'all-charts-overlay show';
         const head = document.createElement('div'); head.className = 'all-charts-head';
@@ -3800,10 +3838,10 @@ const hiddenIndustries = new Set();
             const icon = document.createElement('span'); icon.className = 'ac-icon';
             icon.style.background = c.color || '#64748b'; icon.textContent = ticker.charAt(0);
             // TradingView 심볼 로고 파일 내장 (금=금 아이콘, 비트코인=비트코인 로고)
-            const LOGOS = {"SPX": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjQzQxNjJFIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTEzLjAyOSAzNmMzLjY3NyAwIDYuMjE4LTIuMTQgNi4yMTgtNS4zOXYtLjAyMmMwLTIuOTI3LTIuMjA3LTUuMDQ2LTUuMjYtNS4wNDYtMS42MjcgMC0yLjk1My42MzQtMy42MjIgMS42NzhIMTAuM2wuMzktNC4zNjhoNy40MjlWMjBIOC4wMTRsLS43MzUgOS4zODNoMi45M2MuMTktLjMyMy40NDYtLjYyNC43Ny0uODYuNTQ1LS40MiAxLjI0Ny0uNjU3IDIuMDcyLS42NTcgMS43MzggMCAyLjk3NSAxLjE1MSAyLjk4NiAyLjc4N3YuMDIxYzAgMS42NTctMS4yMzYgMi44Mi0yLjk5NyAyLjgyLTEuNTUgMC0yLjY3NS0uOTA0LTIuOTA5LTIuMDc3bC0uMDIyLS4wNzZIN2wuMDExLjE2MkM3LjIxMSAzNC4wOTYgOS41MyAzNiAxMy4wMyAzNlpNMjcuNDcgMzZjNC4wOCAwIDYuNTUzLTMuMDIzIDYuNTUzLTcuOTYydi0uMDIxYzAtNC45NC0yLjQ3NC04LjAxNy02LjU1Mi04LjAxNy00LjA3OSAwLTYuNTUzIDMuMDc4LTYuNTUzIDguMDE3di4wMjFjMCA0Ljk0IDIuNDc0IDcuOTYyIDYuNTUzIDcuOTYyWm0wLTIuNTM5Yy0yLjAwNSAwLTMuMTUzLTIuMDEyLTMuMTUzLTUuNDIzdi0uMDIxYzAtMy40MTIgMS4xNDgtNS40MTMgMy4xNTQtNS40MTMgMi4wMDYgMCAzLjE1MyAyLjAwMiAzLjE1MyA1LjQxM3YuMDIxYzAgMy40MTEtMS4xNDcgNS40MjMtMy4xNTMgNS40MjNaTTQyLjQ0OCAzNkM0Ni41MjYgMzYgNDkgMzIuOTc3IDQ5IDI4LjAzOHYtLjAyMUM0OSAyMy4wNzYgNDYuNTI2IDIwIDQyLjQ0OCAyMGMtNC4wNzkgMC02LjU1MyAzLjA3OC02LjU1MyA4LjAxN3YuMDIxYzAgNC45NCAyLjQ3NCA3Ljk2MiA2LjU1MyA3Ljk2MlptMC0yLjUzOWMtMi4wMDYgMC0zLjE1NC0yLjAxMi0zLjE1NC01LjQyM3YtLjAyMWMwLTMuNDEyIDEuMTQ4LTUuNDEzIDMuMTU0LTUuNDEzIDIuMDA1IDAgMy4xNTMgMi4wMDIgMy4xNTMgNS40MTN2LjAyMWMwIDMuNDExLTEuMTQ4IDUuNDIzLTMuMTUzIDUuNDIzWiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "NDX": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgdmlld0JveD0iMCAwIDU2IDU2IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiMwMDkxQkEiIGQ9Ik0wIDBoNTZ2NTZIMHoiLz48cGF0aCBkPSJNMTMuMDYgMzZoMy4zVjIwaC0zLjNMOSAyMy4wNHYyLjg4bDQtMi42OGguMDZWMzZaTTI2LjAyIDM2YzMuOTcgMCA2LjM4LTMuMDggNi4zOC04di0uMDJjMC00LjkxLTIuNC03Ljk4LTYuMzgtNy45OHMtNi4zOSAzLjA3LTYuMzkgNy45OHYuMDNjMCA0LjkxIDIuNDEgNy45OSA2LjM5IDcuOTlabTAtMi42Yy0xLjk2IDAtMy4wOC0yLTMuMDgtNS40di0uMDJjMC0zLjQgMS4xMi01LjM5IDMuMDgtNS4zOSAxLjk1IDAgMy4wNyAyIDMuMDcgNS40VjI4YzAgMy40LTEuMTIgNS40LTMuMDcgNS40Wk00MC42MSAzNkM0NC42IDM2IDQ3IDMyLjkyIDQ3IDI4di0uMDJjMC00LjkxLTIuNDEtNy45OC02LjM5LTcuOTgtMy45NyAwLTYuMzggMy4wNy02LjM4IDcuOTh2LjAzYzAgNC45MSAyLjQgNy45OSA2LjM4IDcuOTlabTAtMi42Yy0xLjk1IDAtMy4wNy0yLTMuMDctNS40di0uMDJjMC0zLjQgMS4xMi01LjM5IDMuMDctNS4zOSAxLjk2IDAgMy4wOCAyIDMuMDggNS40VjI4YzAgMy40LTEuMTIgNS40LTMuMDggNS40WiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "DJI": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMTNBM0Q3IiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTIwLjY1IDM2YzMuNjkgMCA2LjE0LTEuODgxIDYuMTQtNC42NDN2LS4wMjFjMC0yLjA5OC0xLjUzMi0zLjQyNi0zLjg3NC0zLjY0di0uMDY0YzEuODUtLjM3NSAzLjI5NS0xLjYyNyAzLjI5NS0zLjU1NHYtLjAyMWMwLTIuNDMtMi4xOS00LjA1Ny01LjU5My00LjA1Ny0zLjMxNiAwLTUuNTM4IDEuNzU2LTUuNzU3IDQuNDMxbC0uMDEuMTI5aDMuMDNsLjAxMi0uMDk2Yy4xMzEtMS4yIDEuMTgyLTEuOTggMi43MjUtMS45OCAxLjU1NCAwIDIuNDYzLjc0OSAyLjQ2MyAyLjAwMXYuMDIxYzAgMS4yNTMtMS4wNzMgMi4xMS0yLjcyNiAyLjExaC0xLjc2MnYyLjNIMjAuNGMxLjkwNCAwIDMuMDMyLjgxNCAzLjAzMiAyLjI5MXYuMDIxYzAgMS4yNjQtMS4wOTUgMi4xNTItMi43OTEgMi4xNTItMS43MDcgMC0yLjgyNC0uODI0LTIuOTY2LTEuOTI3bC0uMDIyLS4xMTdIMTQuNWwuMDEuMTM5QzE0LjczIDM0LjE0IDE3LjA3MyAzNiAyMC42NSAzNlpNMzUuMDY1IDM2YzQuMDA1IDAgNi40MzUtMy4wOTEgNi40MzUtOC4wMDR2LS4wMjFDNDEuNSAyMy4wNiAzOS4wNyAyMCAzNS4wNjUgMjBjLTQuMDA2IDAtNi40MzYgMy4wNjEtNi40MzYgNy45NzR2LjAyMmMwIDQuOTEzIDIuNDMgOC4wMDQgNi40MzYgOC4wMDRabTAtMi42MWMtMS45NyAwLTMuMDk4LTIuMDAxLTMuMDk4LTUuMzk0di0uMDIxYzAtMy4zOTQgMS4xMjgtNS4zODUgMy4wOTgtNS4zODVzMy4wOTcgMS45OTEgMy4wOTcgNS4zODR2LjAyMmMwIDMuMzkzLTEuMTI3IDUuMzk1LTMuMDk3IDUuMzk1WiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "US2000": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjNTExNzMyIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTYgMzQuNWg5LjE2N3YtMi40MzNIOS43MjJ2LS4xMDNsMi43MDMtMi4zNzVjMi4yMy0xLjk3IDIuOTcyLTIuOTUyIDIuOTcyLTQuNDU4di0uMDE3YzAtMi4xMTctMS44OC0zLjYxNC00LjYxLTMuNjE0QzguMDU3IDIxLjUgNiAyMy4xNDQgNiAyNS40ODR2LjA2OWgyLjU0bC4wMDktLjA3OGMuMDM2LTEuMTE4LjkzMS0xLjk1MyAyLjI1Ni0xLjk1MyAxLjE0NiAwIDEuOTUxLjcyMyAxLjk2IDEuNzM4di4wMThjMCAuODYtLjM0OSAxLjQ3MS0yLjAxNCAyLjk2OEw2IDMyLjM1MVYzNC41Wk0yMS43NDkgMzQuNWMzLjI3NiAwIDUuMjY0LTIuNjIyIDUuMjY0LTYuNTcydi0uMDE3YzAtMy45NS0xLjk4OC02LjQxMS01LjI2NC02LjQxMS0zLjI3NiAwLTUuMjY0IDIuNDYxLTUuMjY0IDYuNDF2LjAxOGMwIDMuOTUgMS45ODggNi41NzIgNS4yNjQgNi41NzJabTAtMi4yMzVjLTEuNjExIDAtMi41MzMtMS42MS0yLjUzMy00LjMzN3YtLjAxN2MwLTIuNzI4LjkyMi00LjMyOSAyLjUzMy00LjMyOSAxLjYxMSAwIDIuNTMzIDEuNjAxIDIuNTMzIDQuMzI5di4wMTdjMCAyLjcyOC0uOTIyIDQuMzM3LTIuNTMzIDQuMzM3Wk0zMy4yMyAzNC41YzMuMjc3IDAgNS4yNjQtMi42MjIgNS4yNjQtNi41NzJ2LS4wMTdjMC0zLjk1LTEuOTg3LTYuNDExLTUuMjY0LTYuNDExLTMuMjc2IDAtNS4yNjMgMi40NjEtNS4yNjMgNi40MXYuMDE4YzAgMy45NSAxLjk4NyA2LjU3MiA1LjI2MyA2LjU3MlptMC0yLjIzNWMtMS42MTEgMC0yLjUzMy0xLjYxLTIuNTMzLTQuMzM3di0uMDE3YzAtMi43MjguOTIyLTQuMzI5IDIuNTMzLTQuMzI5IDEuNjEyIDAgMi41MzQgMS42MDEgMi41MzQgNC4zMjl2LjAxN2MwIDIuNzI4LS45MjIgNC4zMzctMi41MzQgNC4zMzdaTTQ0LjcxMiAzNC41YzMuMjc2IDAgNS4yODgtMi42MjIgNS4yODgtNi41NzJ2LS4wMTdjMC0zLjk1LTIuMDEyLTYuNDExLTUuMjg4LTYuNDExLTMuMjc3IDAtNS4yNjQgMi40NjEtNS4yNjQgNi40MXYuMDE4YzAgMy45NSAxLjk4NyA2LjU3MiA1LjI2NCA2LjU3MlptMC0yLjIzNWMtMS42MTIgMC0yLjUzNC0xLjYxLTIuNTM0LTQuMzM3di0uMDE3YzAtMi43MjguOTIyLTQuMzI5IDIuNTM0LTQuMzI5IDEuNjEgMCAyLjUzMyAxLjYwMSAyLjUzMyA0LjMyOXYuMDE3YzAgMi43MjgtLjkyMiA0LjMzNy0yLjUzMyA0LjMzN1oiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "EU50": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMTkyRThCIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTIwLjUyMyAzNmMzLjY3NSAwIDYuMjEzLTIuMzkzIDYuMjEzLTUuNTgzdi0uMDIxYzAtMi44NzMtMi4yMDQtNC45NTQtNS4yNTUtNC45NTQtMS42MjYgMC0yLjk1LjYyMy0zLjYxOSAxLjY0OGgtLjA2NmwuMzktNC4yODhoNy41ODJ2LTIuOEgxNS41MTNsLS43MzUgOS4yMWgyLjkyOWMuMTg5LS4zMTYuNDQ1LS42MTIuNzY4LS44NDQuNTQ1LS40MTIgMS4yNDctLjY0NCAyLjA3LS42NDQgMS43MzggMCAyLjk3NCAxLjEzIDIuOTg1IDIuNzM1di4wMjFjMCAxLjYyNy0xLjIzNiAyLjc2OC0yLjk5NSAyLjc2OC0xLjU0OCAwLTIuNjcyLS44ODgtMi45MDYtMi4wMzlMMTcuNjA2IDMxSDE0LjVsLjAxMS4yOTRjLjIgMi41NDUgMi41MTYgNC43MDYgNi4wMTIgNC43MDZaTTM0Ljk1MyAzNmM0LjA3NSAwIDYuNTQ3LTMuMjYgNi41NDctOC4xMDd2LS4wMjFjMC00Ljg0OC0yLjQ3Mi03Ljg3LTYuNTQ3LTcuODctNC4wNzUgMC02LjU0NyAzLjAyMi02LjU0NyA3Ljg3di4wMmMwIDQuODQ4IDIuNDcyIDguMTA4IDYuNTQ3IDguMTA4Wm0wLTIuNzg0Yy0yLjAwNCAwLTMuMTUtMS45NzUtMy4xNS01LjMyM3YtLjAyMWMwLTMuMzQ5IDEuMTQ2LTUuMzEzIDMuMTUtNS4zMTNzMy4xNTEgMS45NjQgMy4xNTEgNS4zMTN2LjAyYzAgMy4zNDktMS4xNDcgNS4zMjQtMy4xNSA1LjMyNFoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "JP225": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMUU0RDgxIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yMCAzNkg4LjI4M3YtMi40ODZsNS43Ny01LjExMmMyLjAzOC0xLjg2NSAyLjQ2NS0yLjYyNiAyLjQ2NS0zLjY5N3YtLjAyMmMtLjAxMS0xLjI2NC0uOTk3LTIuMTY1LTIuMzk5LTIuMTY1LTEuNjIgMC0yLjcwNy45MTktMi43NSAyLjMxMmwtLjAxMi4xN0g4LjI5MXYtLjE2YzAtMi45MTQgMi40NjYtNC44NCA1LjgwNy00Ljg0IDMuMzQgMCA1LjY0IDEuODY1IDUuNjQgNC41MDF2LjAyMWMwIDEuODc2LS45MSAzLjA5OC0zLjYzNiA1LjU1MmwtMy4zMDggMi45NTd2LjEzSDIwVjM2Wm0xMy40OTIgMEgyMS44Mzh2LTIuNDg2bDUuNzUxLTUuMTEyYzIuMDM3LTEuODY1IDIuNDY0LTIuNjI2IDIuNDY0LTMuNjk3di0uMDIyYy0uMDEtMS4yNjQtLjk5Ni0yLjE2NS0yLjM5OC0yLjE2NS0xLjYyIDAtMi43MTkuOTE5LTIuNzYzIDIuMzEybC0uMDEuMTdoLTMuMDY3di0uMTZjMC0yLjkxNCAyLjQ3OC00Ljg0IDUuODE4LTQuODQgMy4zNCAwIDUuNjQgMS44NjUgNS42NCA0LjUwMXYuMDIxYzAgMS44NzYtLjkwOSAzLjA5OC0zLjYzNiA1LjU1MkwyNi4zMyAzMy4wM3YuMTNoNy4xNjJWMzZabTE0LjIyNS01LjQzM2MwIDMuMjM2LTIuNDk2IDUuNDMzLTYuMTEgNS40MzMtMy40MzkgMC01LjcxNy0xLjk2MS01LjkxNC00LjU0NGwtLjAxLS40NTZoMy4wNTRsLjAyMi4zN2MuMjMgMS4xNjggMS4zMzcgMi4wNjkgMi44NTkgMi4wNjkgMS43MyAwIDIuOTQ1LTEuMTU4IDIuOTQ1LTIuODA4di0uMDIxYy0uMDEtMS42My0xLjIyNi0yLjc3Ni0yLjkzNC0yLjc3Ni0uODEgMC0xLjUuMjM2LTIuMDM3LjY1NC0uMzE4LjIzNS0uNTcuNTM1LS43NTYuODU3aC0yLjg4TDM2LjY2MiAyMGg5LjgyM3YyLjc0NWgtNy4xOTRsLS4zNjcgNC40NDZoLjA2NWMuNjU4LTEuMDQgMS45Ni0xLjY3MiAzLjU2LTEuNjcyIDMgMCA1LjE2OCAyLjExMSA1LjE2OCA1LjAyNnYuMDIyWiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "HK50": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjREUyNTJDIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xNSA0NC4zOGg3LjYyNGMxLjEzLTEuNzYzIDMuNTg1LTYuNjIzIDQuMzc2LTExLjk2NlYxMmgtNHY3aC00LjMzYy43MDYgNi40Ljk2IDIwLjcwNS0zLjY3IDI1LjM4Wm0yNSAwaC03LjYyNGMtMS4xMy0xLjc2My0zLjU4NS02LjYyMy00LjM3Ni0xMS45NjZWMTJoNHY3aDQuMzNjLS43MDYgNi40LS45NiAyMC43MDUgMy42NyAyNS4zOFoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "UK100": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjNTExNzMyIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTEzLjA2MiAzNmgzLjI5M1YyMEgxMy4wNUw5IDIzLjA0NHYyLjg3MmwzLjk5Ny0yLjY4aC4wNjVWMzZaTTI2LjAxOCAzNmMzLjk3NSAwIDYuMzg2LTMuMDc2IDYuMzg2LTcuOTk1di0uMDIxYzAtNC45MTktMi40MTEtNy45ODQtNi4zODYtNy45ODRzLTYuMzg2IDMuMDY1LTYuMzg2IDcuOTg0di4wMjFjMCA0LjkyIDIuNDExIDcuOTk1IDYuMzg2IDcuOTk1Wm0wLTIuNTkzYy0xLjk1NSAwLTMuMDczLTIuMDA0LTMuMDczLTUuNDAydi0uMDIxYzAtMy4zOTcgMS4xMTgtNS4zOSAzLjA3My01LjM5IDEuOTU1IDAgMy4wNzMgMS45OTMgMy4wNzMgNS4zOXYuMDIxYzAgMy4zOTgtMS4xMTggNS40MDItMy4wNzMgNS40MDJaTTQwLjYxNCAzNkM0NC41OSAzNiA0NyAzMi45MjQgNDcgMjguMDA1di0uMDIxQzQ3IDIzLjA2NSA0NC41ODkgMjAgNDAuNjE0IDIwcy02LjM4NiAzLjA2NS02LjM4NiA3Ljk4NHYuMDIxYzAgNC45MiAyLjQxMSA3Ljk5NSA2LjM4NiA3Ljk5NVptMC0yLjU5M2MtMS45NTUgMC0zLjA3My0yLjAwNC0zLjA3My01LjQwMnYtLjAyMWMwLTMuMzk3IDEuMTE4LTUuMzkgMy4wNzMtNS4zOSAxLjk1NSAwIDMuMDc0IDEuOTkzIDMuMDc0IDUuMzl2LjAyMWMwIDMuMzk4LTEuMTE5IDUuNDAyLTMuMDc0IDUuNDAyWiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "XAUUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMCAwaDU2djU2SDBWMHoiIGZpbGw9IiNENjlBMDAiLz48cGF0aCBkPSJNMjEuMjQ4IDIxLjU1NWgxMy43ODRsLTIuMDEtNS4zOTNhMS4xNyAxLjE3IDAgMDAtLjQxLS41NTNsLTExLjM2NCA1Ljk0NnptLS4wMzgtNi40MDFDMjEuNjk4IDEzLjg0MiAyMi43NzIgMTMgMjMuOTU2IDEzaDguMTUxYzEuMTg0IDAgMi4yNTguODQyIDIuNzQ3IDIuMTU0bDIuMDA5IDUuMzkzYy42MDMgMS42MTgtLjM3MSAzLjQ1My0xLjgzMSAzLjQ1M2gtMTRjLTEuNDYgMC0yLjQzMy0xLjgzNS0xLjgzMS0zLjQ1M2wyLjAxLTUuMzkzaC0uMDAxek0xMC4yMzUgMzUuNTU1aDEzLjc1N2wtMi4wMS01LjM5M2ExLjE3MSAxLjE3MSAwIDAwLS40MS0uNTUzbC0xMS4zMzcgNS45NDZ6bS0uMDM5LTYuNDAxQzEwLjY4NSAyNy44NDIgMTEuNzYgMjcgMTIuOTQzIDI3aDguMTI0YzEuMTg0IDAgMi4yNTkuODQyIDIuNzQ3IDIuMTU0bDIuMDA5IDUuMzkzYy42MDMgMS42MTgtLjM3IDMuNDUzLTEuODMxIDMuNDUzSDEwLjAxN2MtMS40NiAwLTIuNDMzLTEuODM1LTEuODMtMy40NTNsMi4wMS01LjM5M3ptMzUuODkgNi40MDFoLTEzLjg1bDExLjQzLTUuOTQ1Yy4xNzkuMTI2LjMyMy4zMTYuNDEzLjU1M2wyLjAwOCA1LjM5MnpNMzQuOTQ1IDI3Yy0xLjE4NCAwLTIuMjU5Ljg0Mi0yLjc0NyAyLjE1NGwtMi4wMDkgNS4zOTNjLS42MDMgMS42MTguMzcgMy40NTMgMS44MzEgMy40NTNoMTQuMDY3YzEuNDYgMCAyLjQzMy0xLjgzNSAxLjgzLTMuNDUzbC0yLjAxLTUuMzkzQzQ1LjQyMiAyNy44NDIgNDQuMzQ4IDI3IDQzLjE2NCAyN2gtOC4yMnoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "XAGUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMCAwaDU2djU2SDBWMHoiIGZpbGw9IiNBREFCQjgiLz48cGF0aCBkPSJNMjEuMjQ3IDIxLjU1NWgxMy43ODVsLTIuMDEtNS4zOTNhMS4xNzEgMS4xNzEgMCAwMC0uNDEtLjU1M2wtMTEuMzY1IDUuOTQ2em0tLjAzOC02LjQwMUMyMS42OTggMTMuODQyIDIyLjc3MiAxMyAyMy45NTYgMTNoOC4xNWMxLjE4NSAwIDIuMjYuODQyIDIuNzQ4IDIuMTU0bDIuMDA5IDUuMzkzYy42MDIgMS42MTgtLjM3MSAzLjQ1My0xLjgzMSAzLjQ1M2gtMTRjLTEuNDYgMC0yLjQzNC0xLjgzNS0xLjgzMi0zLjQ1M2wyLjAxLTUuMzkzek0xMC4yMzQgMzUuNTU1aDEzLjc1N2wtMi4wMDgtNS4zOTNhMS4xNyAxLjE3IDAgMDAtLjQxMi0uNTUzbC0xMS4zMzcgNS45NDZ6bS0uMDM4LTYuNDAxQzEwLjY4NSAyNy44NDIgMTEuNzYgMjcgMTIuOTQzIDI3aDguMTI0YzEuMTg0IDAgMi4yNTguODQyIDIuNzQ3IDIuMTU0bDIuMDA5IDUuMzkzQzI2LjQyNiAzNi4xNjUgMjUuNDUyIDM4IDIzLjk5IDM4SDEwLjAxN2MtMS40NiAwLTIuNDMzLTEuODM1LTEuODMtMy40NTNsMi4wMS01LjM5M3ptMzUuODkgNi40MDFoLTEzLjg1bDExLjQzLTUuOTQ1Yy4xNzguMTI2LjMyMy4zMTYuNDEyLjU1M2wyLjAwOCA1LjM5MnpNMzQuOTQzIDI3Yy0xLjE4NCAwLTIuMjU4Ljg0Mi0yLjc0NiAyLjE1NGwtMi4wMSA1LjM5M0MyOS41ODYgMzYuMTY1IDMwLjU1OSAzOCAzMi4wMiAzOGgxNC4wNjZjMS40NiAwIDIuNDM0LTEuODM1IDEuODMxLTMuNDUzbC0yLjAxLTUuMzkzQzQ1LjQyMiAyNy44NDIgNDQuMzQ2IDI3IDQzLjE2MyAyN2gtOC4yMnoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "BTCUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjRjc5MzFBIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTM5LjkzNiAyNC43MDRjLjUxNS0zLjQ5NC0yLjEzLTUuMzU3LTUuNzczLTYuNjIybDEuMTgtNC43MDgtMi44NzctLjcxNi0xLjE0OCA0LjU5Mi0yLjI5Ni0uNTQ5IDEuMTY0LTQuNjI1LTIuODc4LS43MTUtMS4xODEgNC43MjUtMS44My0uNDMzdi0uMDE2bC0zLjk3Ni0uOTk5LS43NjYgMy4wNzhzMi4xMy41IDIuMDk2LjUxNmMxLjE2NS4zIDEuMzY1IDEuMDY1IDEuMzMyIDEuNjY0bC0xLjMzMiA1LjM5LjMuMS0uMzE2LS4wNjctMS44OCA3LjUzN2MtLjEzMy4zNS0uNS44ODItMS4zMTQuNjY1LjAzMy4wNS0yLjA4LS40OTktMi4wOC0uNDk5bC0xLjQzIDMuMjc4IDMuNzQzLjkzMSAyLjA0Ni41MzMtMS4xOTggNC43NzUgMi44NzguNzE1IDEuMTY1LTQuNzI1IDIuMzEyLjU5OS0xLjE4IDQuNzA4IDIuODc3LjcxNiAxLjE4MS00Ljc3NWM0LjkwOC45MzEgOC42MDIuNTY2IDEwLjE1LTMuODc3IDEuMjQ3LTMuNTc2LS4wNjctNS42MjMtMi42NDYtNi45ODcgMS44OC0uNDE2IDMuMjk0LTEuNjY0IDMuNjYtNC4yMWguMDE3em0tNi41NzIgOS4yMTdjLS44ODIgMy41NzctNi45MDQgMS42My04Ljg1IDEuMTY0bDEuNTgtNi4zMzhjMS45NDYuNDk5IDguMjAyIDEuNDQ3IDcuMjcgNS4xNTd2LjAxN3ptLjg4Mi05LjI2N2MtLjc5OSAzLjI0NC01LjgyMyAxLjU5Ny03LjQzNyAxLjE5OGwxLjQzLTUuNzRjMS42MzEuNCA2Ljg1NSAxLjE2NSA2LjAwNyA0LjU0MnoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "USOIL": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXIpIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTM4Ljg4OSAzMS4xMTFjMCA2Ljg0NS00LjkgMTIuNDQ1LTEwLjg4OSAxMi40NDUtNS45ODkgMC0xMC44ODktNS42LTEwLjg4OS0xMi40NDVDMTcuMTExIDI0LjI2NyAyOCA5LjMzMyAyOCA5LjMzM3MxMC44ODkgMTQuOTM0IDEwLjg4OSAyMS43Nzh6IiBmaWxsPSIjZmZmIi8+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJwYWludDBfbGluZWFyIiB4MT0iMTAuNDE4IiB5MT0iOS43MTIiIHgyPSI2OC4xNDciIHkyPSI3Ni4wMTciIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjMUExRTIxIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDYwNjBBIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+", "XCUUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNNTYgNTZIMFYwaDU2djU2eiIgZmlsbD0iI0MyNkE0NCIvPjxwYXRoIGQ9Ik00My4wMDIgMzlhMSAxIDAgMDEtMSAxaC0xMGExIDEgMCAwMS0xLTF2LTlhMSAxIDAgMDExLTFoMTBhMSAxIDAgMDExIDF2OXpNMjUgMzlhMSAxIDAgMDEtMSAxaC05Ljk5OWExIDEgMCAwMS0xLTF2LTlhMSAxIDAgMDExLTFIMjRhMSAxIDAgMDExIDF2OXptOS0xNmExIDEgMCAwMS0xIDFoLTkuOTk5YTEgMSAwIDAxLTEtMXYtOWExIDEgMCAwMTEtMUgzM2ExIDEgMCAwMTEgMXY5eiIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjMgMTRoMTBsLTEwIDl2LTl6bS05IDE2aDEwbC0xMCA5di05em0xOCAwaDEwbC0xMCA5di05eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "XPTUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMCAwaDU2djU2SDBWMHoiIGZpbGw9IiNDMkI4QUIiLz48cGF0aCBkPSJNMjEuMjUgMjEuNTUzaDEzLjc4M2wtMi4wMDktNS4zOTNhMS4xNyAxLjE3IDAgMDAtLjQxLS41NTNsLTExLjM2NSA1Ljk0NnptLS4wMzktNi40MDFjLjQ4OS0xLjMxMiAxLjU2My0yLjE1NCAyLjc0Ny0yLjE1NGg4LjE1YzEuMTg1IDAgMi4yNTkuODQyIDIuNzQ3IDIuMTU0bDIuMDEgNS4zOTNjLjYwMiAxLjYxOC0uMzcyIDMuNDUzLTEuODMyIDMuNDUzaC0xNGMtMS40NiAwLTIuNDMzLTEuODM1LTEuODMtMy40NTNsMi4wMS01LjM5M2gtLjAwMnpNMTAuMjM2IDM1LjU1M2gxMy43NTdsLTIuMDA5LTUuMzkzYTEuMTcxIDEuMTcxIDAgMDAtLjQxLS41NTNsLTExLjMzOCA1Ljk0NnptLS4wMzgtNi40MDFjLjQ4OC0xLjMxMiAxLjU2My0yLjE1NCAyLjc0Ny0yLjE1NGg4LjEyNGMxLjE4NCAwIDIuMjU4Ljg0MiAyLjc0NyAyLjE1NGwyLjAwOCA1LjM5M2MuNjAzIDEuNjE4LS4zNyAzLjQ1My0xLjgzIDMuNDUzSDEwLjAxOGMtMS40NiAwLTIuNDMzLTEuODM1LTEuODMxLTMuNDUzbDIuMDEtNS4zOTN6bTM1Ljg5IDYuNDAxaC0xMy44NWwxMS40My01Ljk0NWMuMTc4LjEyNi4zMjMuMzE2LjQxMi41NTNsMi4wMDggNS4zOTJ6bS0xMS4xNDMtOC41NTVjLTEuMTg0IDAtMi4yNTguODQyLTIuNzQ3IDIuMTU0bC0yLjAwOSA1LjM5M2MtLjYwMyAxLjYxOC4zNzEgMy40NTMgMS44MzEgMy40NTNoMTQuMDY3YzEuNDYgMCAyLjQzMy0xLjgzNSAxLjgzMS0zLjQ1M2wtMi4wMS01LjM5M2MtLjQ4NS0xLjMxMi0xLjU2LTIuMTU0LTIuNzQzLTIuMTU0aC04LjIyeiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==", "ETHUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgdmlld0JveD0iMCAwIDU2IDU2IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9InVybCgjYSkiIGQ9Ik0wIDBoNTZ2NTZIMHoiLz48cGF0aCBkPSJNMjcuOTIgOC4yOHYxMy42bC0xMS42NyA2LjQ1TDI3LjkyIDguMjhaIiBmaWxsPSIjRTdGMEZGIi8+PHBhdGggZD0ibTE2LjI1IDI4LjMzLS4wNy4xIDExLjc0IDcuNDV2LTE0bC0xMS42NyA2LjQ1WiIgZmlsbD0iI0E1QjlFRSIvPjxwYXRoIGQ9Ik0yNy45MiA4LjI4djEzLjZsMTEuODggNi41NmguMDFMMjcuOTggOC4xN2wtLjA2LjFaIiBmaWxsPSIjQTVCOEYwIi8+PHBhdGggZD0ibTM5LjggMjguNDQtMTEuODIgNy40OC0uMDYtLjA0di0xNGwxMS44OCA2LjU2WiIgZmlsbD0iIzY4N0ZDQiIvPjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI3LjggOC4xYS4yLjIgMCAwIDEgLjM2IDBsMTEuODEgMjAuMjNhLjIuMiAwIDAgMS0uMDYuMjdsLTExLjgyIDcuNDhhLjIuMiAwIDAgMS0uMjIgMEwxNi4xIDI4LjZhLjIuMiAwIDAgMS0uMDYtLjI3TDI3LjggOC4xWm0wIC43OEwxNi43IDI3LjkzbDExLjEtNi4yMlY4Ljg4Wm0wIDEzLjI2LTExLjI0IDYuMyAxMS4yMyA3LjE0VjIyLjE0Wm0uMzcgMTMuNDRWMjIuMTRsMTEuMjcgNi4zLTExLjI3IDcuMTRabTExLjEzLTcuNjVMMjguMTcgMjEuN1Y4Ljg4TDM5LjMgMjcuOTNaIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTI4IDQ3LjgyIDE2LjA5IDMwLjU1bDExLjkgNy4yNiAxMS45MS03LjI2TDI4IDQ3LjgyWiIgZmlsbD0iI0E4QjlFRiIvPjxwYXRoIGQ9Ik0yOC4wMiAzNy44SDI4bC0xMS45MS03LjI1IDExLjkgMTcuMjcuMDMtLjAzdi0xMFoiIGZpbGw9IiNFOEYxRkYiLz48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xNi4wNCAzMC44MWEuMjMuMjMgMCAwIDEgLjAyLS4yOWMuMDgtLjA4LjItLjEuMy0uMDRMMjggMzcuNThsMTEuNjUtNy4xYy4xLS4wNS4yMS0uMDQuMjkuMDQuMDcuMDguMDguMi4wMi4yOWwtMTEuOCAxNy4xYS4yLjIgMCAwIDEtLjMzIDBsLTExLjc5LTE3LjFabTExLjc3IDcuMS0xMS4wNS02LjczTDI3LjggNDcuMnYtOS4yOVptLjM4IDkuM3YtOS4zbDExLjA1LTYuNzNMMjguMiA0Ny4yWiIgZmlsbD0iI2ZmZiIvPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjI4IiB5MT0iMCIgeDI9IjI4IiB5Mj0iNTYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjNDY1MTkxIi8+PHN0b3Agb2Zmc2V0PSIuMzYiIHN0b3AtY29sb3I9IiMzMjQ5OEYiLz48c3RvcCBvZmZzZXQ9Ii43IiBzdG9wLWNvbG9yPSIjNTU1RTk5Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNEY1Nzk1Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+", "NATGASUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMCAwaDU2djU2SDBWMHoiIGZpbGw9IiM0MkE1RjUiLz48cGF0aCBkPSJNMzguMjcgMTguMjM3YzAgLjI3Ny0uOTM3IDUuOTA0LTMuNzQ2IDguMjE3QzM4LjI4NSAxNC42NDQgMjguMDE2IDggMjguMDE2IDhzLTEuNTkyIDguNzcyLTQuNjgzIDEyLjA4N2MtLjE3MS0zLjc3Ny0yLjM0LTYuMDktMi4zNC02LjA5QzE5LjQzMSAyMC44MjcgMTQgMjYuNzMxIDE0IDMxLjE1NiAxMy45ODQgMzguODMzIDIwLjIyNyA0NSAyOCA0NWM3Ljc1NyAwIDE0LTYuMTY3IDE0LTEzLjg0NCAwLTUuNTM1LTEuNTc2LTkuNTktMy43My0xMi45MnoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "CORNUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMCAwaDU2djU2SDBWMHoiIGZpbGw9IiNGQkMwMkQiLz48cGF0aCBkPSJNMzUuNzQ3IDI2Ljg0OWwuMDMtMS4xODJjMC05LjAyMy0zLjQ4NC0xNi4zMzQtNy43NzctMTYuMzM0LTQuMTM4IDAtNy41MTMgNi43ODMtNy43NjIgMTUuMzM4bDExLjIgNS4zOTggNC4zMDktMy4yMnptLTE2Ljk4Ny40NjZhMS4xNTIgMS4xNTIgMCAwMC0xLjY0OSAxLjE1MmwuNzMxIDcuMzg5YTEwLjI2NyAxMC4yNjcgMCAwMDIwLjQ0LjA5M2wuNjA3LTUuNmExLjA0MiAxLjA0MiAwIDAwLTEuNjQ5LS45NDlsLTQuNzYgMy41YTEuNTU2IDEuNTU2IDAgMDEtMS41ODcuMTU2bC0xMi4xMzMtNS43NHoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=", "SOYBNUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMzg4RTNDIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTE5LjA0NCAyOC45MWMtLjY5OC0xNC4yMTggNy4wOTMtMTcuMTI2IDExLjI5MS0xNi44OTggNC44MjIuMjYyIDcuMTQ4IDQuNDk1IDYuNTgxIDYuOTEzLTMuNTc2IDcuODQ3LTEuMjcyIDEyLjQ1NSAwIDE2LjM2OC4zOCA1LjEwNS0yLjQyNiA3LjY1Ny01LjExNSA4LjQzLTMuODQyIDEuMTA4LTEyLjA2LS41OTQtMTIuNzU3LTE0LjgxM3oiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNMzMuMjUgMjAuNTY1YTEuNSAxLjUgMCAwMS43MjUgMS45OTRjLS42NCAxLjM3LS45NTggMy4yNi0uODc3IDUuMTkuMDgxIDEuOTM1LjU1NSAzLjcxNiAxLjMxIDQuOTA3YTEuNSAxLjUgMCAwMS0yLjUzNSAxLjYwNWMtMS4xMjMtMS43NzMtMS42NzctNC4xMTctMS43NzItNi4zODctLjA5Ni0yLjI3Ny4yNjItNC42NzIgMS4xNTYtNi41ODVhMS41IDEuNSAwIDAxMS45OTQtLjcyNHoiIGZpbGw9IiMzODhFM0MiLz48L3N2Zz4=", "WHEATUSD": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMCAwaDU2djU2SDBWMHoiIGZpbGw9IiNGRkQ2MDAiLz48cGF0aCBkPSJNMjEgMTIuNTIyYzAtLjg4OC0uNjU2LTEuNTIyLTEuNS0xLjUyMnMtMS41LjYzNC0xLjUgMS41MjJ2MTcuNjUyYTguNTk4IDguNTk4IDAgMDAxLjY1MSA0LjY1OGMxLjAwNSAxLjM4NiAyLjQwNCAyLjQ5NiA0LjA0OSAzLjIxbDIuOCAxLjE0djUuMjk2YzAgLjg4OC42NTYgMS41MjIgMS41IDEuNTIyczEuNS0uNjM0IDEuNS0xLjUyMnYtNS4yOTVsMi44LTEuMTQyYzEuNjY5LS43MjUgMy4wODUtMS44NTggNC4wOTItMy4yNzRBOC41OCA4LjU4IDAgMDAzOCAzMC4wMjJ2LTE3LjVjMC0uODg4LS42NTYtMS41MjItMS41LTEuNTIycy0xLjUuNjM0LTEuNSAxLjUyMlYxN2wtNS41IDIuMzd2LTIuODAyYzAtLjg4Ny0uNjU2LTEuNTY4LTEuNS0xLjU2OHMtMS41LjY4LTEuNSAxLjU2OHYyLjgwMkwyMSAxN3YtNC40Nzh6IiBmaWxsPSIjZmZmIi8+PC9zdmc+", "COCOA": "data:image/svg+xml;base64,PCEtLSBieSBUcmFkaW5nVmlldyAtLT48c3ZnIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjNkI0NzMyIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0iTTE3LjY5NyAyOS4yMzVjLjMzNy03Ljg5IDIuOTI2LTExLjk0IDUuMTItMTMuODkuNjU1LS41ODIgMS40NzIuMDggMS4yNDIuOTI1LTMuMDggMTEuMjYyLTEuMzc4IDIwLjY2My41MTMgMjYuOTQuMy45OTQtLjgwOCAxLjY4Mi0xLjQ1NC44NjktMy42NS00LjU5Ni01LjcyNC0xMC41MDctNS40MjEtMTQuODQ0em05LjUzNC0xNC40MjVjLTMuMzc5IDkuNDU1LTEuMzk4IDIyLjQwMy4xOTUgMjkuNjM0LjIyMiAxLjAwNiAxLjU2My45OTUgMS43NzktLjAxMiAyLjUzNi0xMS44IDIuMDAzLTIwLjExNSAxLjI3MS0yMy4xMjUtLjExLS40NTIuMTYzLTEuNzMgMS4yMi0xLjkyNyAxLjA1OC0uMTk3IDEuNzYzLjkyMiAxLjgyMyAxLjM3OCAxLjEzIDguNjQuMDk1IDE2LjgxMS0xLjM2MiAyMi4xOTUtLjI3OSAxLjAzMi45NSAxLjgxOCAxLjU5NS45NjUgMy41NTYtNC43IDUuNTY1LTExIDUuNDI1LTE1LjU4Mi0uMjA3LTYuNzM2LTIuODE3LTEwLjkyNy00LjYxNi0xMi43NjgtMS40NC0xLjQ3My0zLjcwNS0yLjExMy00LjctMi4wNDcuMTM4LTIuMjE1LS4yNi0zLjgyNi0xLjEzOC00Ljk2OC0uOTU0LTEuMjQzLTIuNzA2LTIuMTk5LTMuMjQ0LS43NjctLjMzOS45MDMgMS40MSAxLjQ0MyAxLjc1IDIuMjI4LjY5OSAxLjMuMjkzIDMuNzQuMDAyIDQuNzk2eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg=="};
-            if (LOGOS[c.note]) {
+            const LOGO_BASE='https://s3-symbol-logo.tradingview.com/'; const LOGO_FILES={SPX:'indices/s-and-p-500--big.svg',NDX:'indices/nasdaq-100--big.svg',DJI:'indices/dow-jones-industrial-average--big.svg',US2000:'indices/russell-2000--big.svg',EU50:'indices/euro-stoxx-50--big.svg',JP225:'indices/nikkei-225--big.svg',HK50:'indices/hang-seng--big.svg',UK100:'indices/ftse-100--big.svg',XAUUSD:'metal/gold--big.svg',XAGUSD:'metal/silver--big.svg',BTCUSD:'crypto/XTVCBTC--big.svg',USOIL:'crude-oil--big.svg',XCUUSD:'metal/copper--big.svg',XPTUSD:'metal/platinum--big.svg',ETHUSD:'crypto/XTVCETH--big.svg',NATGASUSD:'natural-gas--big.svg',CORNUSD:'corn--big.svg',SOYBNUSD:'soybean--big.svg',WHEATUSD:'wheat--big.svg',COCOA:'cocoa--big.svg'};
+            if (LOGO_FILES[c.note]) {
                 const img = document.createElement('img');
-                img.alt = ''; img.src = LOGOS[c.note];
+                img.alt = ''; img.loading='eager'; img.src = LOGO_BASE + LOGO_FILES[c.note]; img.onerror=()=>{icon.textContent=ticker.charAt(0);};
                 icon.textContent = ''; icon.style.background = 'transparent'; icon.appendChild(img);
             }
             const t = document.createElement('div'); t.className = 'ac-title'; t.textContent = ticker;
@@ -3814,7 +3852,7 @@ const hiddenIndustries = new Set();
             const rb = document.createElement('button');
             rb.type = 'button'; rb.className = 'ac-refresh'; rb.textContent = '↻';
             rb.title = '이 차트만 새로고침'; rb.setAttribute('aria-label', ticker + ' 차트 새로고침');
-            rb.addEventListener('click', () => { body.innerHTML = ''; addTvChart(body, c, true); });
+            rb.addEventListener('click', () => { destroyTvWidgets(body); body.innerHTML = ''; addTvChart(body, c, true); });
             chead.append(icon, t, st, rb);
             cell.append(chead, body); grid.appendChild(cell);
             pending.push([body, c]);
@@ -3830,10 +3868,13 @@ const hiddenIndustries = new Set();
             if (mounted || allChartsOverlay !== ov) return;
             mounted = true;
             pending.forEach(([body, c]) => addTvChart(body, c, true));
+            pending.length = 0;   // 칸 참조를 놓아 닫은 뒤 남지 않게 한다
         };
         if (ov.requestFullscreen) {
-            ov.requestFullscreen().then(() => setTimeout(mountAll, 60)).catch(() => setTimeout(mountAll, 60));
-            setTimeout(mountAll, 700);
+            ov.requestFullscreen()
+                .then(() => { if (allChartsOverlay === ov) allChartsTimers.push(setTimeout(mountAll, 60)); })
+                .catch(() => { if (allChartsOverlay === ov) allChartsTimers.push(setTimeout(mountAll, 60)); });
+            allChartsTimers.push(setTimeout(mountAll, 700));
         } else mountAll();
     }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllCharts(); });
@@ -3844,6 +3885,7 @@ const hiddenIndustries = new Set();
         const cards = document.getElementById('marketCards');
         if (!cards) return;
         closeTfMenu();
+        destroyTvWidgets(cards);
         cards.innerHTML = '';
 
         let hiddenN = 0;   // 안 보이는 차트는 조금씩 시차를 두고 불러와서 처음 로딩이 한꺼번에 몰리지 않게 함
