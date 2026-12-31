@@ -1898,7 +1898,7 @@
 .stock-chart-keypanel input{height:30px;min-width:150px;flex:1 1 150px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;box-sizing:border-box}
 .stock-chart-keypanel button,.stock-chart-keypanel a{height:30px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap;box-sizing:border-box}
 .stock-chart-keypanel .sc-key-status{flex:1 1 100%;opacity:.7}
-.stock-chart-keypanel button.fh-eye-btn{position:static;transform:none;display:inline-flex;align-items:center;width:30px;height:30px;padding:0;justify-content:center;flex:none;opacity:1;color:inherit}.stock-chart-keypanel button.fh-eye-btn svg{width:18px;height:18px;display:block}.stock-chart-keypanel button.fh-eye-btn svg.fh-eye-on{display:none}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-on{display:block}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-off{display:none}
+.stock-chart-keypanel button.fh-eye-btn{position:static;transform:none;display:inline-flex;align-items:center;justify-content:center;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0;margin:0;gap:0;flex:0 0 30px;box-sizing:border-box;overflow:hidden;opacity:1;color:inherit}.stock-chart-keypanel button.fh-eye-btn svg{width:18px;height:18px;flex:none;display:block}.stock-chart-keypanel button.fh-eye-btn svg.fh-eye-on{display:none !important}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-on{display:block !important}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-off{display:none !important}
 
 .alpaca-chart-wrap{position:absolute;inset:0}.alpaca-chart-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .alpaca-chart-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;padding:24px;text-align:center}
@@ -5436,10 +5436,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     const chg = (r._ap - r._apPrev) / r._apPrev * 100;
                     advDecCounted++;
                     if (chg > 0) adv++; else if (chg < 0) dec++;
-                    // 신고가는 전일까지의 52주 고가에 닿은 종목까지 세고,
+                    // 신고가는 전일까지의 52주 고가를 실제로 넘은 종목만,
                     // 신저가는 전일까지의 52주 저가를 실제로 밑돈 종목만 센다.
-                    // (신고가까지 엄격히 넘은 것만 세면 고가와 똑같기만 한 종목
-                    // 20여 개가 한꺼번에 빠져 개수가 급락한다.) 문턱값 thrH/thrL은
+                    // 닿기만 한 종목은 양쪽 다 세지 않는다(Finviz와 같은 기준).
+                    // 문턱값 thrH/thrL은
                     // 위에서 스캐너 일봉 날짜로 골랐다: 프리장 오버레이도
                     // 스캐너 일봉이 전날 봉인 동안은 현재 52주값이 전일까지다.
                     const listThrH = thrH, listThrL = thrL;
@@ -5461,7 +5461,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         r._apLow != null ? r._apLow : Infinity,
                         preScanner && d[19] != null ? d[19] : Infinity,
                         bSession === 'pre' ? r._ap : Infinity);
-                    if (thrH != null && hi >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
+                    if (thrH != null && hi > thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: listThrH }); }
                     if (thrL != null && lo < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: listThrL }); }
                 } else if (pre) {
                     const pc = d[15], pvol = d[17];
@@ -5472,7 +5472,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         if (pchg != null) advDecCounted++;
                         if (pchg > 0) adv++; else if (pchg < 0) dec++;
                         // 프리장 신고가/신저가는 누적 기준이다: 프리장 고가가
-                        // 전일까지의 52주 고가에 닿았는지, 프리장 저가가
+                        // 전일까지의 52주 고가를 실제로 넘었는지, 프리장 저가가
                         // 52주 저가를 실제로 밑돌았는지 본다. 찍고 되돌린
                         // 종목도 포함된다(Finviz 프리장 목록과 같은 기준).
                         // 문턱값은 위 thrH/thrL(스캐너 일봉이 전날 봉이라
@@ -5480,14 +5480,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         // 이 분기는 Alpaca 가격이 없는 종목만 오므로 중복이 없다.
                         const preHi = Math.max(d[18] != null ? d[18] : -Infinity, pc);
                         const preLo = Math.min(d[19] != null ? d[19] : Infinity, pc);
-                        if (thrH != null && preHi >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
+                        if (thrH != null && preHi > thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
                         if (thrL != null && preLo < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
                     }
                 } else if (!skipScanner) {
                     if (d[0] != null) advDecCounted++;
                     if (d[0] > 0) adv++; else if (d[0] < 0) dec++;
                     // 문턱값 = 어제까지의 52주 고가/저가(위 thrH/thrL).
-                    // 신고가는 닿은 종목까지, 신저가는 실제로 밑돈 종목만 센다.
+                    // 신고가는 실제로 넘은 종목만, 신저가는 실제로 밑돈 종목만 센다.
                     // 정규장 고가/저가에 프리장 고가/저가 누적을 합친다.
                     // 프리장에서 찍고 정규장에서 회복한 종목이 빠지면 개장
                     // 순간 개수가 떨어진다(41/42 -> 23/12 사례).
@@ -5495,13 +5495,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     const regLo = scannerTodayData && d[2] != null ? d[2] : Infinity;
                     const preHi2 = preCounts && d[17] > 0 && d[18] != null ? d[18] : -Infinity;
                     const preLo2 = preCounts && d[17] > 0 && d[19] != null ? d[19] : Infinity;
-                    if (thrH != null && Math.max(regHi, preHi2) >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
+                    if (thrH != null && Math.max(regHi, preHi2) > thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
                     if (thrL != null && Math.min(regLo, preLo2) < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
                 } else if (skipScanner && preCounts && d[17] > 0) {
                     // 개장 직후 지연 구간: Alpaca 오늘 가격이 없는 종목도
                     // 프리장에서 찍은 신고가/신저가는 계속 센다. 스캐너
                     // 정규장 필드는 아직 전날 값이라 프리장 고가/저가만 본다.
-                    if (thrH != null && d[18] != null && d[18] >= thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
+                    if (thrH != null && d[18] != null && d[18] > thrH) { nh++; nhList.push({ sym: r.s.split(':').pop(), thr: thrH }); }
                     if (thrL != null && d[19] != null && d[19] < thrL) { nl++; nlList.push({ sym: r.s.split(':').pop(), thr: thrL }); }
                 }
                 if (price != null && d[6] != null) { if (price > d[6]) a50++; else if (price < d[6]) b50++; }
@@ -5512,10 +5512,10 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 합친다. 페이지를 프리장부터 켜 둔 경우 개장 순간 개수가
             // 떨어지지 않는다. 프리장 필드가 남아 있으면 중복 없이 합쳐진다.
             if (pre && todayStr) {
-                try { localStorage.setItem('nhnlPre8', JSON.stringify({ date: todayStr, nh: nhList, nl: nlList })); } catch (e) {}
+                try { localStorage.setItem('nhnlPre9', JSON.stringify({ date: todayStr, nh: nhList, nl: nlList })); } catch (e) {}
             } else if (preCounts) {
                 try {
-                    const saved = JSON.parse(localStorage.getItem('nhnlPre8') || 'null');
+                    const saved = JSON.parse(localStorage.getItem('nhnlPre9') || 'null');
                     if (saved && saved.date === todayStr) {
                         const hasNh = new Set(nhList.map(x => x.sym)), hasNl = new Set(nlList.map(x => x.sym));
                         for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { nh++; nhList.push(x); }
@@ -5550,7 +5550,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     if (listDate && listDate === today && lp.min >= 240 && lp.min < 960 && heatmapSession() !== 'closed' && !preHold) {
                         const rec = readNhNlRec(listDate);
                         rec[Math.floor(lp.min / 5) * 5] = [nh, nl];
-                        try { localStorage.setItem('nhnlCardRec8', JSON.stringify({ date: listDate, rec })); } catch (e) {}
+                        try { localStorage.setItem('nhnlCardRec9', JSON.stringify({ date: listDate, rec })); } catch (e) {}
                     }
                 }
             }
@@ -5595,7 +5595,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
     function readNhNlRec(date) {
-        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec8') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
+        try { const o = JSON.parse(localStorage.getItem('nhnlCardRec9') || 'null'); return o && o.date === date ? o.rec : {}; } catch (e) { return {}; }
     }
     function getAlpacaKeys() {
         try {
@@ -5630,8 +5630,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const nh = [], nl = [];
         for (const r of finvizUniverse(j.data)) {
             const d = r.d, sym = r.s.split(':').pop();
-            // 카드와 같은 기준: 신고가는 전일까지의 52주 고가에 닿은
-            // 종목까지, 신저가는 실제로 밑돈 종목만 목록에 넣는다.
+            // 카드와 같은 기준: 신고가는 전일까지의 52주 고가를 실제로
+            // 넘은 종목만, 신저가는 실제로 밑돈 종목만 목록에 넣는다.
             // 문턱값은 스캐너 일봉 날짜로 고른다. 일봉이 기준 거래일
             // 봉이면 [1]이 그 전날까지, 아직 전날 봉이면(프리장·개장
             // 직후 지연 구간) 현재 52주값이 전일까지다. 프리장에서
@@ -5657,20 +5657,20 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 const preLo = Math.min(pvol > 0 && d[9] != null ? d[9] : Infinity,
                     pvol > 0 && pc != null ? pc : Infinity,
                     regTraded && d[1] != null ? d[1] : Infinity);
-                if (listThrH != null && preHi >= listThrH) nh.push({ sym, thr: listThrH });
+                if (listThrH != null && preHi > listThrH) nh.push({ sym, thr: listThrH });
                 if (listThrL != null && preLo < listThrL) nl.push({ sym, thr: listThrL });
             } else {
                 // 기준 거래일 데이터가 있는 종목만 목록에 넣는다. 거래량이 있어도
                 // 마지막 일봉 날짜(time)가 그날이 아니면 마지막 거래일 값이다.
                 if (!(d[6] > 0 && scannerBarDateKey(d[7]) === dateKey)) continue;
-                if (d[0] != null && listThrH != null && d[0] >= listThrH) nh.push({ sym, thr: listThrH });
+                if (d[0] != null && listThrH != null && d[0] > listThrH) nh.push({ sym, thr: listThrH });
                 if (d[1] != null && listThrL != null && d[1] < listThrL) nl.push({ sym, thr: listThrL });
             }
         }
         // 오늘 목록이면 프리장 도달 저장본도 합친다(카드와 같은 보험).
         if (date === today) {
             try {
-                const saved = JSON.parse(localStorage.getItem('nhnlPre8') || 'null');
+                const saved = JSON.parse(localStorage.getItem('nhnlPre9') || 'null');
                 if (saved && saved.date === date) {
                     const hasNh = new Set(nh.map(x => x.sym)), hasNl = new Set(nl.map(x => x.sym));
                     for (const x of saved.nh || []) if (!hasNh.has(x.sym)) nh.push(x);
@@ -5749,7 +5749,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (nhnlEst && nhnlEst.date === date) return nhnlEst;
         nhnlEst = null;
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlEst8') || 'null');
+            const o = JSON.parse(localStorage.getItem('nhnlEst9') || 'null');
             if (o && o.date === date && o.entries) nhnlEst = o;
             // 날짜가 다르면 오늘 것으로 쓰지 않지만, 새 거래일 데이터가
             // 확인돼 새 저장본으로 덮어쓸 때까지 전날 저장본은 지우지 않는다.
@@ -5757,7 +5757,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         return nhnlEst;
     }
     function nhnlEstSave() {
-        try { localStorage.setItem('nhnlEst8', JSON.stringify(nhnlEst)); } catch (e) {}
+        try { localStorage.setItem('nhnlEst9', JSON.stringify(nhnlEst)); } catch (e) {}
     }
     function nhnlEstLists(est) {
         return {
@@ -5922,7 +5922,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                             }
                             if (e[1] == null) continue;
                             for (const b of arr) {
-                                if (!(x.side === 0 ? b.h >= e[1] : b.l < e[1])) continue;   // 신고가는 닿은 봉부터, 신저가는 밑돈 봉부터
+                                if (!(x.side === 0 ? b.h > e[1] : b.l < e[1])) continue;   // 신고가는 넘은 봉부터, 신저가는 밑돈 봉부터
                                 e[0] = barMinute(b.t); e[2] = 1;
                                 break;
                             }
@@ -5957,7 +5957,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             for (const x of all) {
                 const e = entries[x.sym + '|' + x.side];
                 if (!e || e[0] != null) continue;
-                if (e[4] != null && (e[1] == null || (x.side === 0 ? e[4] >= e[1] : e[4] < e[1]))) e[0] = e[5];
+                if (e[4] != null && (e[1] == null || (x.side === 0 ? e[4] > e[1] : e[4] < e[1]))) e[0] = e[5];
             }
             nhnlEst = {
                 date, closeMin: sess.closeMin, entries,
@@ -6088,7 +6088,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         raw.forEach(pt => { if (!rec[pt.m]) byM.set(pt.m, { m: pt.m, up: pt.nh, down: pt.nl, est: true }); });
         recM.forEach(m => byM.set(m, { m, up: rec[m][0], down: rec[m][1] }));
         let pts = [...byM.values()].sort((a, b) => a.m - b.m);
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 전일까지의 52주 고가에 처음 닿은/저가를 처음 밑돈 시각을 계산했어요. 최근 약 15분은 IEX 5분봉이에요. 확인된 종목은 브라우저에 저장해 다시 받지 않고, 새 종목과 아직 도달하지 않은 종목의 최근 구간만 확인해요. 새 거래일 프리장 데이터가 확인된 뒤에 저장본이 새 날짜로 덮어써져요.' +
+        const foot = (sess ? sess.date + ' 뉴욕 거래일 기준 · ' : '') + '휠로 확대/축소, 끌어서 이동, 더블클릭하면 전체 구간이에요. 프리장(04:00 ET)부터 지금 신고가/신저가인 종목의 5분봉으로, 전일까지의 52주 고가를 처음 넘은/저가를 처음 밑돈 시각을 계산했어요. 최근 약 15분은 IEX 5분봉이에요. 확인된 종목은 브라우저에 저장해 다시 받지 않고, 새 종목과 아직 도달하지 않은 종목의 최근 구간만 확인해요. 새 거래일 프리장 데이터가 확인된 뒤에 저장본이 새 날짜로 덮어써져요.' +
             (recM.length ? ' 진한 막대는 시장 강도 카드에 실제 표시된 값, 흐린 막대는 기록이 빈 구간의 추정값이에요.' : ' 지금 보이는 값은 모두 추정값이에요.') +
             (raw.length ? ' 추정 중 돌파 시각 확인: 신고가 ' + nhnlData.exactNh + '/' + nhnlData.totalNh + ', 신저가 ' + nhnlData.exactNl + '/' + nhnlData.totalNl + '. 추정 구간은 실제보다 적게 나올 수 있어요.' + (nhnlData.samples.length ? ' [미확인 예: ' + nhnlData.samples.join(', ') + ']' : '') : '');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
