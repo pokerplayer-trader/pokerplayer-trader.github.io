@@ -344,7 +344,7 @@ AINF,Defiance Inference AI Chip ETF,"NASDAQ 목록 제외 (테스트종목=N, ET
 AINP,Allspring Income Plus ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 AINT,FINQ DOLLAR NEUTRAL U.S. Large Cap AI-Managed Equity ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 AIO,Virtus Artificial Intelligence & Technology Opportunities Fund,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Virtus Artificial Intelligence & Technology Opportunities Fund Common Shares of Beneficial Interest
-AIOK,AI OKTO CORP.,시가총액 확인 불가로 제외 (사전 필터)
+AIOK,AI OKTO CORP.,"시가총액 필터: $56,632,533 < $1,000,000,000"
 AIOO,AllianzIM U.S. Equity Buffer100 Protection ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 AIOS,AIOS Tech Inc.,"시가총액 필터: $15,921,751 < $1,000,000,000"
 AIOT,"PowerFleet, Inc.","시가총액 필터: $203,784,609 < $1,000,000,000"
@@ -992,7 +992,7 @@ BBUS,JPMorgan BetaBuilders U.S. Equity ETF,"NYSE 목록 제외 (거래소코드=
 BBW,"Build-A-Bear Workshop, Inc.","시가총액 필터: $238,206,802 < $1,000,000,000"
 BC$C,Brunswick Corporation 6.375% Notes due 2049,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Brunswick Corporation 6.375% Notes due 2049
 BCAL,California BanCorp,"시가총액 필터: $635,323,133 < $1,000,000,000"
-BCAT,BlackRock Capital Allocation Term Trust,"거래대금 필터: 20일 평균 거래대금 $9,646,070 < $10,000,000"
+BCAT,BlackRock Capital Allocation Term Trust,"거래대금 필터: 20일 평균 거래대금 $9,646,067 < $10,000,000"
 BCAX,Bicara Therapeutics Inc.,"시가총액 필터: $586,198,898 < $1,000,000,000"
 BCBP,"BCB Bancorp, Inc.","시가총액 필터: $253,395,002 < $1,000,000,000"
 BCCC,Global X Bitcoin Covered Call ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
@@ -1039,7 +1039,7 @@ BDCIW,BTC Development Corp. - Warrant,종목명 필터에 걸림 (워런트/우�
 BDEC,Innovator U.S. Equity Buffer ETF - December,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 BDGS,Bridges Capital Tactical ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 BDIV,AAM Brentview Dividend Growth ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-BDJ,Blackrock Enhanced Equity Dividend Trust,"거래대금 필터: 20일 평균 거래대금 $6,270,079 < $10,000,000"
+BDJ,Blackrock Enhanced Equity Dividend Trust,"거래대금 필터: 20일 평균 거래대금 $6,270,083 < $10,000,000"
 BDL,"Flanigan's Enterprises, Inc.","시가총액 필터: $78,843,802 < $1,000,000,000"
 BDMD,Baird Medical Investment Holdings Ltd,"시가총액 필터: $6,330,102 < $1,000,000,000"
 BDMDW,Baird Medical Investment Holdings Ltd - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Baird Medical Investment Holdings Ltd - Warrant
@@ -1290,7 +1290,7 @@ BMBL,Bumble Inc.,"시가총액 필터: $933,793,879 < $1,000,000,000"
 BME,Blackrock Health Sciences Trust,"시가총액 필터: $588,951,237 < $1,000,000,000"
 BMEA,"Biomea Fusion, Inc.","시가총액 필터: $34,006,073 < $1,000,000,000"
 BMED,iShares Health Innovation Active ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-BMEZ,BlackRock Health Sciences Term Trust,시가총액 확인 불가로 제외 (사전 필터)
+BMEZ,BlackRock Health Sciences Term Trust,"시가총액 필터: $999,897,474 < $1,000,000,000"
 BMGL,Basel Medical Group Ltd,"시가총액 필터: $5,106,877 < $1,000,000,000"
 BMHL,Bluemount Holdings Limited,"시가총액 필터: $109,481,431 < $1,000,000,000"
 BML$G,Bank of America Corporation,"종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Bank of America Corporation Depositary Shares (Each representing a 1/1200th interest in a share of Floating Rate Non-Cumulative Preferred Stock , Series 1)"
@@ -1485,12 +1485,12 @@ BSR,Beacon Unified Catalyst ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, �
 BSRR,Sierra Bancorp,"시가총액 필터: $457,973,148 < $1,000,000,000"
 BSRT,BSR Real Estate Investment Trust Units,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): BSR Real Estate Investment Trust Units
 BSSX,Invesco BulletShares 2033 Municipal Bond ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
-BST,BlackRock Science and Technology Trust,"거래대금 필터: 20일 평균 거래대금 $5,368,787 < $10,000,000"
+BST,BlackRock Science and Technology Trust,"거래대금 필터: 20일 평균 거래대금 $5,368,986 < $10,000,000"
 BSTP,Innovator Buffer Step-Up Strategy ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 BSTS,Invesco BulletShares 2028 Treasury Bond ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 BSTU,Invesco BulletShares 2030 Treasury Bond ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 BSTV,Invesco BulletShares 2031 Treasury Bond ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
-BSTZ,BlackRock Science and Technology Term Trust,"거래대금 필터: 20일 평균 거래대금 $4,743,013 < $10,000,000"
+BSTZ,BlackRock Science and Technology Term Trust,"거래대금 필터: 20일 평균 거래대금 $4,743,081 < $10,000,000"
 BSV,Vanguard Short-Term Bond ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 BSVN,Bank7 Corp.,"시가총액 필터: $547,947,626 < $1,000,000,000"
 BSVO,EA Bridgeway Omni Small-Cap Value ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
@@ -1522,9 +1522,9 @@ BTOC,Armlogi Holding Corp.,"시가총액 필터: $4,317,144 < $1,000,000,000"
 BTOT,iShares Total USD Fixed Income Market ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 BTQ,BTQ Technologies Corp.,"시가총액 필터: $5,460,612 < $1,000,000,000"
 BTSGU,"BrightSpring Health Services, Inc. - Tangible Equity Unit","종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): BrightSpring Health Services, Inc. - Tangible Equity Unit"
-BTT,BlackRock Municipal 2030 Target Term Trust,"거래대금 필터: 20일 평균 거래대금 $4,966,589 < $10,000,000"
+BTT,BlackRock Municipal 2030 Target Term Trust,"거래대금 필터: 20일 평균 거래대금 $4,966,608 < $10,000,000"
 BTTC,Black Titan Corp,"시가총액 필터: $2,235,912 < $1,000,000,000"
-BTX,BlackRock Technology and Private Equity Term Trust,시가총액 확인 불가로 제외 (사전 필터)
+BTX,BlackRock Technology and Private Equity Term Trust,"시가총액 필터: $862,489,094 < $1,000,000,000"
 BTZ,BlackRock Credit Allocation Income Trust,"시가총액 필터: $866,051,360 < $1,000,000,000"
 BUCK,Simplify Treasury Option Income ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 BUDA,"Buda Juice, Inc.","시가총액 필터: $70,249,976 < $1,000,000,000"
@@ -1688,7 +1688,6 @@ CBNA,"Chain Bridge Bancorp, Inc.","시가총액 필터: $345,267,420 < $1,000,00
 CBNK,"Capital Bancorp, Inc.","시가총액 필터: $578,607,536 < $1,000,000,000"
 CBO,CBO (Listing Market,"NYSE 목록 제외 (거래소코드=N, ETF=N, 테스트종목=Y)"
 CBOA,Calamos Bitcoin Structured Alt Protection ETF - April,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
-CBOE,"Cboe Global Markets, Inc.",시가총액 확인 불가로 제외 (사전 필터)
 CBOJ,Calamos Bitcoin Structured Alt Protection ETF - January,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 CBOL,Calamos Laddered Bitcoin Structured Alt Protection ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 CBON,VanEck China Bond ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
@@ -1796,7 +1795,7 @@ CEPU,Central Puerto S.A.,"거래대금 필터: 20일 평균 거래대금 $3,235,
 CEPV,"Cantor Equity Partners V, Inc.","시가총액 필터: $326,642,247 < $1,000,000,000"
 CERS,Cerus Corporation,"시가총액 필터: $490,748,703 < $1,000,000,000"
 CERY,State Street SPDR Bloomberg Enhanced Roll Yield Commodity Strategy No K-1 ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-CET,Central Securities Corporation,"거래대금 필터: 20일 평균 거래대금 $991,095 < $10,000,000"
+CET,Central Securities Corporation,"거래대금 필터: 20일 평균 거래대금 $990,984 < $10,000,000"
 CETX,Cemtrex Inc.,"시가총액 필터: $1,097,328 < $1,000,000,000"
 CETY,"Clean Energy Technologies, Inc.","시가총액 필터: $10,949,495 < $1,000,000,000"
 CEV,Eaton Vance California Municipal Income Trust,"시가총액 필터: $69,491,770 < $1,000,000,000"
@@ -1992,7 +1991,7 @@ CLUB,Billionaires Club ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스
 CLVT,Clarivate Plc,주가 필터: 현재가 $2.09 < $5.00 (페니 스탁)
 CLW,Clearwater Paper Corporation,"시가총액 필터: $290,389,467 < $1,000,000,000"
 CLWT,Euro Tech Holdings Company Limited,"시가총액 필터: $7,782,037 < $1,000,000,000"
-CLYD,"Clywedog Therapeutics Holdings, Inc.",시가총액 확인 불가로 제외 (사전 필터)
+CLYD,"Clywedog Therapeutics Holdings, Inc.","시가총액 필터: $77,261,825 < $1,000,000,000"
 CLYM,"Climb Bio, Inc.","시가총액 필터: $639,071,386 < $1,000,000,000"
 CMAG,Corgi Mag 7 ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 CMAY,Corgi U.S. Equities 15% Structured Buffer ETF - May Series,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
@@ -2856,7 +2855,7 @@ EBND,State Street SPDR Bloomberg Emerging Markets Local Bond ETF,"NYSE 목록 �
 EBON,Ebang International Holdings Inc.,"시가총액 필터: $6,217,810 < $1,000,000,000"
 EBS,Emergent BioSolutions Inc.,"시가총액 필터: $278,670,301 < $1,000,000,000"
 EBUF,Innovator Emerging Markets 10 Buffer ETF - Quarterly,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-ECAT,BlackRock ESG Capital Allocation Term Trust,시가총액 확인 불가로 제외 (사전 필터)
+ECAT,BlackRock ESG Capital Allocation Term Trust,"거래대금 필터: 20일 평균 거래대금 $7,756,357 < $10,000,000"
 ECBK,"ECB Bancorp, Inc.","시가총액 필터: $190,022,393 < $1,000,000,000"
 ECC,Eagle Point Credit Company,"시가총액 필터: $333,462,500 < $1,000,000,000"
 ECC$D,Eagle Point Credit Company 6.75% Series D Preferred,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Eagle Point Credit Company 6.75% Series D Preferred Stock
@@ -2934,7 +2933,7 @@ EFRA,iShares Environmental Infrastructure and Industrials ETF,"NASDAQ 목록 제
 EFSCP,Enterprise Financial Services Corporation,"종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Enterprise Financial Services Corporation - Depositary Shares Each Representing a 1/40th Interest in a Share of 5% Fixed Rate Non-Cumulative Perpetual Preferred Stock, Series A"
 EFSI,Eagle Financial Services Inc,"시가총액 필터: $219,995,018 < $1,000,000,000"
 EFT,Eaton Vance Floating Rate Income Trust,"시가총액 필터: $271,893,963 < $1,000,000,000"
-EFTY,"Etoiles Capital Group Co., Ltd.",시가총액 확인 불가로 제외 (사전 필터)
+EFTY,"Etoiles Capital Group Co., Ltd.","시가총액 필터: $302,052,209 < $1,000,000,000"
 EFU,ProShares UltraShort MSCI EAFE,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 EFV,iShares MSCI EAFE Value ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 EFXT,Enerflex Ltd,"거래대금 필터: 20일 평균 거래대금 $9,267,774 < $10,000,000"
@@ -3328,7 +3327,7 @@ FAAR,First Trust Alternative Absolute Return Strategy ETF,"NASDAQ 목록 제외 
 FAB,First Trust Multi Cap Value AlphaDEX Fund,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 FABC,"Fabric.AI, Inc.","시가총액 필터: $11,007,598 < $1,000,000,000"
 FAC,Factorial Energy Inc.,"시가총액 필터: $453,533,247 < $1,000,000,000"
-FACT,FACT II Acquisition Corp.,시가총액 확인 불가로 제외 (사전 필터)
+FACT,FACT II Acquisition Corp.,"시가총액 필터: $134,128,359 < $1,000,000,000"
 FACTU,FACT II Acquisition Corp. - Unit,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): FACT II Acquisition Corp. - Unit
 FACTW,FACT II Acquisition Corp. - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): FACT II Acquisition Corp. - Warrant
 FACWW,Factorial Energy Inc. - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Factorial Energy Inc. - Warrant
@@ -3556,7 +3555,7 @@ FII,REX FANG & Innovation Growth & Income ETF,"NASDAQ 목록 제외 (테스트�
 FIIG,First Trust Intermediate Duration Investment Grade Corporate ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 FIMU,Fidelity Intermediate Municipal Income ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 FINA,Fidelity MSCI North American Subset Index ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-FINS,Angel Oak Financial Strategies Income Term Trust,시가총액 확인 불가로 제외 (사전 필터)
+FINS,Angel Oak Financial Strategies Income Term Trust,"시가총액 필터: $372,597,876 < $1,000,000,000"
 FINT,Frontier Asset Total International Equity ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 FINV,FinVolution Group,"시가총액 필터: $683,640,859 < $1,000,000,000"
 FINW,FinWise Bancorp,"시가총액 필터: $207,098,130 < $1,000,000,000"
@@ -3788,7 +3787,7 @@ FRWD,Nomura Transformational Technologies ETF,"NASDAQ 목록 제외 (테스트�
 FSBC,Five Star Bancorp,"시가총액 필터: $915,461,082 < $1,000,000,000"
 FSBW,"FS Bancorp, Inc.","시가총액 필터: $306,681,065 < $1,000,000,000"
 FSCC,Federated Hermes MDT Small Cap Core ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-FSCO,FS Credit Opportunities Corp.,주가 필터: 현재가 $4.72 < $5.00 (페니 스탁)
+FSCO,FS Credit Opportunities Corp.,"시가총액 필터: $954,712,682 < $1,000,000,000"
 FSCS,First Trust SMID Capital Strength ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 FSEC,Fidelity Investment Grade Securitized ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 FSEG,Fidelity Enhanced Small Cap Growth ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
@@ -3937,7 +3936,7 @@ FYLD,Cambria Foreign Shareholder Yield ETF,"NYSE 목록 제외 (거래소코드=
 FYT,First Trust Small Cap Value AlphaDEX Fund,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 FYX,First Trust Small Cap Core AlphaDEX Fund,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 GAA,Cambria Global Asset Allocation ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
-GAB,"Gabelli Equity Trust, Inc.","거래대금 필터: 20일 평균 거래대금 $5,677,080 < $10,000,000"
+GAB,"Gabelli Equity Trust, Inc.","거래대금 필터: 20일 평균 거래대금 $5,677,088 < $10,000,000"
 GAB$G,"Gabelli Equity Trust, Inc. (The) Series G Cumulative Preferred","종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Gabelli Equity Trust, Inc. (The) Series G Cumulative Preferred Stock"
 GAB$H,"Gabelli Equity Trust, Inc. (The) Pfd Ser H","종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Gabelli Equity Trust, Inc. (The) Pfd Ser H"
 GAB$K,"Gabelli Equity Trust, Inc. (The) 5.00% Series K Cumulative Preferred","종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Gabelli Equity Trust, Inc. (The) 5.00% Series K Cumulative Preferred Stock"
@@ -3953,7 +3952,7 @@ GAIQ,Guinness Atkinson Global Innovators Fund: ETF Class,"NYSE 목록 제외 (�
 GAL,State Street Global Allocation ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 GALT,Galectin Therapeutics Inc.,"시가총액 필터: $268,327,793 < $1,000,000,000"
 GALX,VistaShares Space Supercycle ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-GAM,"General American Investors, Inc.","거래대금 필터: 20일 평균 거래대금 $2,194,459 < $10,000,000"
+GAM,"General American Investors, Inc.","거래대금 필터: 20일 평균 거래대금 $2,194,541 < $10,000,000"
 GAM$B,"General American Investors Company, Inc. Cumulative Preferred","종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): General American Investors Company, Inc. Cumulative Preferred Stock"
 GAME,"GameSquare Holdings, Inc.","시가총액 필터: $27,081,365 < $1,000,000,000"
 GAMR,Amplify Video Game Leaders ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
@@ -4017,7 +4016,7 @@ GDOT,Green Dot Corporation,"시가총액 필터: $593,522,204 < $1,000,000,000"
 GDRX,"GoodRx Holdings, Inc.","시가총액 필터: $692,126,401 < $1,000,000,000"
 GDT,WisdomTree Efficient TIPS Plus Gold Fund,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 GDTC,CytoMed Therapeutics Limited,"시가총액 필터: $6,033,562 < $1,000,000,000"
-GDV,Gabelli Dividend & Income Trust,"거래대금 필터: 20일 평균 거래대금 $2,569,177 < $10,000,000"
+GDV,Gabelli Dividend & Income Trust,"거래대금 필터: 20일 평균 거래대금 $2,569,196 < $10,000,000"
 GDV$H,The Gabelli Dividend & Income Trust 5.375% Series H Cumulative Preferred,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): The Gabelli Dividend & Income Trust 5.375% Series H Cumulative Preferred Shares
 GDV$K,The Gabelli Dividend & Income Trust 4.250% Series K Cumulative Preferred,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): The Gabelli Dividend & Income Trust 4.250% Series K Cumulative Preferred Shares
 GDX,VanEck Gold Miners ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
@@ -4471,7 +4470,7 @@ HCACR,Hall Chadwick Acquisition Corp. - Rights,종목명 필터에 걸림 (워�
 HCACU,Hall Chadwick Acquisition Corp. - Unit,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Hall Chadwick Acquisition Corp. - Unit
 HCAI,"Huachen AI Parking Management Technology Holding Co., Ltd.","시가총액 필터: $7,530 < $1,000,000,000"
 HCAT,"Health Catalyst, Inc","시가총액 필터: $99,763,664 < $1,000,000,000"
-HCHL,Happy City Holdings Limited,시가총액 확인 불가로 제외 (사전 필터)
+HCHL,Happy City Holdings Limited,"시가총액 필터: $118,183,829 < $1,000,000,000"
 HCIC,Hennessy Capital Investment Corp. VIII,"시가총액 필터: $357,265,967 < $1,000,000,000"
 HCICR,Hennessy Capital Investment Corp. VIII,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Hennessy Capital Investment Corp. VIII - Share Rights
 HCICU,Hennessy Capital Investment Corp. VIII - Units,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Hennessy Capital Investment Corp. VIII - Units
@@ -4618,7 +4617,7 @@ HPP$C,"Hudson Pacific Properties, Inc. 4.750% Series C Cumulative Redeemable Pre
 HPS,John Hancock Preferred Income Fund III Preferred Income Fund III,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): John Hancock Preferred Income Fund III Preferred Income Fund III
 HQ,Horizon Quantum Holdings Ltd.,"시가총액 필터: $489,370,223 < $1,000,000,000"
 HQDG,Raub Brock Dividend Growth ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
-HQH,abrdn Healthcare Investors,"거래대금 필터: 20일 평균 거래대금 $3,086,881 < $10,000,000"
+HQH,abrdn Healthcare Investors,"거래대금 필터: 20일 평균 거래대금 $3,086,838 < $10,000,000"
 HQI,"HireQuest, Inc.","시가총액 필터: $254,508,986 < $1,000,000,000"
 HQL,abrdn Life Sciences Investors,"시가총액 필터: $478,926,000 < $1,000,000,000"
 HQWWW,Horizon Quantum Holdings Ltd. - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Horizon Quantum Holdings Ltd. - Warrant
@@ -6028,7 +6027,7 @@ MAAY,GraniteShares YieldBOOST MARA ETF,"NASDAQ 목록 제외 (테스트종목=N,
 MADE,iShares U.S. Manufacturing ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 MAGA,Truth Social America First ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 MAGG,Madison Aggregate Bond ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-MAGH,Magnitude International Ltd,시가총액 확인 불가로 제외 (사전 필터)
+MAGH,Magnitude International Ltd,"시가총액 필터: $236,600,008 < $1,000,000,000"
 MAGN,Magnera Corporation,"시가총액 필터: $459,520,026 < $1,000,000,000"
 MAGP,Roundhill Magnificent Seven Plus ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 MAGS,Roundhill Magnificent Seven ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
@@ -6116,7 +6115,7 @@ MCHI,iShares MSCI China ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재
 MCHPP,Microchip Technology Incorporated,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Microchip Technology Incorporated - Depositary Shares Each Representing a 1/20th Interest in a Share of 7.50% Series A Mandatory Convertible Preferred Stock
 MCHS,Matthews China Innovators Active ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 MCHX,"Marchex, Inc.","시가총액 필터: $63,854,887 < $1,000,000,000"
-MCI,Barings Corporate Investors,시가총액 확인 불가로 제외 (사전 필터)
+MCI,Barings Corporate Investors,"시가총액 필터: $330,010,345 < $1,000,000,000"
 MCN,XAI Madison Equity Premium Income Fund,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): XAI Madison Equity Premium Income Fund Common Shares
 MCOW,Pacer S&P MidCap 400 Quality FCF Aristocrats ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 MCRB,"Seres Therapeutics, Inc.","시가총액 필터: $14,578,894 < $1,000,000,000"
@@ -6223,7 +6222,7 @@ MGIN,Man Active Global Infrastructure ETF,"NYSE 목록 제외 (거래소코드=P
 MGK,Vanguard Morningstar Mega Cap Growth ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 MGLD,"The Marygold Companies, Inc.","시가총액 필터: $84,237,754 < $1,000,000,000"
 MGMT,Ballast Small/Mid Cap ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-MGN,Megan Holdings Limited,시가총액 확인 불가로 제외 (사전 필터)
+MGN,Megan Holdings Limited,"시가총액 필터: $84,900,510 < $1,000,000,000"
 MGNR,American Beacon Select Funds American Beacon GLG Natural Resources ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 MGNX,"MacroGenics, Inc.","시가총액 필터: $110,562,480 < $1,000,000,000"
 MGOL,Leverage Shares MANGOS ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
@@ -6856,7 +6855,7 @@ NOBL,ProShares S&P 500 Dividend Aristocrats ETF,"NYSE 목록 제외 (거래소�
 NOCT,Innovator Growth-100 Power Buffer ETF- October,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 NODE,VanEck Onchain Economy ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 NODK,"NI Holdings, Inc.","시가총액 필터: $300,781,807 < $1,000,000,000"
-NOEM,CO2 Energy Transition Corp.,시가총액 확인 불가로 제외 (사전 필터)
+NOEM,CO2 Energy Transition Corp.,"시가총액 필터: $39,357,365 < $1,000,000,000"
 NOEMR,CO2 Energy Transition Corp. - Right,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): CO2 Energy Transition Corp. - Right
 NOEMU,CO2 Energy Transition Corp. - Unit,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): CO2 Energy Transition Corp. - Unit
 NOEMW,CO2 Energy Transition Corp. - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): CO2 Energy Transition Corp. - Warrant
@@ -7283,7 +7282,7 @@ OSPR,Osprey Acquisition Corp. III,"시가총액 필터: $405,648,240 < $1,000,00
 OSPRU,Osprey Acquisition Corp. III - Units,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Osprey Acquisition Corp. III - Units
 OSPRW,Osprey Acquisition Corp. III - Warrants,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Osprey Acquisition Corp. III - Warrants
 OSS,"One Stop Systems, Inc.","시가총액 필터: $149,974,290 < $1,000,000,000"
-OST,"Ostin Technology Group Co., Ltd.",시가총액 확인 불가로 제외 (사전 필터)
+OST,"Ostin Technology Group Co., Ltd.","시가총액 필터: $10,108,845 < $1,000,000,000"
 OSTX,OS Therapies Incorporated,"시가총액 필터: $42,363,577 < $1,000,000,000"
 OSUR,"OraSure Technologies, Inc.","시가총액 필터: $251,332,049 < $1,000,000,000"
 OTAI,Starlink AI Acquisition Corporation,"시가총액 필터: $137,037,685 < $1,000,000,000"
@@ -7432,7 +7431,7 @@ PBUS,Invesco MSCI USA ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스�
 PBW,Invesco WilderHill Clean Energy ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 PBWN,Portfolio Building Block World Ex US Industrials ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 PBYI,Puma Biotechnology Inc,"시가총액 필터: $391,873,539 < $1,000,000,000"
-PC,Premium Catering (Holdings) Limited,시가총액 확인 불가로 제외 (사전 필터)
+PC,Premium Catering (Holdings) Limited,"시가총액 필터: $30,497,782 < $1,000,000,000"
 PCAP,ProCap Acquisition Corp,"시가총액 필터: $333,273,618 < $1,000,000,000"
 PCAPU,ProCap Acquisition Corp - Unit,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): ProCap Acquisition Corp - Unit
 PCAPW,ProCap Acquisition Corp - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): ProCap Acquisition Corp - Warrant
@@ -8511,7 +8510,7 @@ RVP,"Retractable Technologies, Inc.","시가총액 필터: $17,962,296 < $1,000,
 RVSB,Riverview Bancorp Inc,"시가총액 필터: $122,739,262 < $1,000,000,000"
 RVSN,Rail Vision Ltd.,"시가총액 필터: $2,426,340 < $1,000,000,000"
 RVSNW,Rail Vision Ltd. - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Rail Vision Ltd. - Warrant
-RVT,"Royce Small-Cap Trust, Inc.","거래대금 필터: 20일 평균 거래대금 $6,222,052 < $10,000,000"
+RVT,"Royce Small-Cap Trust, Inc.","거래대금 필터: 20일 평균 거래대금 $6,222,027 < $10,000,000"
 RW,Rainwater Equity ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 RWAY,Runway Growth Finance Corp.,"시가총액 필터: $261,114,100 < $1,000,000,000"
 RWAYI,Runway Growth Finance Corp. - 7.25% Notes due 2031,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Runway Growth Finance Corp. - 7.25% Notes due 2031
@@ -9455,7 +9454,7 @@ TARA,"Protara Therapeutics, Inc.","시가총액 필터: $123,140,701 < $1,000,00
 TARK,Tradr 2X Long Innovation ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 TASK,"TaskUs, Inc.","시가총액 필터: $922,820,701 < $1,000,000,000"
 TATT,TAT Technologies Ltd.,"시가총액 필터: $555,930,305 < $1,000,000,000"
-TAVI,Tavia Acquisition Corp.,시가총액 확인 불가로 제외 (사전 필터)
+TAVI,Tavia Acquisition Corp.,"시가총액 필터: $95,326,794 < $1,000,000,000"
 TAVIR,Tavia Acquisition Corp. - Right,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Tavia Acquisition Corp. - Right
 TAVIU,Tavia Acquisition Corp. - Unit,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Tavia Acquisition Corp. - Unit
 TAWN,MicroSectors 3x Long Taiwan ETNs,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
@@ -9657,7 +9656,7 @@ TISI,"Team, Inc.","시가총액 필터: $128,385,743 < $1,000,000,000"
 TITN,Titan Machinery Inc.,"시가총액 필터: $458,909,809 < $1,000,000,000"
 TIZE,TCW Securitized Income ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 TJAN,Innovator Equity Defined Protection ETF - 2 Yr to January 2027,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
-TJGC,TJGC Group Limited,시가총액 확인 불가로 제외 (사전 필터)
+TJGC,TJGC Group Limited,"시가총액 필터: $322,089,727 < $1,000,000,000"
 TJUL,Innovator Equity Defined Protection ETF - 2 Yr to July 2027,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 TJUN,FT Vest Emerging Markets Buffer ETF - June,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 TK,Teekay Corporation Ltd.,"거래대금 필터: 20일 평균 거래대금 $6,422,791 < $10,000,000"
@@ -9980,7 +9979,7 @@ TXXD,21Shares 2x Long Dogecoin ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF
 TXXH,21Shares 2x Long HYPE ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 TXXI,BondBloxx IR+M Tax-Aware Intermediate Duration ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 TXXS,21Shares 2x Long Sui ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
-TY,Tri Continental Corporation,"거래대금 필터: 20일 평균 거래대금 $2,266,166 < $10,000,000"
+TY,Tri Continental Corporation,"거래대금 필터: 20일 평균 거래대금 $2,266,206 < $10,000,000"
 TY$,Tri Continental Corporation Preferred,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): Tri Continental Corporation Preferred Stock
 TYA,Simplify Intermediate Term Treasury Futures Strategy ETF,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 TYD,Direxion Daily 10-Yr Treasury Bull 3x Shrs,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
@@ -10014,7 +10013,7 @@ UBT,ProShares Ultra 20 Year Treasury,"NYSE 목록 제외 (거래소코드=P, ETF
 UCAR,U Power Limited,"시가총액 필터: $12,309,191 < $1,000,000,000"
 UCBG,State Street SPDR UC Investments 90/10 Endowment Strategy Index ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
 UCC,ProShares Ultra Consumer Discretionary,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
-UCFI,CN Healthy Food Tech Group Corp.,시가총액 확인 불가로 제외 (사전 필터)
+UCFI,CN Healthy Food Tech Group Corp.,"시가총액 필터: $287,814,768 < $1,000,000,000"
 UCFIW,CN Healthy Food Tech Group Corp. - Warrant,종목명 필터에 걸림 (워런트/우선주/펀드 등으로 판단): CN Healthy Food Tech Group Corp. - Warrant
 UCL,uCloudlink Group Inc.,"시가총액 필터: $12,281,080 < $1,000,000,000"
 UCO,ProShares Ultra Bloomberg Crude Oil,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
@@ -10498,7 +10497,7 @@ VYM,Vanguard High Dividend Yield ETF,"NYSE 목록 제외 (거래소코드=P, ETF
 VYMI,Vanguard International High Dividend Yield ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
 VZLA,Vizsla Silver Corp.,주가 필터: 현재가 $2.98 < $5.00 (페니 스탁)
 WABF,Western Asset Bond ETF,"NASDAQ 목록 제외 (테스트종목=N, ETF=Y, 재무상태=N)"
-WAFDP,"WaFd, Inc.","거래대금 필터: 20일 평균 거래대금 $769,196 < $10,000,000"
+WAFDP,"WaFd, Inc.","거래대금 필터: 20일 평균 거래대금 $769,918 < $10,000,000"
 WAFU,Wah Fu Education & Technology Group Ltd.,"시가총액 필터: $5,910,149 < $1,000,000,000"
 WAGI,WisdomTree AI Infrastructure Fund,"NYSE 목록 제외 (거래소코드=Z, ETF=Y, 테스트종목=N)"
 WAGN,Pabrai Wagons ETF,"NYSE 목록 제외 (거래소코드=P, ETF=Y, 테스트종목=N)"
