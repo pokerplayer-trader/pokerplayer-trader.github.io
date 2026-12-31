@@ -1151,6 +1151,9 @@
         #mbDailyToggle { margin-left: auto; }
         .mb-daily-admin { margin-left: auto; display: inline-flex; gap: 6px; }
         .mb-daily-status { flex: 1 1 auto; font-size: 10.5px; opacity: .6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mb-daily-status.running { opacity: 1; color: #93c5fd; font-weight: 700; }
+        .mb-daily-status.running::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #60a5fa; vertical-align: 1px; animation: mbDailyPulse 1s ease-in-out infinite; }
+        @keyframes mbDailyPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
         .mb-daily-pop { position: fixed; z-index: 61; width: min(1280px, calc(100vw - 32px)); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
         .mb-daily-pop.show { display: block; }
         .mb-daily-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; margin-bottom: 6px; }
@@ -8713,6 +8716,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     { key: 'pct200', label: '200일선 위 %', color: '#a78bfa', get: d => (d.above200 + d.below200) ? d.above200 / (d.above200 + d.below200) * 100 : null },
   ];
   let days = null, hist = HIST[0], hoverIdx = -1, loadedAt = 0, polling = null, pop = null, dailySig = '';
+  let runWatch = null, backendRunning = false, watchBeforeSig = '';
   // 5분봉 창과 같은 조작: 휠 확대/축소(마우스 중심), 끌어서 이동, 더블클릭 전체 복귀, 로그 토글.
   let view = null, geom = null;   // view = 보이는 구간 {start,end} (봉 번호 단위, null이면 전체)
   let logScale = true;
@@ -8735,7 +8739,11 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     if (!days || !days.length) return null;
     return { start: Math.max(0, days.length - 252), end: days.length };
   }
-  function setStatus(t) { if (statusEl) statusEl.textContent = t || ''; }
+  function setStatus(t, running) {
+    if (!statusEl) return;
+    statusEl.textContent = t || '';
+    statusEl.classList.toggle('running', !!running);
+  }
   function syncAdminBtn() {
     const adm = !!(window.__breadthAdmin && window.__breadthAdmin.isAdmin);
     if (refreshBtn) refreshBtn.hidden = !adm;
@@ -8915,6 +8923,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   }
   function isOpen() { return !!(pop && pop.classList.contains('show')); }
   function hidePop() {
+    stopRunWatch();
     hoverIdx = -1;
     if (pop) pop.classList.remove('show');
     toggle.classList.remove('open');
@@ -8939,6 +8948,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       if (foot) foot.textContent = 'data/market-breadth-daily.json 파일이 저장소에 있어야 해요. 설치 안내를 확인해주세요.';
     }
     draw();
+    checkBackendRunning();
   }
   toggle.addEventListener('click', e => {
     e.stopPropagation();
@@ -9139,6 +9149,93 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     if (isOpen()) positionPop();
   }
 
+  // 백엔드(GitHub Actions)가 돌고 있으면 "데이터 받고 있는 중"으로 표시한다.
+  // 저장소가 공개면 토큰 없이도 실행 상태를 볼 수 있고, 토큰이 있으면 그걸 쓴다.
+  // 상태 조회가 막히면(비공개 저장소·요청 제한) 실행 중이라고 단정하지 않고
+  // JSON이 바뀌는지만 주기적으로 확인해 새 데이터가 오면 자동으로 다시 그린다.
+  async function fetchRunState() {
+    const cfg = guessRepo();
+    if (!cfg.owner || !cfg.repo) return null;
+    const token = localStorage.getItem(BREADTH_TOKEN_KEY) || '';
+    const headers = { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/actions/workflows/' + encodeURIComponent(BREADTH_WORKFLOW_FILE) +
+      '/runs?per_page=3';
+    const r = await fetch(url, { headers, cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    const runs = (j && j.workflow_runs) || [];
+    const active = runs.find(x => ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(x.status));
+    return { running: !!active, run: active || runs[0] || null };
+  }
+  function stopRunWatch() {
+    if (runWatch) { clearInterval(runWatch); runWatch = null; }
+    backendRunning = false;
+  }
+  function runningText(run) {
+    let t = '데이터 받고 있는 중이에요 · 백엔드 계산 중';
+    if (run && run.run_started_at) {
+      const d = new Date(run.run_started_at);
+      if (!isNaN(d)) t += ' (' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' 시작)';
+    }
+    return t + ' · 끝나면 자동으로 다시 읽어요';
+  }
+  async function checkBackendRunning() {
+    if (!isOpen()) return;
+    let state = null;
+    try { state = await fetchRunState(); } catch (e) {}
+    if (!isOpen()) return;
+    if (state && state.running) {
+      backendRunning = true;
+      setStatus(runningText(state.run), true);
+    }
+    // state가 null이면(비공개 저장소·요청 제한 등) 실행 중이라고 단정하지 않는다.
+    // 대신 창이 열려 있는 동안 JSON이 바뀌는지만 확인해 새 데이터가 오면 다시 그린다.
+    startRunWatch(dailySig);
+  }
+  function startRunWatch(beforeSig) {
+    watchBeforeSig = beforeSig;
+    if (runWatch) return;
+    let tries = 0, sawRunning = backendRunning, finishing = false;
+    runWatch = setInterval(async () => {
+      if (!isOpen()) { stopRunWatch(); return; }
+      tries++;
+      try {
+        const changed = await loadDaily(true);
+        if (changed && dailySig !== watchBeforeSig) {
+          watchBeforeSig = dailySig;
+          backendRunning = false; sawRunning = false; finishing = false;
+          draw();
+          const d = days && days.length ? days[days.length - 1] : null;
+          setStatus(d ? '갱신됐어요. 마지막 날짜 ' + d.date + ' · 신고가 ' + d.nh + ' / 신저가 ' + d.nl : '갱신됐어요');
+          return;
+        }
+        if (isOpen()) draw();
+      } catch (e) { /* 다음 시도에서 다시 */ }
+      // 실행 상태 확인 간격: 토큰 있으면 1분, 없으면 2분(토큰 없는 조회는 시간당 제한이 있음).
+      const stateEvery = localStorage.getItem(BREADTH_TOKEN_KEY) ? 3 : 6;
+      if (tries % stateEvery === 0) {
+        let state = null;
+        try { state = await fetchRunState(); } catch (e) {}
+        if (state && state.running) {
+          sawRunning = true; backendRunning = true;
+          setStatus(runningText(state.run), true);
+        } else if (state && !state.running && sawRunning) {
+          backendRunning = false;
+          setStatus('백엔드 계산이 끝났어요 · 새 데이터 반영을 확인 중이에요', true);
+          finishing = true;
+        }
+      }
+      // 계산이 끝났는데도 10분 넘게 JSON이 안 바뀌면 반영 확인을 멈추고
+      // 평소 감시(실행 시작 감지 + JSON 변경 확인)로 돌아간다.
+      if (finishing && tries >= 30) {
+        finishing = false; tries = 0;
+        setStatus(days && days.length ? '마지막 날짜 ' + days[days.length - 1].date : '아직 데이터 없음');
+      }
+    }, 20000);
+  }
+
   function guessRepo() {
     try {
       const saved = JSON.parse(localStorage.getItem(BREADTH_REPO_KEY) || 'null');
@@ -9236,26 +9333,9 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
         if (r.status === 404) throw new Error('저장소나 workflow를 못 찾았어요. 소유자·저장소 이름과 토큰의 저장소 선택을 확인해주세요');
         throw new Error(j.message || ('HTTP ' + r.status));
       }
-      setStatus('실행 요청됨 · 백엔드에서 계산 중이에요. 끝나면 자동으로 다시 읽어요 (몇 분 걸릴 수 있어요)');
-      let tries = 0;
-      clearInterval(polling);
-      polling = setInterval(async () => {
-        tries++;
-        try {
-          const changed = await loadDaily(true);
-          const nowLast = days && days.length ? days[days.length - 1].date : '';
-          if (isOpen()) draw();
-          // 날짜가 같아도 값만 바뀐 갱신(계산식 변경 등)을 놓치지 않게 서명 전체로 비교한다.
-          if (changed && dailySig !== before) {
-            clearInterval(polling);
-            const d = days[days.length - 1];
-            setStatus('갱신됐어요. 마지막 날짜 ' + nowLast + ' · 신고가 ' + d.nh + ' / 신저가 ' + d.nl);
-          } else if (tries >= 60) {
-            clearInterval(polling);
-            setStatus('아직 반영 전이에요. GitHub Actions 실행 기록을 확인해주세요');
-          }
-        } catch (e) { /* 다음 시도에서 다시 */ }
-      }, 15000);
+      backendRunning = true;
+      setStatus('데이터 받고 있는 중이에요 · 백엔드 계산 중 · 끝나면 자동으로 다시 읽어요', true);
+      startRunWatch(before);
     } catch (e) {
       setStatus('갱신 요청 실패: ' + (e && e.message ? e.message : e));
     } finally {
