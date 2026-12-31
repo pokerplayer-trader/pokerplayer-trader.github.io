@@ -3824,22 +3824,23 @@
         // 기간별 수익률(Perf.1M/3M/6M/Y, % 단위)을 조회해 산업 헤더와
         // 같은 형식(Perf Month → Quart → Half → Year)으로 보여 줍니다.
         // 각 행 오른쪽 차트 버튼은 기존 종목 차트 창을 TradingView
-        // 차트로 엽니다(지수·원자재·코인은 Alpaca 주식 일봉이 없음).
+        // 차트로 엽니다. 지수·원자재·코인 자체는 Alpaca 일봉이 없어
+        // 대응 ETF로 대신 열고, 키가 없으면 TradingView도 같은 ETF로 엽니다.
         // 조회에 실패해도 해당 섹션 안에서만 안내하고 나머지 기능은
         // 그대로 동작합니다.
         var INDEX_DEFS = [
-          { ticker: 'SP:SPX', name: 'S&P 500' },
-          { ticker: 'NASDAQ:NDX', name: 'NASDAQ 100' },
-          { ticker: 'DJ:DJI', name: 'DOW 30' },
-          { ticker: 'TVC:RUT', name: 'RUSSELL 2000' },
-          { ticker: 'NASDAQ:SOX', name: 'PHLX SOX' }
+          { ticker: 'SP:SPX', name: 'S&P 500', etf: 'SPY' },
+          { ticker: 'NASDAQ:NDX', name: 'NASDAQ 100', etf: 'QQQ' },
+          { ticker: 'DJ:DJI', name: 'DOW 30', etf: 'DIA' },
+          { ticker: 'TVC:RUT', name: 'RUSSELL 2000', etf: 'IWM' },
+          { ticker: 'NASDAQ:SOX', name: 'PHLX SOX', etf: 'SOXX' }
         ];
         var MACRO_DEFS = [
-          { ticker: 'TVC:GOLD', name: 'Gold' },
-          { ticker: 'TVC:SILVER', name: 'Silver' },
-          { ticker: 'TVC:USOIL', name: 'WTI Crude Oil' },
-          { ticker: 'BITSTAMP:BTCUSD', name: 'Bitcoin' },
-          { ticker: 'BITSTAMP:ETHUSD', name: 'Ethereum' }
+          { ticker: 'TVC:GOLD', name: 'Gold', etf: 'GLD' },
+          { ticker: 'TVC:SILVER', name: 'Silver', etf: 'SLV' },
+          { ticker: 'TVC:USOIL', name: 'WTI Crude Oil', etf: 'USO' },
+          { ticker: 'BITSTAMP:BTCUSD', name: 'Bitcoin', crypto: 'BTC/USD' },
+          { ticker: 'BITSTAMP:ETHUSD', name: 'Ethereum', crypto: 'ETH/USD' }
         ];
         var indexState = { status: 'loading', values: null, fetchedAt: null, seq: 0 };
         var macroState = { status: 'loading', values: null, fetchedAt: null, seq: 0 };
@@ -3885,13 +3886,15 @@
               row.appendChild(perfGroup);
               var chartBtn = el('button', 'index-chart-btn');
               chartBtn.type = 'button';
-              chartBtn.title = def.name + ' 차트';
-              chartBtn.setAttribute('aria-label', def.name + ' 차트 열기');
+              var chartLabel = def.crypto ? def.name + ' (' + def.crypto + ')' : (def.etf ? def.name + ' (' + def.etf + ')' : def.name);
+              chartBtn.title = chartLabel + ' 차트';
+              chartBtn.setAttribute('aria-label', chartLabel + ' 차트 열기');
               chartBtn.appendChild(iconSpan(ICONS.chart));
               chartBtn.addEventListener('click', function () {
-                if (window.__openStockChart) {
-                  window.__openStockChart(def.ticker, { tvOnly: true });
-                }
+                if (!window.__openStockChart) return;
+                if (def.crypto) window.__openStockChart(def.ticker, { title: chartLabel, crypto: def.crypto });
+                else if (def.tvOnly) window.__openStockChart(def.ticker, { title: def.name, tvOnly: true });
+                else window.__openStockChart(def.etf, { title: chartLabel });
               });
               row.appendChild(chartBtn);
               rows.appendChild(row);
@@ -7024,7 +7027,7 @@
         function applyKeyChange() {
             try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
             syncKeyPanel();
-            if (chartFullSymbol && backdrop.classList.contains('open')) openChart(chartFullSymbol, chartTvOnly ? { tvOnly: true } : undefined);
+            if (chartFullSymbol && backdrop.classList.contains('open')) openChart(chartFullSymbol, chartOpts);
         }
         if (saveKeyBtn) saveKeyBtn.addEventListener('click', function () {
             var k = (keyInput.value || '').trim(), sec = (secretInput.value || '').trim();
@@ -7039,7 +7042,7 @@
         [keyInput, secretInput].forEach(function (inp) { inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && saveKeyBtn) saveKeyBtn.click(); e.stopPropagation(); }); });
     })();
 
-        var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '', chartTvOnly = false;
+        var chartSeq = 0, chartRO = null, chartCanvas = null, chartSymbol = '', chartTimer = null, chartFullSymbol = '', chartTvOnly = false, chartOpts = undefined;
         if (!backdrop || !body || !modal || !head) return;
         // Alpaca 키는 대시보드와 같은 localStorage 이름으로 저장해 같은 주소에서는 공유한다.
         function getAlpacaKeys() {
@@ -7090,7 +7093,7 @@
         function mountTVChart(symbol) {
             modal.removeAttribute('style');
             backdrop.classList.remove('dragging');
-            title.textContent = symbol;
+            title.textContent = (chartOpts && chartOpts.title) || symbol;
             body.innerHTML = '';
             var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var wrap = document.createElement('div');
@@ -7166,6 +7169,37 @@
             token = j.next_page_token || null;
         } while (token && ++guard < 5);
         return bars;
+    }
+    async function fetchAlpacaCryptoBars(pair) {
+        var start = new Date(Date.now() - 800 * 86400000).toISOString().slice(0, 10);
+        var path = '/v1beta3/crypto/us/bars?symbols=' + encodeURIComponent(pair)
+            + '&timeframe=1Day&start=' + start + '&limit=10000&sort=asc';
+        var bars = [], token = null, guard = 0;
+        do {
+            var j = await window.__alpaca.fetch(path + (token ? '&page_token=' + encodeURIComponent(token) : ''));
+            ((j.bars || {})[pair] || []).forEach(function (b) {
+                bars.push({ t: String(b.t).slice(0, 10), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0 });
+            });
+            token = j.next_page_token || null;
+        } while (token && ++guard < 5);
+        return bars;
+    }
+    async function pollCryptoRealtime(pair, bars, seq) {
+        try {
+            var j = await window.__alpaca.fetch('/v1beta3/crypto/us/latest/trades?symbols=' + encodeURIComponent(pair));
+            if (seq !== chartSeq || !backdrop.classList.contains('open')) return;
+            var lt = (j.trades || {})[pair];
+            if (!lt || lt.p == null) return;
+            if (sub) sub.textContent = '일봉 · Alpaca 실시간';
+            var today = String(lt.t).slice(0, 10), last = bars[bars.length - 1];
+            if (last.t === today) {
+                last.c = lt.p; last.h = Math.max(last.h, lt.p); last.l = Math.min(last.l, lt.p);
+            } else if (today > last.t) {
+                bars.push({ t: today, o: lt.p, h: lt.p, l: lt.p, c: lt.p, v: 0 });
+            } else return;
+            if (chartCanvas && chartCanvas._setExt) chartCanvas._setExt(null);
+            if (chartCanvas && chartCanvas._redraw) chartCanvas._redraw();
+        } catch (e) {}
     }
     function drawAlpacaChart(ticker, bars) {
         body.innerHTML = '';
@@ -7453,9 +7487,10 @@
     }
     function openChart(symbol, opts) {
         chartFullSymbol = symbol;
+        chartOpts = opts;
         chartTvOnly = !!(opts && opts.tvOnly);
         modal.removeAttribute('style'); backdrop.classList.remove('dragging');
-        title.textContent = symbol;
+        title.textContent = (opts && opts.title) || symbol;
         chartSymbol = String(symbol).split(':').pop().replace('/', '.').replace('-', '.');
         var seq = ++chartSeq;
         if (chartTimer) { clearInterval(chartTimer); chartTimer = null; }
@@ -7464,12 +7499,18 @@
             if (sub) sub.textContent = '일봉 · Alpaca 실시간';
             if (saveBtn) saveBtn.classList.remove('show');
             body.innerHTML = '<div class="alpaca-chart-msg">Alpaca 일봉 불러오는 중…</div>';
-            fetchAlpacaBars(chartSymbol).then(function (bars) {
+            var cryptoPair = opts && opts.crypto;
+            (cryptoPair ? fetchAlpacaCryptoBars(cryptoPair) : fetchAlpacaBars(chartSymbol)).then(function (bars) {
                 if (seq !== chartSeq || !backdrop.classList.contains('open')) return;
                 if (!bars.length) throw new Error('일봉 없음');
                 drawAlpacaChart(chartSymbol, bars);
-                pollRealtime(chartSymbol, bars, seq);
-                chartTimer = setInterval(function () { pollRealtime(chartSymbol, bars, seq); }, 5000);
+                if (cryptoPair) {
+                    pollCryptoRealtime(cryptoPair, bars, seq);
+                    chartTimer = setInterval(function () { pollCryptoRealtime(cryptoPair, bars, seq); }, 5000);
+                } else {
+                    pollRealtime(chartSymbol, bars, seq);
+                    chartTimer = setInterval(function () { pollRealtime(chartSymbol, bars, seq); }, 5000);
+                }
             }).catch(function (err) {
                 if (seq !== chartSeq || !backdrop.classList.contains('open')) return;
                 body.innerHTML = '<div class="alpaca-chart-msg">Alpaca 일봉 조회 실패 (' + String(err && err.message || err) + '). 잠시 뒤 다시 열어 주세요.</div>';
