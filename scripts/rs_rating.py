@@ -906,11 +906,58 @@ def get_screener_data() -> dict:
         return {}
 
 
+def get_tv_screener_data() -> dict:
+    """TradingView 스캐너에서 전 종목 시가총액·현재가를 한 번에 가져옴.
+    나스닥 스크리너가 막히거나 빈값일 때 사전 필터가 통째로 무력해지는 것을 막는 보완용.
+    반환: {티커: {"cap": 시가총액, "price": 현재가}}"""
+    cols = ["name", "close", "market_cap_basic"]
+    payload = {
+        "symbols": {"query": {"types": ["stock", "dr", "fund"],
+                              "exchanges": ["NYSE", "NASDAQ", "AMEX"]},
+                    "tickers": []},
+        "markets": ["america"], "columns": cols,
+        "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
+        "range": [0, 20000],
+    }
+    try:
+        resp = requests.post(
+            "https://scanner.tradingview.com/america/scan",
+            json=payload,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=60,
+        )
+        resp.raise_for_status()
+        result = {}
+        for row in resp.json().get("data") or []:
+            d = dict(zip(cols, row.get("d") or []))
+            sym = norm(str(d.get("name", "")).replace("/", "-")).replace(" ", "")
+            cap = _to_float(d.get("market_cap_basic"))
+            if sym:
+                result[sym] = {
+                    "cap": cap if cap and cap > 0 else None,
+                    "price": _to_float(d.get("close")),
+                }
+        print(f"      TradingView 스캐너에서 {len(result):,}개 종목 정보 확보")
+        return result
+    except Exception as e:
+        print(f"      (TradingView 스캐너 조회 실패: {e})")
+        return {}
+
+
 def prefilter_and_confirm(df: pd.DataFrame):
     """주가 다운로드 전에 시가총액/주가로 먼저 거르고, 남은 종목 수를 보여준 뒤 진행 여부를 묻는다.
     진행하면 필터링된 DataFrame, 취소하면 None 반환"""
     print("[2/5] 사전 필터링 중 (시가총액 / 주가)...")
     scr = get_screener_data()
+    # 나스닥 스크리너가 실패/빈값이면 사전 필터가 전부 통과돼 버리므로
+    # TradingView 스캐너 값으로 빈 곳을 채운다.
+    tv = get_tv_screener_data()
+    for sym, v in tv.items():
+        cur = scr.setdefault(sym, {})
+        if not cur.get("cap"):
+            cur["cap"] = v.get("cap")
+        if not cur.get("price"):
+            cur["price"] = v.get("price")
     df = df.copy()
     df["MarketCap"] = df["Ticker"].map(lambda t: scr.get(t, {}).get("cap"))
     cap_cache = _load_cap_cache()
@@ -920,15 +967,26 @@ def prefilter_and_confirm(df: pd.DataFrame):
     screen_price = df["Ticker"].map(lambda t: scr.get(t, {}).get("price"))
 
     total = len(df)
+    known = int(df["MarketCap"].notna().sum())
+    if total and known / total < 0.5:
+        # 두 스크리너 다 실패한 상태. 이대로 받으면 5천 개 넘게 전부 받게 되므로 멈춘다.
+        print(f"시가총액을 확인한 종목이 {known:,}/{total:,}개뿐입니다. "
+              "스크리너 조회가 막힌 것으로 보여 다운로드를 시작하지 않습니다.")
+        return None
     small = df["MarketCap"].notna() & (df["MarketCap"] < MIN_MARKET_CAP)
     penny = ~small & screen_price.notna() & (screen_price < MIN_PRICE)
+    # 시가총액을 끝내 확인 못한 종목은 기준(10억 달러 이상)을충족한다고 볼 수 없어 제외.
+    # 어차피 뒤 단계에서 시가총액 없으면 제외되던 종목이라 결과는 같고 다운로드만 준다.
+    unknown_mask = ~small & ~penny & df["MarketCap"].isna()
     for t, cap in df.loc[small, ["Ticker", "MarketCap"]].itertuples(index=False):
         drop(t, f"시가총액 필터: ${cap:,.0f} < ${MIN_MARKET_CAP:,.0f}")
     for t, pr in zip(df.loc[penny, "Ticker"], screen_price[penny]):
         drop(t, f"주가 필터: 현재가 ${pr:,.2f} < ${MIN_PRICE:,.2f} (페니 스탁)")
 
-    df = df[~small & ~penny].reset_index(drop=True)
-    unknown = int(df["MarketCap"].isna().sum())
+    for t in df.loc[unknown_mask, "Ticker"]:
+        drop(t, "시가총액 확인 불가로 제외 (사전 필터)")
+    df = df[~small & ~penny & ~unknown_mask].reset_index(drop=True)
+    unknown = int(unknown_mask.sum())
 
     if TEST_LIMIT:
         df = df.head(TEST_LIMIT).reset_index(drop=True)
@@ -938,8 +996,7 @@ def prefilter_and_confirm(df: pd.DataFrame):
     print(f"  시가총액 미달로 제외     : {int(small.sum()):>6,}개  (기준 ${MIN_MARKET_CAP:,.0f} 미만)")
     print(f"  페니 스탁으로 제외       : {int(penny.sum()):>6,}개  (기준 ${MIN_PRICE:,.2f} 미만)")
     print(f"  -> 주가 다운로드 대상     : {len(df):>6,}개")
-    if unknown:
-        print(f"     (시가총액을 확인 못한 {unknown:,}개 포함, 다운로드 후 다시 확인)")
+    print(f"  시가총액 확인 불가로 제외 : {unknown:>6,}개")
     if TEST_LIMIT:
         print(f"     (테스트 모드: 앞에서부터 {TEST_LIMIT}개만 사용)")
     print("  * 이후 '20일 평균 거래대금'과 '6개월치 데이터' 조건에서 종목이 더 줄어듭니다.")
