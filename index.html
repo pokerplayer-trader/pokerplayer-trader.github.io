@@ -8712,7 +8712,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     { key: 'pct50', label: '50일선 위 %', color: '#f59e0b', get: d => (d.above50 + d.below50) ? d.above50 / (d.above50 + d.below50) * 100 : null },
     { key: 'pct200', label: '200일선 위 %', color: '#a78bfa', get: d => (d.above200 + d.below200) ? d.above200 / (d.above200 + d.below200) * 100 : null },
   ];
-  let days = null, hist = HIST[0], hoverIdx = -1, loadedAt = 0, polling = null, pop = null;
+  let days = null, hist = HIST[0], hoverIdx = -1, loadedAt = 0, polling = null, pop = null, dailySig = '';
   // 5분봉 창과 같은 조작: 휠 확대/축소(마우스 중심), 끌어서 이동, 더블클릭 전체 복귀, 로그 토글.
   let view = null, geom = null;   // view = 보이는 구간 {start,end} (봉 번호 단위, null이면 전체)
   let logScale = true;
@@ -8749,15 +8749,25 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   window.addEventListener('breadth-admin-changed', syncAdminBtn);
   syncAdminBtn();
 
+  function sigOf(j, arr) {
+    const d = arr && arr.length ? arr[arr.length - 1] : null;
+    return [j && j.updated_at || '', arr ? arr.length : 0,
+      d ? [d.date, d.adv, d.dec, d.nh, d.nl, d.above50, d.below50, d.above200, d.below200].join('/') : ''].join('|');
+  }
   async function loadDaily(force) {
-    if (days && !force && Date.now() - loadedAt < 60000) return days;
-    const r = await fetch(BREADTH_DAILY_JSON_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    // 백엔드 갱신 직후 옛 JSON이 남지 않게 메모리 캐시 없이 매번 새로 읽는다.
+    // 쿼리 타임스탬프+no-store로 브라우저·CDN 캐시를 우회한다.
+    const r = await fetch(BREADTH_DAILY_JSON_URL + '?t=' + Date.now() + '&r=' + Math.random().toString(36).slice(2), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
-    days = (Array.isArray(j.days) ? j.days : []).slice(-504);   // 데이터는 2년(504거래일) 유지
-    view = defaultView(); hoverIdx = -1;   // 기본 표시는 최근 1년(252거래일)만, 축소하면 2년 전체
+    const next = (Array.isArray(j.days) ? j.days : []).slice(-504);   // 데이터는 2년(504거래일) 유지
+    const sig = sigOf(j, next);
+    const changed = sig !== dailySig;
+    const lenChanged = !days || days.length !== next.length;
+    days = next; dailySig = sig;
+    if (lenChanged) { view = defaultView(); hoverIdx = -1; }   // 기본 표시는 최근 1년(252거래일)만, 축소하면 2년 전체
     loadedAt = Date.now();
-    return days;
+    return changed;
   }
 
   function latestText() {
@@ -8921,7 +8931,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     draw();
     setStatus('일봉 파일 읽는 중…');
     try {
-      await loadDaily(false);
+      await loadDaily(true);
       setStatus(days && days.length ? '마지막 날짜 ' + days[days.length - 1].date : '아직 데이터 없음');
     } catch (e) {
       setStatus('일봉 파일을 못 읽었어요 (아직 업로드 전일 수 있어요)');
@@ -9200,7 +9210,8 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }
     refreshBtn.disabled = true;
     try {
-      const before = days && days.length ? days[days.length - 1].date : '';
+      try { await loadDaily(true); } catch (e) {}   // 갱신 전 기준 서명을 먼저 확정
+      const before = dailySig;
       setStatus('백엔드 실행 요청 중… (GitHub Actions)');
       const url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
         encodeURIComponent(cfg.repo) + '/actions/workflows/' + encodeURIComponent(BREADTH_WORKFLOW_FILE) + '/dispatches';
@@ -9231,18 +9242,20 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       polling = setInterval(async () => {
         tries++;
         try {
-          await loadDaily(true);
+          const changed = await loadDaily(true);
           const nowLast = days && days.length ? days[days.length - 1].date : '';
           if (isOpen()) draw();
-          if (nowLast && nowLast !== before) {
+          // 날짜가 같아도 값만 바뀐 갱신(계산식 변경 등)을 놓치지 않게 서명 전체로 비교한다.
+          if (changed && dailySig !== before) {
             clearInterval(polling);
-            setStatus('갱신됐어요. 마지막 날짜 ' + nowLast);
-          } else if (tries >= 20) {
+            const d = days[days.length - 1];
+            setStatus('갱신됐어요. 마지막 날짜 ' + nowLast + ' · 신고가 ' + d.nh + ' / 신저가 ' + d.nl);
+          } else if (tries >= 60) {
             clearInterval(polling);
             setStatus('아직 반영 전이에요. GitHub Actions 실행 기록을 확인해주세요');
           }
         } catch (e) { /* 다음 시도에서 다시 */ }
-      }, 30000);
+      }, 15000);
     } catch (e) {
       setStatus('갱신 요청 실패: ' + (e && e.message ? e.message : e));
     } finally {
