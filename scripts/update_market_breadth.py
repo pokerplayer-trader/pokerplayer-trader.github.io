@@ -5,8 +5,17 @@
 - 종목 범위: NYSE·NASDAQ·AMEX 보통주 + ADR/DR + 리츠 (우선주·워런트·유닛 제외)
   기존 index 패널의 finvizUniverse와 같은 기준.
 - 상승/하락: 종가 vs 전 거래일 종가.
-- 신고가: 당일 고가가 전일까지의 52주(252거래일) 고가를 실제로 넘은 종목만.
-- 신저가: 당일 저가가 전일까지의 52주 저가를 실제로 밑돈 종목만.
+- 신고가: 프리장(04:00 ET)~정규장 마감까지의 고가가 전일까지의
+  52주(252거래일) 고가를 실제로 넘은 종목만. 닿기만 하면 제외.
+- 신저가: 같은 구간의 저가가 전일까지의 52주 저가를 실제로 밑돈 종목만.
+  프리장 고가·저가는 Alpaca 시간봉(확장시간 포함)에서 날짜별로 합친다.
+  일봉 고가·저가는 정규장만이라 프리장에서만 넘은 종목이 빠지기 때문이다.
+  52주 기준값 자체는 대시보드 패널과 같은 정규장 일봉 고가·저가 기준이다.
+- 저장 기간은 최근 252거래일(약 1년)만이다. 그 전 기간은 52주·이동평균
+  계산 재료로만 받아오고 JSON에는 남기지 않는다. 프리장 포함 구간도
+  같은 252거래일이라 저장되는 모든 날짜가 프리장 포함 기준이다.
+  이미 JSON에 있는 날짜는 덮지 않으므로, 과거 값을 새 기준으로 바꾸려면
+  JSON을 지우고 다시 계산해야 한다.
 - 50/200일선: 종가 vs 당일 포함 이동평균. 같으면 어느 쪽에도 넣지 않는다.
 - 이미 JSON에 있는 날짜는 다시 계산해 덮지 않고, 없는 날짜만 채운다.
 """
@@ -26,6 +35,17 @@ from zoneinfo import ZoneInfo
 SCANNER_URL = "https://scanner.tradingview.com/america/scan"
 ALPACA_BARS_URL = "https://data.alpaca.markets/v2/stocks/bars"
 BAD_SUFFIX = re.compile(r"/(P[A-Z]?|U|W|WS|R|RT)$|\.(U|W|WS|R|RT)$|\.P[A-Z]?$")
+ET = ZoneInfo("America/New_York")
+_last_alpaca_at = 0.0
+
+
+def alpaca_pace():
+    """무료 한도(분당 200회) 아래로 유지: 요청 사이 최소 0.32초."""
+    global _last_alpaca_at
+    wait = _last_alpaca_at + 0.32 - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_alpaca_at = time.monotonic()
 
 
 def http_json(url, payload=None, headers=None, timeout=60):
@@ -118,6 +138,7 @@ def fetch_bars(symbols, start, end, key, secret, chunk=50):
             url = ALPACA_BARS_URL + "?" + urllib.parse.urlencode(q)
             for attempt in range(4):
                 try:
+                    alpaca_pace()
                     j = http_json(url, headers=headers)
                     break
                 except urllib.error.HTTPError as e:
@@ -141,14 +162,85 @@ def fetch_bars(symbols, start, end, key, secret, chunk=50):
         done = i // chunk + 1
         if done % 10 == 0 or done == total_chunks:
             print(f"일봉 받는 중 {done}/{total_chunks} 덩어리", flush=True)
-        time.sleep(0.35)  # 무료 한도(분당 200회) 아래로 유지
     for sym in bars:
         bars[sym].sort(key=lambda x: x[0])
     return bars
 
 
-def compute_days(bars, output_from):
-    """날짜별 breadth. output_from 이전 날짜는 이동평균·52주 계산용으로만 쓴다."""
+def fetch_extremes(symbols, start, end, key, secret, chunk=200):
+    """프리장~정규장(04:00~16:00 ET) 시간봉 고가·저가를 날짜별로 합친다.
+
+    반환: {(symbol, date): (high, low)}
+    Alpaca 시간봉은 확장시간 체결을 포함하고 일봉은 정규장만 반영하므로,
+    신고가·신저가 판정에만 이 값을 일봉 고가·저가와 합친다.
+    애프터장(16:00 ET 이후)과 오버나이트(04:00 ET 이전)는 제외한다.
+    """
+    headers = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret}
+    start_dt = datetime(start.year, start.month, start.day, 4, 0, tzinfo=ET)
+    desired = datetime(end.year, end.month, end.day, 16, 0, tzinfo=ET)
+    cap = datetime.now(timezone.utc) - timedelta(minutes=20)
+    end_dt = min(desired.astimezone(timezone.utc), cap)
+    if end_dt <= start_dt.astimezone(timezone.utc):
+        return {}
+    start_param = start_dt.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    end_param = end_dt.isoformat(timespec="seconds").replace("+00:00", "Z")
+    print(f"프리장 포함 시간봉 조회 {start} ~ {end} (04:00~16:00 ET)", flush=True)
+    extremes = {}
+    total_chunks = (len(symbols) + chunk - 1) // chunk
+    requests = 0
+    for i in range(0, len(symbols), chunk):
+        part = symbols[i:i + chunk]
+        token = None
+        while True:
+            q = {
+                "symbols": ",".join(part), "timeframe": "1Hour",
+                "start": start_param, "end": end_param,
+                "limit": "10000", "adjustment": "split", "feed": "sip", "sort": "asc",
+            }
+            if token:
+                q["page_token"] = token
+            url = ALPACA_BARS_URL + "?" + urllib.parse.urlencode(q)
+            for attempt in range(4):
+                try:
+                    alpaca_pace()
+                    requests += 1
+                    j = http_json(url, headers=headers)
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 429 and attempt < 3:
+                        wait = 15 * (attempt + 1)
+                        print(f"Alpaca 요청 제한(429), {wait}초 쉬고 재시도", flush=True)
+                        time.sleep(wait)
+                        continue
+                    raise RuntimeError(f"Alpaca 시간봉 조회 실패 HTTP {e.code}: {e.read()[:300]!r}") from e
+            for sym, rows in (j.get("bars") or {}).items():
+                for b in rows or []:
+                    try:
+                        t = datetime.fromisoformat(str(b["t"]).replace("Z", "+00:00")).astimezone(ET)
+                        if not (4 <= t.hour < 16):
+                            continue
+                        hi, lo = float(b["h"]), float(b["l"])
+                    except Exception:
+                        continue
+                    k = (sym, t.date())
+                    cur = extremes.get(k)
+                    extremes[k] = (max(cur[0], hi), min(cur[1], lo)) if cur else (hi, lo)
+            token = j.get("next_page_token")
+            if not token:
+                break
+        done = i // chunk + 1
+        if done % 10 == 0 or done == total_chunks:
+            print(f"시간봉 받는 중 {done}/{total_chunks} 덩어리", flush=True)
+    print(f"프리장 포함 시간봉 조회 완료: 요청 {requests}회, 종목·날짜 {len(extremes)}개", flush=True)
+    return extremes
+
+
+def compute_days(bars, output_from, extremes=None):
+    """날짜별 breadth. output_from 이전 날짜는 이동평균·52주 계산용으로만 쓴다.
+
+    extremes가 있으면 신고가·신저가 판정 고가·저가에 프리장 값을 합친다.
+    상승/하락·50/200일선과 52주 기준값은 정규장 일봉 기준 그대로다.
+    """
     per_day = {}
 
     def bucket(d):
@@ -172,9 +264,14 @@ def compute_days(bars, output_from):
                     else:
                         b["flat"] += 1
                 if len(highs) >= 20:  # 상장 직후 종목의 가짜 신고가 방지(최소 20일)
-                    if high > max(highs):
+                    hi, lo = high, low
+                    if extremes:
+                        e = extremes.get((sym, d))
+                        if e:
+                            hi, lo = max(hi, e[0]), min(lo, e[1])
+                    if hi > max(highs):
                         b["nh"] += 1
-                    if low < min(lows):
+                    if lo < min(lows):
                         b["nl"] += 1
                 if len(closes50) == 49:
                     sma50 = (sum50 + close) / 50
@@ -215,9 +312,11 @@ def latest_complete_day(now=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--output", default="data/market-breadth-daily.json")
-    ap.add_argument("--history-days", type=int, default=504,
-                    help="처음 만들 때 남길 거래일 수(기본 504, 약 2년)")
+    ap.add_argument("--history-days", type=int, default=252,
+                    help="남길 거래일 수(기본 252, 약 1년)")
     ap.add_argument("--end-date", help="YYYY-MM-DD (기본: 최근 확정 거래일)")
+    ap.add_argument("--ext-days", type=int, default=252,
+                    help="프리장 포함으로 계산할 최근 거래일 수(기본 252, 0이면 정규장만)")
     ap.add_argument("--sample-file", help="테스트용 일봉 JSON 파일(Alpaca 조회 생략)")
     args = ap.parse_args()
 
@@ -262,6 +361,25 @@ def main():
     if not have and not args.sample_file:
         computed = computed[-args.history_days:]
 
+    # 프리장 포함 판정: 새로 채울 날짜 중 최근 --ext-days개만 시간봉을 받는다.
+    # 저장 기간(252거래일)과 같아서 저장되는 모든 날짜가 프리장 포함이다.
+    if not args.sample_file and args.ext_days > 0:
+        new_dates = [date.fromisoformat(d["date"]) for d in computed
+                     if d["date"] not in have]
+        ext_targets = new_dates[-args.ext_days:]
+        if ext_targets:
+            extremes = fetch_extremes(symbols, ext_targets[0], ext_targets[-1],
+                                      key, secret)
+            # 시간봉 구간 밖 날짜에 프리장 값이 섞이지 않게 대상 날짜만 남긴다.
+            target_set = set(ext_targets)
+            extremes = {k: v for k, v in extremes.items() if k[1] in target_set}
+            computed = compute_days(bars, output_from, extremes)
+            computed = [d for d in computed if date.fromisoformat(d["date"]) <= end]
+            if not have:
+                computed = computed[-args.history_days:]
+            print(f"프리장 포함으로 계산한 날짜: {ext_targets[0]} ~ {ext_targets[-1]}"
+                  f" ({len(ext_targets)}거래일)", flush=True)
+
     added = 0
     for d in computed:
         if d["date"] not in have:
@@ -269,12 +387,14 @@ def main():
             added += 1
     days = [have[d] for d in sorted(have)]
     # 너무 오래된 날짜는 잘라 파일이 무한히 커지지 않게 한다.
-    days = days[-max(args.history_days, 504):]
+    days = days[-args.history_days:]
 
     out = {
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "universe": "NYSE/NASDAQ/AMEX common+ADR+REIT (preferred/warrant/unit excluded)",
         "note": "과거 날짜는 현재 상장 종목 기준이라 상장폐지 종목이 빠져 있습니다.",
+        "nhnl_basis": "최근 252거래일(약 1년)만 저장. 신고가·신저가는 "
+                      "프리장(04:00 ET)~정규장 마감 누적, 실제로 넘음/밑돎만.",
         "days": days,
     }
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
