@@ -5842,12 +5842,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         scheduleBreadth();
         if (!document.hidden && nhnlPop && nhnlPop.classList.contains('show')) drawNhNl();
         // 신고가/신저가 창을 열어 둔 채로도 차트가 따라오게 한다.
-        // 확인된 종목은 저장본을 쓰고, 4분에 한 번 새 종목과 미도달 종목의 최근 구간만 확인한다.
-        // 프리장 체결이 확인돼 차트 날짜가 오늘로 바뀌는 순간에는 4분 주기를
+        // 확인된 종목은 저장본을 쓰고, 1분에 한 번 새 종목과 미도달 종목의 최근 구간만 확인한다.
+        // (저장본이 현재 구간을 덮고 새 종목이 없으면 buildNhNl이 조회 없이
+        // 바로 반환하므로, 1분 주기여도 요청이 늘지 않는다. 4분 주기였을 때는
+        // 역산이 끝난 뒤 현재 봉만 매분 앞으로 가서 공백이 다시 생겼다.)
+        // 프리장 체결이 확인돼 차트 날짜가 오늘로 바뀌는 순간에는 주기를
         // 기다리지 않고 바로 새 날짜 역산을 시작한다.
         const nhnlSessNow = nyClock() ? nhnlChartSession(nyClock()) : null;
         const nhnlDateChanged = nhnlSessNow && !(nhnlData && nhnlData.date === nhnlSessNow.date);
-        if (!document.hidden && nhnlPop && nhnlPop.classList.contains('show') && (nhnlDateChanged || Date.now() - nhnlAutoAt >= 240000)) {
+        if (!document.hidden && nhnlPop && nhnlPop.classList.contains('show') && (nhnlDateChanged || Date.now() - nhnlAutoAt >= 60000)) {
             nhnlAutoAt = Date.now();
             buildNhNl();
         }
@@ -6230,7 +6233,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const recentItems = all.filter(x => { const e = entries[x.sym + '|' + x.side]; return e && e[3] && e[0] == null; });
             // 방금 확인했고 새 종목도 없으면 아무것도 받지 않는다. 창을 닫았다
             // 다시 열거나 새로고침해도 저장본으로 즉시 그려지는 이유다.
-            if (est && est.at && Date.now() - est.at < 180000 && !brandNew.length) {
+            // 단, 저장본이 현재 구간까지 닿지 않았으면(예: 새로고침 직후
+            // 목록이 저장본 목록이라 새 종목이 0개로 보이는 경우) 조기
+            // 반환하면 지연 구간 끝에서 추정 봉이 끊긴 채 공백이 남는다.
+            // 저장본이 현재 SIP·IEX 구간을 모두 덮을 때만 조기 반환한다.
+            const estCovers = est && (est.sipLastM != null ? est.sipLastM : (est.lastM || 240)) >= sipLastM
+                && (est.iexLastM || 0) >= iexLastM;
+            if (est && est.at && Date.now() - est.at < 180000 && !brandNew.length && estCovers) {
                 nhnlEstApply(lists, Math.max(Math.min(lastM, est.sipLastM != null ? est.sipLastM : (est.lastM || 240)), Math.min(iexLastM, est.iexLastM || 0)), est.at);
                 nhnlMsg = '';
                 return;
@@ -6336,10 +6345,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // sipLastM(09:10)부터 받으면 프리장 09:15~09:25 봉이 IEX로
             // 한꺼번에 채워지는데, 그 구간은 지연 SIP가 따라올 때까지
             // 비어 있어야 한다.
+            let gapError = '';
             if (iexLastM >= 570 && iexLastM > sipLastM) {
                 const gapItems = all.filter(x => { const e = entries[x.sym + '|' + x.side]; return e && e[0] == null && e[6] == null && e[1] != null; });
                 if (gapItems.length) {
-                    try { await fetchBars('iex', nyTimeToUtc(date, Math.max(570, sipLastM)), new Date(Math.min(close.getTime(), Date.now())), gapItems, 60, true); } catch (e) { /* 공백은 비워 둔다 */ }
+                    // 실패를 조용히 버리면 공백만 남고 이유를 알 수 없다.
+                    // 아래 줄 문구로 실패 이유를 표시한다.
+                    try { await fetchBars('iex', nyTimeToUtc(date, Math.max(570, sipLastM)), new Date(Math.min(close.getTime(), Date.now())), gapItems, 60, true); }
+                    catch (e) { gapError = '공백 구간 역산 실패: ' + e.message; }
                 }
             }
             for (const x of all) {
@@ -6355,7 +6368,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             };
             nhnlEstSave();
             nhnlEstApply(lists, applyLastM, nhnlEst.at);
-            nhnlMsg = '';
+            nhnlMsg = gapError;
         } catch (e) {
             nhnlMsg = '역산 실패: ' + e.message;
         } finally {
@@ -6569,8 +6582,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const logBtn = pop.querySelector('#nhnlLogBtn');
         logBtn.textContent = 'L'; logBtn.title = nhnlLog ? '로그 켜짐' : '로그 꺼짐';
         logBtn.classList.toggle('on', nhnlLog);
-        // 데이터가 받아진 상태에서는 역산 중/실패 문구가 안내문을 번갈아 덮지 않게 고정한다.
-        pop.querySelector('#nhnlPopFoot').textContent = pts.length ? (foot + (nhnlMsg ? ' (' + nhnlMsg + ')' : '')) : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
+        // 역산 중이면 데이터가 이미 있어도 아래 줄에 표시하고, 끝나면 사라진다.
+        // (buildNhNl 시작에서 nhnlBusy=true로 다시 그리고, finally에서 false로 다시 그린다.)
+        pop.querySelector('#nhnlPopFoot').textContent = pts.length
+            ? (foot + (nhnlBusy ? ' · 역산 중…' : (nhnlMsg ? ' (' + nhnlMsg + ')' : '')))
+            : (nhnlBusy ? '역산 중…' : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.'));
         const cv = pop.querySelector('#nhnlPopCanvas');
         // 캔버스 실제 크기는 화면에 보이는 크기(clientWidth/Height)와 같아야 한다.
         // 높이를 옛날 값(180)으로 고정하면 CSS 높이(240)만큼 늘려 보여줘 픽셀이 깨진다.
@@ -6685,7 +6701,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         pop.classList.add('show');
         syncNhNlArrow();
         drawNhNl();
-        nhnlAutoAt = Date.now();   // 자동 확인은 4분 뒤부터 (저장본이 있으면 즉시 그림)
+        nhnlAutoAt = Date.now();   // 자동 확인은 1분 뒤부터 (저장본이 있으면 즉시 그림)
         buildNhNl();
     }
     function hideNhNlPop() {
