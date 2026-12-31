@@ -5415,7 +5415,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 단 프리장 필드는 오늘 값이라, 기준 거래일이 오늘일 때만 합친다
             // (프리장 대기 중 전날 표시·주말에는 오늘 프리장 값이 섞이면 안 됨).
             const todayStr = nyNow ? nyNow.year + '-' + String(nyNow.month).padStart(2, '0') + '-' + String(nyNow.day).padStart(2, '0') : null;
-            const preCounts = !preHold && !!nhnlTarget && nhnlTarget.date === todayStr;
+            // 스캐너 프리장 필드는 다음 프리장(04:00 ET)이 시작되기 전까지
+            // 직전 거래일 프리장 값으로 남아 있다. 자정(ET)을 넘겨 기준
+            // 거래일이 전날이 돼도 그날 프리장 누적을 합쳐야 개수가
+            // 떨어지지 않는다(2026-12-30: 프리장 포함 101/325가 자정 뒤
+            // 정규장만 센 93/323으로 떨어졌다). 반대로 오늘 프리장이
+            // 시작된 뒤에는 필드가 오늘 값이라 전날 표시에 섞으면 안 된다.
+            const preCounts = !preHold && !!nhnlTarget && !!nyNow
+                && lastPremarketDate(nyNow) === nhnlTarget.date;
             for (const r of rows) {
                 const d = r.d;
                 // 거래량이 있어도 마지막 일봉 날짜가 기준 거래일이 아니면
@@ -5521,7 +5528,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             } else if (preCounts) {
                 try {
                     const saved = JSON.parse(localStorage.getItem('nhnlPre9') || 'null');
-                    if (saved && saved.date === todayStr) {
+                    if (saved && nhnlTarget && saved.date === nhnlTarget.date) {
                         const hasNh = new Set(nhList.map(x => x.sym)), hasNl = new Set(nlList.map(x => x.sym));
                         for (const x of saved.nh || []) if (!hasNh.has(x.sym)) { nh++; nhList.push(x); }
                         for (const x of saved.nl || []) if (!hasNl.has(x.sym)) { nl++; nlList.push(x); }
@@ -5625,7 +5632,11 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 구간을 찾을 수 있다). 직전 거래일 차트면 정규장 필드만 맞다
         // (프리장 필드는 오늘 값이라 전날 목록에 섞으면 안 된다).
         const today = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
-        const preMode = date === today && p && p.min >= 240;
+        // 프리장 필드가 속한 거래일과 목록 날짜가 같을 때만 합친다.
+        // 자정 뒤·주말에는 직전 거래일 프리장 값이 남아 있어 그날
+        // 목록에 합쳐야 하고, 오늘 프리장 시작 뒤에는 오늘 값이라
+        // 전날 목록에 섞으면 안 된다.
+        const preMode = !!p && date === lastPremarketDate(p);
         const j = await scan('america', {
             symbols: { query: { types: ['stock', 'dr', 'fund'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
             markets: ['america'],
@@ -5672,8 +5683,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (d[1] != null && listThrL != null && d[1] < listThrL) nl.push({ sym, thr: listThrL });
             }
         }
-        // 오늘 목록이면 프리장 도달 저장본도 합친다(카드와 같은 보험).
-        if (date === today) {
+        // 프리장 도달 저장본도 합친다(카드와 같은 보험). 자정을 넘겨
+        // 전날 목록을 그릴 때도 저장본 날짜가 목록 날짜와 같으면 합친다.
+        {
             try {
                 const saved = JSON.parse(localStorage.getItem('nhnlPre9') || 'null');
                 if (saved && saved.date === date) {
@@ -5691,6 +5703,23 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 오늘 체결 데이터가 바로 있는 게 아니므로, 04:16 ET 이후라도 프리장
     // 체결이 실제로 확인될 때까지(premarketHoldActive) 전날 차트를 유지하고
     // 확인된 뒤에야 오늘로 바뀐다. 그래야 04:00~04:16 공백이 생기지 않는다.
+    // 스캐너 프리장 필드(premarket_high/low)가 속한 거래일.
+    // 오늘 거래일이고 04:00 ET가 지났으면 오늘, 아니면 직전 거래일이다
+    // (자정 뒤·주말·휴장일에는 직전 거래일 프리장 값이 남아 있다).
+    function lastPremarketDate(p) {
+        if (!p) return null;
+        let dt = Date.UTC(p.year, p.month - 1, p.day);
+        for (let i = 0; i < 10; i++) {
+            const d = new Date(dt), y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1, da = d.getUTCDate();
+            const info = window.usDayInfo ? window.usDayInfo(y, mo, da)
+                : { trading: d.getUTCDay() >= 1 && d.getUTCDay() <= 5 };
+            if (info.trading && (i > 0 || p.min >= 240)) {
+                return y + '-' + String(mo).padStart(2, '0') + '-' + String(da).padStart(2, '0');
+            }
+            dt -= 86400000;
+        }
+        return null;
+    }
     function nhnlSession(p) {
         let dt = Date.UTC(p.year, p.month - 1, p.day);
         for (let i = 0; i < 10; i++) {
