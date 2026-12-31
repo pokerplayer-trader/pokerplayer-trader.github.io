@@ -17,32 +17,73 @@ jobs:
           python-version: "3.12"
       - name: 패키지 설치
         run: pip install yfinance pandas requests
-      - name: 날짜 폴더 정하기 (뉴욕 날짜)
-        id: d
-        run: echo "date=$(TZ=America/New_York date +%F)" >> "$GITHUB_OUTPUT"
-      - name: RS 랭킹 실행
+      # 폴더 날짜는 실행한 날(뉴욕/한국 날짜)이 아니라 가격 기준 날짜,
+      # 즉 마지막 미국 거래일로 정한다. 그래서 먼저 임시 폴더에서 RS를
+      # 돌리고, 결과 CSV의 Price_Date 최대값을 읽어 폴더를 정한다.
+      # 주말·휴일에 눌러도 마지막 거래일 폴더에 저장된다.
+      - name: RS 랭킹 실행 (임시 폴더)
         env:
           RS_AUTO: "1"
-          RS_OUTPUT_DIR: ${{ github.workspace }}/data/rs/${{ steps.d.outputs.date }}
+          RS_OUTPUT_DIR: ${{ runner.temp }}/rs-out
         run: python scripts/rs_rating.py
-      - name: Finviz 산업 랭킹 실행
-        run: python scripts/finviz_industry.py --no-pause --output "data/rs/${{ steps.d.outputs.date }}/industry_${{ steps.d.outputs.date }}.csv"
-      - name: 최신 안내 파일 쓰기
+      - name: 거래일 폴더 정하고 결과 옮기기
+        id: d
+        env:
+          RS_TMP: ${{ runner.temp }}/rs-out
         run: |
           python - <<'PY'
-          import json, os, glob
-          date = "${{ steps.d.outputs.date }}"
+          import csv, glob, os, re, shutil, sys
+          tmp = os.environ["RS_TMP"]
+          cands = sorted(glob.glob(os.path.join(tmp, "RS_Rating_*.csv")))
+          if not cands:
+              sys.exit("RS 결과 CSV가 없어 거래일을 정할 수 없습니다.")
+          basis = ""
+          with open(cands[-1], encoding="utf-8-sig", newline="") as f:
+              for row in csv.DictReader(f):
+                  d = (row.get("Price_Date") or "").strip()
+                  if d > basis:
+                      basis = d
+          if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", basis):
+              sys.exit(f"가격 기준 날짜(Price_Date)를 읽지 못했습니다: {basis!r}")
+          dest = os.path.join("data", "rs", basis)
+          os.makedirs(dest, exist_ok=True)
+          # RS 파일은 거래일 이름으로 맞추고, 제외 목록도 같이 옮긴다.
+          shutil.copyfile(cands[-1], os.path.join(dest, f"RS_Rating_{basis}.csv"))
+          for p in glob.glob(os.path.join(tmp, "RS_excluded_*.csv")):
+              shutil.copyfile(p, os.path.join(dest, f"RS_excluded_{basis}.csv"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"date={basis}\n")
+          print("거래일 폴더:", dest)
+          PY
+      - name: Finviz 산업 랭킹 실행
+        env:
+          DATE: ${{ steps.d.outputs.date }}
+        run: python scripts/finviz_industry.py --no-pause --output "data/rs/$DATE/industry_$DATE.csv"
+      - name: 최신 안내 파일 쓰기
+        env:
+          DATE: ${{ steps.d.outputs.date }}
+        run: |
+          python - <<'PY'
+          import glob, json, os
+          from datetime import datetime, timezone
+          date = os.environ["DATE"]
           files = sorted(os.path.basename(p) for p in glob.glob(f"data/rs/{date}/*.csv"))
           assert any(f.startswith("RS_Rating_") for f in files), files
           assert any(f.startswith("industry_") for f in files), files
+          # updated_at: 같은 거래일 폴더를 다시 덮어써도 페이지가
+          # 완료를 감지할 수 있게 실행 시각을 같이 적는다.
           with open("data/rs/latest.json", "w", encoding="utf-8") as f:
-              json.dump({"date": date, "files": files}, f, ensure_ascii=False)
+              json.dump({"date": date, "files": files,
+                         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")},
+                        f, ensure_ascii=False)
           print(date, files)
           PY
       - name: 결과 저장소에 올리기
+        env:
+          DATE: ${{ steps.d.outputs.date }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "data/rs/${{ steps.d.outputs.date }}" data/rs/latest.json
-          git diff --cached --quiet || git commit -m "RS ranking ${{ steps.d.outputs.date }}"
+          git add "data/rs/$DATE" data/rs/latest.json
+          git diff --cached --quiet || git commit -m "RS ranking $DATE"
           git push
