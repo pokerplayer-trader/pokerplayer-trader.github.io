@@ -1553,7 +1553,7 @@
               RS RATING.zip 다운로드
             </a>
             <button type="button" class="download-btn" id="rsBuildBtn" title="GitHub에서 RS 랭킹과 산업 랭킹을 새로 만듭니다">RS랭킹 새로 만들기</button>
-            <span class="download-note" id="rsBuildNote">누르면 GitHub에서 RS·산업 랭킹을 만들어 날짜 폴더에 저장해요</span>
+            <span class="download-note" id="rsBuildNote">누르면 GitHub에서 RS·산업 랭킹을 만들어 마지막 미국 거래일 폴더에 저장해요</span>
             <button type="button" class="download-btn" id="rsFilesBtn" aria-expanded="false" title="GitHub data/rs 날짜 폴더에 저장된 CSV를 봅니다">저장된 RS 파일 보기</button>
             <div class="rs-files-panel" id="rsFilesPanel" hidden>
               <div class="rs-files-head">
@@ -7588,7 +7588,7 @@
   function showLatest(){
     return fetchLatest().then(function(j){
       if(!j) return null;
-      latestSig=j.date+'|'+j.files.join(',');
+      latestSig=j.date+'|'+j.files.join(',')+'|'+(j.updated_at||'');
       if(!watching) setNote(latestHtml(j), false);
       return j;
     });
@@ -7786,7 +7786,7 @@
       tries++;
       fetchLatest().then(function(j){
         if(j){
-          var sig=j.date+'|'+j.files.join(',');
+          var sig=j.date+'|'+j.files.join(',')+'|'+(j.updated_at||'');
           if(sig!==beforeSig){
             latestSig=sig; watching=false; clearInterval(timer);
             setNote(latestHtml(j,'완료됐어요. 최근 결과 '), false);
