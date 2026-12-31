@@ -5411,6 +5411,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         });
     }
     let breadthRowsCache = null, breadthRowsAt = 0, breadthRowsPre = null, breadthAlpaca = false;
+    let breadthHasDisplay = false;   // 이미 표시 중인 상승/하락·신고가/신저가 값이 있는지
     function setBreadth(upId, downId, upBarId, downBarId, up, down, flat, flatBarId) {
         const total = up + down + (flat || 0);
         const fmt = v => v.toLocaleString('en-US') + ' (' + (total ? (v / total * 100).toFixed(1) : '0.0') + '%)';
@@ -5422,9 +5423,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 신고가/신저가 0/0처럼 빈 회색 트랙만 보이게 한다.
         if (flatBarId) bar(flatBarId, (up === 0 && down === 0) ? 0 : (flat || 0));
     }
-    // 개장 직후 15분: 상승/하락·신고가/신저가는 전일 값을 버리고 0으로 둔다.
+    // 개장 직후 15분: 표시 중인 값이 없을 때만 상승/하락·신고가/신저가를
+    // 0으로 둔다. 이미 프리장·이전 갱신 값이 떠 있으면, 다른 페이지를 보다
+    // 돌아왔을 때 0/0으로 잠깐 바뀌지 않게 그 값을 유지하고 새 계산이
+    // 준비되는 갱신에서 교체한다.
     // 50일선/200일선 위아래는 하루 단위로 리셋되는 값이 아니라 그대로 둔다.
     function applyBreadthZero() {
+        if (breadthHasDisplay) return;
         setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, 1, 'mbAdvBarFlat');
         setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
     }
@@ -5755,13 +5760,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             }
             fillIndustryTops(rows);
             if (isOpenZeroWindow() && !breadthAlpaca) {
-                // 지연 데이터가 아직 전일 값이라 상승/하락·신고가/신저가는 0으로 둔다
-                setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, rows.length || 1, 'mbAdvBarFlat');
-                setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
+                // 지연 데이터가 아직 전일 값이라 새 값으로 교체하지 않는다.
+                // 표시 중인 값이 있으면 그대로 유지하고, 없을 때만 0으로 둔다.
+                if (!breadthHasDisplay) {
+                    setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', 0, 0, rows.length || 1, 'mbAdvBarFlat');
+                    setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', 0, 0);
+                }
             } else {
                 // Finviz처럼 상승/하락 비율의 분모는 보합·미체결을 포함한 전체 종목이다.
                 setBreadth('mbAdvUp', 'mbAdvDown', 'mbAdvBarUp', 'mbAdvBarDown', adv, dec, Math.max(0, rows.length - adv - dec), 'mbAdvBarFlat');
                 setBreadth('mbNhUp', 'mbNhDown', 'mbNhBarUp', 'mbNhBarDown', nh, nl);
+                breadthHasDisplay = true;
                 // 호버 5분 동향 차트도 프리장(04:00 ET)부터 이어지므로
                 // 프리장 목록을 오늘 날짜와 함께 저장한다. 날짜가 다른
                 // 목록은 차트 쪽에서 섞지 않고 다시 받는다.
@@ -5794,7 +5803,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             setBreadth('mbS50Up', 'mbS50Down', 'mbS50BarUp', 'mbS50BarDown', a50, b50);
             setBreadth('mbS200Up', 'mbS200Down', 'mbS200BarUp', 'mbS200BarDown', a200, b200);
             const mbTime = document.getElementById('mbTime');
-            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (preHold ? ' · 프리장 데이터 대기, 전날 값 표시' : breadthAlpaca ? (pre ? ' · 프리장 값 (Alpaca SIP 15분 지연)' : ' · Alpaca IEX 실시간') : pre ? ' · 프리장 값 (스캐너 지연)' : '') + ((isOpenZeroWindow() && !breadthAlpaca) ? ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영' : ''); }
+            if (mbTime) { const d = new Date(); mbTime.textContent = '마지막 갱신 ' + d.getHours() + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분 ' + String(d.getSeconds()).padStart(2, '0') + '초 · 60초마다 갱신' + (preHold ? ' · 프리장 데이터 대기, 전날 값 표시' : breadthAlpaca ? (pre ? ' · 프리장 값 (Alpaca SIP 15분 지연)' : ' · Alpaca IEX 실시간') : pre ? ' · 프리장 값 (스캐너 지연)' : '') + ((isOpenZeroWindow() && !breadthAlpaca) ? (breadthHasDisplay ? ' · 개장 직후라 이전 값 유지 중' : ' · 개장 직후라 상승/하락·신고가/신저가는 09:45부터 반영') : ''); }
         } catch (e) { /* 실패하면 다음 주기에 다시 시도 */ }
         breadthBusy = false;
         scheduleBreadth();
