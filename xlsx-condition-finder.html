@@ -189,6 +189,51 @@
       }
       .download-btn svg { flex: none; color: var(--blue-bright); }
       .download-note { color: var(--faint); font-size: 0.82rem; text-align: right; }
+
+      /* RS랭킹 백엔드 실행 중 표시: 일봉 창과 같은 깜빡이는 점 */
+      .download-note.running { color: #93c5fd; font-weight: 700; }
+      .download-note.running::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #60a5fa; vertical-align: 1px; animation: rsBuildPulse 1s ease-in-out infinite; }
+      @keyframes rsBuildPulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+      /* GitHub 토큰 입력 창: index 일봉 토큰 창과 같은 모양 */
+      .rs-token-backdrop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); padding: 16px; }
+      .rs-token-box { width: min(440px, 100%); background: #1c1c22; color: #f4f4f5; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+      .rs-token-box h3 { margin: 0 0 8px; font-size: 16px; }
+      .rs-token-box p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; opacity: .82; }
+      .rs-token-box label { display: block; font-size: 12px; font-weight: 700; margin: 10px 0 4px; }
+      .rs-token-box input { width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(255,255,255,.08); color: inherit; padding: 9px 10px; font: inherit; }
+      .rs-token-row { display: flex; gap: 6px; align-items: stretch; }
+      .rs-token-row input { flex: 1 1 auto; min-width: 0; }
+      .rs-token-box button.rs-eye-btn { position: static; transform: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; max-width: 30px; height: 30px; min-height: 30px; max-height: 30px; align-self: center; padding: 0; margin: 0; gap: 0; flex: 0 0 30px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(255,255,255,.08); color: inherit; cursor: pointer; }
+      .rs-token-box button.rs-eye-btn svg { width: 18px; height: 18px; flex: none; display: block; }
+      .rs-token-box button.rs-eye-btn svg.rs-eye-on { display: none !important; }
+      .rs-token-box button.rs-eye-btn.show svg.rs-eye-on { display: block !important; }
+      .rs-token-box button.rs-eye-btn.show svg.rs-eye-off { display: none !important; }
+      .rs-token-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+      .rs-token-actions button { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: rgba(255,255,255,.1); color: inherit; padding: 7px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+      .rs-token-actions button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+      .rs-token-actions a { margin-right: auto; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: rgba(255,255,255,.1); color: inherit; padding: 7px 14px; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-decoration: none; }
+      .rs-token-actions a:hover { background: rgba(255,255,255,.2); }
+      /* GitHub data/rs 날짜 폴더 파일 목록 (관리자 버튼 영역 안) */
+      .rs-files-panel {
+        width: min(540px, calc(100vw - 32px)); box-sizing: border-box;
+        border: 1px solid var(--line); border-radius: 12px;
+        background: var(--card); padding: 12px 14px; text-align: left;
+      }
+      .rs-files-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .rs-files-title { font-weight: 800; font-size: 0.92rem; }
+      .rs-files-refresh {
+        border: 1px solid rgba(96,165,250,.55); background: var(--blue-soft); color: #dbeafe;
+        border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      }
+      .rs-files-refresh:disabled { opacity: .55; cursor: default; }
+      .rs-files-body { margin-top: 8px; max-height: 320px; overflow: auto; font-size: 0.86rem; }
+      .rs-files-date { padding: 8px 0; border-top: 1px solid var(--line); }
+      .rs-files-date:first-child { border-top: 0; padding-top: 2px; }
+      .rs-files-date-name { font-weight: 800; margin-bottom: 4px; }
+      .rs-files-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+      .rs-files-links a { color: #93c5fd; text-decoration: none; overflow-wrap: anywhere; }
+      .rs-files-links a:hover { text-decoration: underline; }
+      .rs-files-msg { color: var(--faint); line-height: 1.55; }
       @media (prefers-reduced-motion: reduce) { .download-btn { transition: none; } }
       @media (max-width: 640px) {
         .script-download { align-items: flex-start; width: 100%; padding-top: 0; }
@@ -1489,6 +1534,14 @@
             </a>
             <button type="button" class="download-btn" id="rsBuildBtn" title="GitHub에서 RS 랭킹과 산업 랭킹을 새로 만듭니다">RS랭킹 새로 만들기</button>
             <span class="download-note" id="rsBuildNote">누르면 GitHub에서 RS·산업 랭킹을 만들어 날짜 폴더에 저장해요</span>
+            <button type="button" class="download-btn" id="rsFilesBtn" aria-expanded="false" title="GitHub data/rs 날짜 폴더에 저장된 CSV를 봅니다">저장된 RS 파일 보기</button>
+            <div class="rs-files-panel" id="rsFilesPanel" hidden>
+              <div class="rs-files-head">
+                <span class="rs-files-title">GitHub에 저장된 RS 파일</span>
+                <button type="button" class="rs-files-refresh" id="rsFilesRefresh">새로고침</button>
+              </div>
+              <div class="rs-files-body" id="rsFilesBody"><div class="rs-files-msg">불러오는 중이에요…</div></div>
+            </div>
           </div>
         </div>
         <p class="lead">
@@ -7476,37 +7529,292 @@
 <script>
 // RS랭킹 새로 만들기: 관리자만 보이는 버튼(scriptDownload 안). GitHub 토큰은
 // 일봉 백엔드와 같은 키를 재사용하고, 로그인하면 계정 private 문서에도 저장된다.
+// 토큰 입력 창과 실행 중 표시는 index 일봉 창과 같은 방식이다.
 (function(){
   var btn=document.getElementById('rsBuildBtn'), note=document.getElementById('rsBuildNote');
-  if(!btn) return;
-  var TOKEN_KEY='mbDailyGithubToken', REPO_KEY='mbDailyGithubRepo';
+  var filesBtn=document.getElementById('rsFilesBtn'), filesPanel=document.getElementById('rsFilesPanel'),
+      filesBody=document.getElementById('rsFilesBody'), filesRefresh=document.getElementById('rsFilesRefresh');
+  if(!btn||!note) return;
+  var TOKEN_KEY='mbDailyGithubToken', REPO_KEY='mbDailyGithubRepo', WORKFLOW='rs-download.yml';
+  var latestSig='', watching=false;
   function repoInfo(){
-    try{ var r=JSON.parse(localStorage.getItem(REPO_KEY)||'null'); if(r&&r.owner&&r.repo) return r; }catch(e){}
+    try{ var r=JSON.parse(localStorage.getItem(REPO_KEY)||'null'); if(r&&r.owner&&r.repo) return {owner:r.owner,repo:r.repo,ref:r.ref||'main'}; }catch(e){}
     var m=location.hostname.match(/^([^.]+)\.github\.io$/);
     return {owner:m?m[1]:'pokerplayer-trader', repo:m?location.hostname:'pokerplayer-trader.github.io', ref:'main'};
   }
-  function showLatest(){
-    fetch('data/rs/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
-      if(!j||!j.date) return;
-      note.innerHTML='최근 결과 '+j.date+': '+j.files.map(function(f){
-        return '<a href="data/rs/'+j.date+'/'+encodeURIComponent(f)+'" download>'+f+'</a>';
-      }).join(' · ');
-    }).catch(function(){});
+  function setNote(html, running){ note.innerHTML=html; note.classList.toggle('running', !!running); }
+  function latestHtml(j, prefix){
+    return (prefix||'최근 결과 ')+j.date+': '+j.files.map(function(f){
+      return '<a href="data/rs/'+j.date+'/'+encodeURIComponent(f)+'" download>'+f+'</a>';
+    }).join(' \u00b7 ');
   }
-  showLatest();
+  function fetchLatest(){
+    return fetch('data/rs/latest.json?t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(j){ return (j&&j.date&&j.files)?j:null; })
+      .catch(function(){return null;});
+  }
+  function showLatest(){
+    return fetchLatest().then(function(j){
+      if(!j) return null;
+      latestSig=j.date+'|'+j.files.join(',');
+      if(!watching) setNote(latestHtml(j), false);
+      return j;
+    });
+  }
+
+  function escHtml(t){ return String(t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function githubHeaders(){
+    var token=localStorage.getItem(TOKEN_KEY)||'';
+    var headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    if(token) headers['Authorization']='Bearer '+token;
+    return headers;
+  }
+  function rawFileUrl(path){
+    var r=repoInfo();
+    return 'https://raw.githubusercontent.com/'+encodeURIComponent(r.owner)+'/'+encodeURIComponent(r.repo)+'/'+
+      encodeURIComponent(r.ref)+'/'+path.split('/').map(encodeURIComponent).join('/');
+  }
+  // data/rs/날짜/*.csv 목록을 한 번의 조회로 가져온다.
+  // 공개 저장소면 토큰 없이 되고, 토큰이 저장돼 있으면 그걸 쓴다(조회 한도가 넉넉해짐).
+  function fetchRsFileGroups(){
+    var r=repoInfo();
+    var url='https://api.github.com/repos/'+encodeURIComponent(r.owner)+'/'+encodeURIComponent(r.repo)+
+      '/git/trees/'+encodeURIComponent(r.ref)+'?recursive=1';
+    return fetch(url,{headers:githubHeaders(),cache:'no-store'}).then(function(res){
+      if(res.status===404) return {groups:[], missing:true};
+      if(res.status===403) throw new Error('GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.');
+      if(!res.ok) throw new Error('GitHub 조회 실패 (HTTP '+res.status+')');
+      return res.json().then(function(j){
+        var groups={};
+        ((j&&j.tree)||[]).forEach(function(item){
+          var m=String(item.path||'').match(/^data\/rs\/(\d{4}-\d{2}-\d{2})\/([^\/]+\.csv)$/i);
+          if(!m||item.type!=='blob') return;
+          (groups[m[1]]=groups[m[1]]||[]).push({name:m[2], path:item.path, size:item.size});
+        });
+        var dates=Object.keys(groups).sort().reverse();
+        return {groups:dates.map(function(d){
+          var files=groups[d].sort(function(a,b){
+            var rank=function(n){ return /^RS/i.test(n)?0:(/industry/i.test(n)?1:2); };
+            return rank(a.name)-rank(b.name)||a.name.localeCompare(b.name);
+          });
+          return {date:d, files:files};
+        })};
+      });
+    });
+  }
+  function renderRsFiles(result){
+    if(!filesBody) return;
+    if(!result.groups.length){
+      filesBody.innerHTML='<div class="rs-files-msg">아직 저장된 RS 파일이 없어요. '+
+        '&quot;RS랭킹 새로 만들기&quot;를 눌러 먼저 만들어 주세요.</div>';
+      return;
+    }
+    filesBody.innerHTML=result.groups.map(function(g){
+      var links=g.files.map(function(f){
+        return '<a href="'+escHtml(rawFileUrl(f.path))+'" data-rs-path="'+escHtml(f.path)+
+          '" data-rs-name="'+escHtml(f.name)+'" download>'+escHtml(f.name)+'</a>';
+      }).join('');
+      return '<div class="rs-files-date"><div class="rs-files-date-name">'+escHtml(g.date)+
+        '</div><div class="rs-files-links">'+links+'</div></div>';
+    }).join('');
+  }
+  var rsFilesLoading=false;
+  function loadRsFiles(){
+    if(!filesBody||rsFilesLoading) return;
+    rsFilesLoading=true;
+    if(filesRefresh) filesRefresh.disabled=true;
+    filesBody.innerHTML='<div class="rs-files-msg">GitHub에서 파일 목록을 불러오는 중이에요…</div>';
+    fetchRsFileGroups().then(renderRsFiles).catch(function(e){
+      filesBody.innerHTML='<div class="rs-files-msg">'+escHtml(e&&e.message?e.message:'파일 목록을 불러오지 못했어요.')+'</div>';
+    }).then(function(){
+      rsFilesLoading=false;
+      if(filesRefresh) filesRefresh.disabled=false;
+    });
+  }
+  if(filesBtn&&filesPanel){
+    filesBtn.addEventListener('click',function(){
+      var open=filesPanel.hidden;
+      filesPanel.hidden=!open;
+      filesBtn.setAttribute('aria-expanded', open?'true':'false');
+      filesBtn.textContent=open?'저장된 RS 파일 닫기':'저장된 RS 파일 보기';
+      if(open) loadRsFiles();
+    });
+    if(filesRefresh) filesRefresh.addEventListener('click',loadRsFiles);
+    // CSV는 화면에 열리지 않고 파일로 받아지게 한다.
+    filesBody.addEventListener('click',function(e){
+      var a=e.target.closest?e.target.closest('a[data-rs-path]'):null;
+      if(!a) return;
+      e.preventDefault();
+      var path=a.getAttribute('data-rs-path'), name=a.getAttribute('data-rs-name')||'download.csv';
+      var token=localStorage.getItem(TOKEN_KEY)||'', r=repoInfo();
+      var req=token
+        ? fetch('https://api.github.com/repos/'+encodeURIComponent(r.owner)+'/'+encodeURIComponent(r.repo)+
+            '/contents/'+path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(r.ref),
+            {headers:{'Accept':'application/vnd.github.raw+json','Authorization':'Bearer '+token,
+              'X-GitHub-Api-Version':'2022-11-28'},cache:'no-store'})
+        : fetch(rawFileUrl(path),{cache:'no-store'});
+      req.then(function(res){ if(!res.ok) throw new Error('HTTP '+res.status); return res.blob(); })
+        .then(function(blob){
+          var url=URL.createObjectURL(blob), tmp=document.createElement('a');
+          tmp.href=url; tmp.download=name; document.body.appendChild(tmp); tmp.click(); tmp.remove();
+          setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+        })
+        .catch(function(){ window.open(rawFileUrl(path),'_blank','noopener'); });
+    });
+  }
+  // 백엔드(GitHub Actions)가 돌고 있으면 일봉 창처럼 표시한다.
+  // 저장소가 공개면 토큰 없이도 실행 상태를 볼 수 있고, 토큰이 있으면 그걸 쓴다.
+  function fetchRunState(){
+    var r=repoInfo(), token=localStorage.getItem(TOKEN_KEY)||'';
+    var headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    if(token) headers['Authorization']='Bearer '+token;
+    var url='https://api.github.com/repos/'+encodeURIComponent(r.owner)+'/'+encodeURIComponent(r.repo)+
+      '/actions/workflows/'+encodeURIComponent(WORKFLOW)+'/runs?per_page=3';
+    return fetch(url,{headers:headers,cache:'no-store'}).then(function(res){
+      if(!res.ok) return null;
+      return res.json().then(function(j){
+        var runs=(j&&j.workflow_runs)||[];
+        var active=null;
+        for(var i=0;i<runs.length;i++){
+          if(['queued','in_progress','waiting','pending','requested'].indexOf(runs[i].status)>=0){ active=runs[i]; break; }
+        }
+        return {running:!!active, run:active||runs[0]||null};
+      });
+    }).catch(function(){return null;});
+  }
+  function runningText(run){
+    var t='데이터 받고 있는 중이에요 \u00b7 백엔드 계산 중';
+    if(run&&run.run_started_at){
+      var d=new Date(run.run_started_at);
+      if(!isNaN(d)) t+=' ('+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' 시작)';
+    }
+    return t+' \u00b7 끝나면 다운로드 링크가 떠요';
+  }
+  function watchRun(beforeSig){
+    if(watching) return;
+    watching=true;
+    var tries=0, sawRunning=false, finishing=0;
+    var timer=setInterval(function(){
+      tries++;
+      fetchLatest().then(function(j){
+        if(j){
+          var sig=j.date+'|'+j.files.join(',');
+          if(sig!==beforeSig){
+            latestSig=sig; watching=false; clearInterval(timer);
+            setNote(latestHtml(j,'완료됐어요. 최근 결과 '), false);
+            if(filesPanel&&!filesPanel.hidden) loadRsFiles();
+            return;
+          }
+        }
+        // 실행 상태 확인 간격: 토큰 있으면 1분, 없으면 2분(토큰 없는 조회는 시간당 제한이 있음).
+        var every=localStorage.getItem(TOKEN_KEY)?3:6;
+        if(tries%every!==1 && sawRunning) return;
+        fetchRunState().then(function(state){
+          if(!watching) return;
+          if(state&&state.running){
+            sawRunning=true; finishing=0;
+            setNote(runningText(state.run), true);
+          } else if(state&&!state.running&&sawRunning){
+            // 계산은 끝났고 결과 파일 반영을 확인 중
+            finishing++;
+            setNote('백엔드 계산이 끝났어요 \u00b7 결과 반영을 확인 중이에요', true);
+            if(finishing>=15){
+              watching=false; clearInterval(timer);
+              fetchLatest().then(function(j2){
+                if(j2) setNote(latestHtml(j2,'완료됐어요. 최근 결과 '), false);
+                else setNote('완료됐어요. 결과 파일이 아직 안 보여요. 잠시 뒤 새로고침해 주세요.', false);
+              });
+            }
+          } else if(!state&&tries>90){
+            watching=false; clearInterval(timer);
+            setNote('실행 상태를 확인하지 못했어요. GitHub Actions 탭에서 확인해 주세요.', false);
+          }
+        });
+      });
+    },20000);
+  }
+  function askGithubToken(){
+    return new Promise(function(resolve){
+      var guess=repoInfo();
+      var backdrop=document.createElement('div');
+      backdrop.className='rs-token-backdrop';
+      backdrop.innerHTML=
+        '<div class="rs-token-box" role="dialog" aria-modal="true" aria-labelledby="rsTokenTitle">'+
+        '<h3 id="rsTokenTitle">GitHub 토큰 입력</h3>'+
+        '<p>토큰은 파일에 들어가지 않고 로그인한 계정 본인만 읽을 수 있는 곳에 저장돼요. 해당 저장소만 선택한 fine-grained 토큰에 Actions Read and write 권한만 주세요. 이미 만든 토큰 코드는 GitHub에서 다시 볼 수 없으니, 저장해 둔 코드가 없으면 새 토큰을 만들어 바로 복사해 오세요.</p>'+
+        '<label>저장소 소유자<input id="rsTokenOwner" autocomplete="off"></label>'+
+        '<label>저장소 이름<input id="rsTokenRepo" autocomplete="off"></label>'+
+        '<label>브랜치<input id="rsTokenRef" autocomplete="off"></label>'+
+        '<label>GitHub 토큰<span class="rs-token-row"><input id="rsTokenValue" type="password" autocomplete="off" placeholder="github_pat_...">'+
+        '<button type="button" class="rs-eye-btn" id="rsTokenEye" title="토큰 보기" aria-label="토큰 보기"><svg class="rs-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>'+'<svg class="rs-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span></label>'+
+        '<div class="rs-token-actions"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">토큰 받기</a><button type="button" id="rsTokenCancel">취소</button>'+
+        '<button type="button" class="primary" id="rsTokenSave">저장하고 실행</button></div></div>';
+      document.body.appendChild(backdrop);
+      var ownerEl=backdrop.querySelector('#rsTokenOwner'), repoEl=backdrop.querySelector('#rsTokenRepo'),
+          refEl=backdrop.querySelector('#rsTokenRef'), tokenEl=backdrop.querySelector('#rsTokenValue'),
+          eyeBtn=backdrop.querySelector('#rsTokenEye');
+      ownerEl.value=guess.owner; repoEl.value=guess.repo; refEl.value=guess.ref;
+      tokenEl.focus();
+      eyeBtn.addEventListener('click',function(){
+        var show=tokenEl.type==='password';
+        tokenEl.type=show?'text':'password';
+        eyeBtn.classList.toggle('show',show);
+        eyeBtn.title='토큰 '+(show?'숨기기':'보기');
+        eyeBtn.setAttribute('aria-label',eyeBtn.title);
+      });
+      var done=function(v){ backdrop.remove(); resolve(v); };
+      backdrop.querySelector('#rsTokenCancel').addEventListener('click',function(){done(null);});
+      backdrop.addEventListener('click',function(e){ if(e.target===backdrop) done(null); });
+      backdrop.addEventListener('keydown',function(e){ if(e.key==='Escape') done(null); });
+      backdrop.querySelector('#rsTokenSave').addEventListener('click',function(){
+        var owner=ownerEl.value.trim(), repo=repoEl.value.trim(),
+            ref=refEl.value.trim()||'main', token=tokenEl.value.trim();
+        if(!owner||!repo||!token){ tokenEl.focus(); return; }
+        localStorage.setItem(TOKEN_KEY,token);
+        localStorage.setItem(REPO_KEY,JSON.stringify({owner:owner,repo:repo,ref:ref}));
+        done({owner:owner,repo:repo,ref:ref,token:token});
+      });
+    });
+  }
+  // 페이지 열 때 이미 돌고 있으면 바로 표시
+  showLatest().then(function(){
+    fetchRunState().then(function(state){
+      if(state&&state.running){ setNote(runningText(state.run), true); watchRun(latestSig); }
+    });
+  });
   btn.addEventListener('click',function(){
     var token=localStorage.getItem(TOKEN_KEY)||'';
-    if(!token){ token=prompt('GitHub 토큰을 붙여넣으세요 (로그인한 계정 본인만 읽을 수 있는 곳에 저장돼요)'); if(!token) return; localStorage.setItem(TOKEN_KEY,token.trim()); }
-    var r=repoInfo(); btn.disabled=true; note.textContent='GitHub에 실행을 요청하는 중이에요…';
-    fetch('https://api.github.com/repos/'+r.owner+'/'+r.repo+'/actions/workflows/rs-download.yml/dispatches',{
-      method:'POST',headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
-      body:JSON.stringify({ref:r.ref||'main'})
-    }).then(function(res){
-      if(res.status===204){ note.textContent='만드는 중이에요. 몇 분~수십 분 걸릴 수 있고, 끝나면 여기에 다운로드 링크가 떠요.';
-        var n=0,t=setInterval(function(){ showLatest(); if(++n>60) clearInterval(t); },30000);
-      } else { note.textContent='실행 요청 실패 (HTTP '+res.status+'). 토큰 권한(Actions 쓰기)을 확인하세요.'; }
-    }).catch(function(){ note.textContent='실행 요청에 실패했어요. 네트워크를 확인하세요.'; })
-    .then(function(){ btn.disabled=false; });
+    var start=function(cfg,tk){
+      btn.disabled=true; setNote('GitHub에 실행을 요청하는 중이에요\u2026', true);
+      var before=latestSig;
+      fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+
+        '/actions/workflows/'+encodeURIComponent(WORKFLOW)+'/dispatches',{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+tk,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({ref:cfg.ref||'main'})
+      }).then(function(res){
+        if(res.status===204){
+          setNote('데이터 받고 있는 중이에요 \u00b7 백엔드 계산 중 \u00b7 끝나면 다운로드 링크가 떠요', true);
+          watchRun(before);
+        } else if(res.status===401){
+          localStorage.removeItem(TOKEN_KEY);
+          setNote('토큰이 만료됐거나 잘못돼서 지웠어요. 버튼을 다시 눌러 새 토큰을 입력해주세요.', false);
+        } else if(res.status===403){
+          setNote('토큰 권한이 부족해요. 이 저장소의 Actions Read and write 권한인지 확인해주세요.', false);
+        } else if(res.status===404){
+          setNote('저장소나 workflow를 못 찾았어요. 소유자\u00b7저장소 이름과 토큰의 저장소 선택을 확인해주세요.', false);
+        } else {
+          setNote('실행 요청 실패 (HTTP '+res.status+'). 토큰 권한(Actions 쓰기)을 확인하세요.', false);
+        }
+      }).catch(function(){ setNote('실행 요청에 실패했어요. 네트워크를 확인하세요.', false); })
+      .then(function(){ btn.disabled=false; });
+    };
+    if(!token){
+      askGithubToken().then(function(entered){ if(entered) start(entered,entered.token); });
+    } else {
+      start(repoInfo(),token);
+    }
   });
 })();
 </script>
