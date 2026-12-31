@@ -190,8 +190,10 @@ def ensure_output_dir() -> Path:
     return OUTPUT_DIR
 
 # 제외 사유 기록용 (종목 -> 사유), 종목 이름표
+BASIS_DATE = None  # 가격 기준 날짜(마지막 미국 거래일). save_csv에서 확정
 EXCLUDED: dict[str, str] = {}
 NAMES: dict[str, str] = {}
+ALL_CANDIDATES: set[str] = set()  # 최종 대조용: 후보였는데 결과에도 제외 목록에도 없는 종목 찾기
 
 
 def norm(sym) -> str:
@@ -367,7 +369,12 @@ def get_all_tickers() -> pd.DataFrame:
 
     df["Name"] = df["Name"].map(clean_name)
     df["Ticker"] = df["Ticker"].map(norm)
+    dup = df[df.duplicated("Ticker", keep=False)]
+    if len(dup):
+        print(f"      (같은 티커가 여러 거래소 목록에 있어 첫 번째만 남김: "
+              f"{sorted(set(dup['Ticker']))[:10]})")
     df = df.drop_duplicates("Ticker").reset_index(drop=True)
+    ALL_CANDIDATES.update(df["Ticker"])
 
     print(f"      -> 후보 종목 {len(df):,}개")
     return df
@@ -585,13 +592,13 @@ def _fetch_scanner_prices():
             "https://scanner.tradingview.com/america/scan",
             json={
                 "symbols": {"query": {"types": ["stock", "dr"],
-                                      "exchanges": ["NYSE", "NASDAQ", "AMEX"]},
+                                      "exchanges": ["NYSE", "NASDAQ", "AMEX", "CBOE"]},
                             "tickers": []},
                 "markets": ["america"],
                 "columns": ["name", "close", "volume", "high", "low",
                             "subtype", "type"],
                 "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
-                "range": [0, 7000],
+                "range": [0, 9000],  # CBOE 거래소 포함이라 넉넉히
             },
             headers={"User-Agent": "Mozilla/5.0"},
             timeout=60,
@@ -805,6 +812,12 @@ def process_batch(tickers: list[str], start: str):
             "Dist_MA200": (price_now / ma200 - 1) if ma200 else None,
             "Trend": trend_label(price_now, ma50, ma200, ma50_up, ma200_up),
         })
+    # 안전장치: 결과에도 실패에도 제외 사유에도 없는 종목이 있으면 실패로 넘겨
+    # 재시도 후에도 안 되면 제외 목록에 사유가 남게 한다 (조용히 사라짐 방지)
+    accounted = {r["Ticker"] for r in rows} | set(failed) | set(EXCLUDED)
+    for t in tickers:
+        if t not in accounted:
+            failed.append(t)
     return rows, failed
 
 
@@ -881,13 +894,24 @@ def _to_float(x):
 def get_screener_data() -> dict:
     """나스닥 공식 스크리너에서 전 종목의 시가총액·현재가를 한 번에 가져옴 (Yahoo 호출 없음)
     반환: {티커: {"cap": 시가총액, "price": 현재가}}"""
+    last_err = None
+    for attempt in range(2):  # 일시적 차단/시간 초과면 한 번 더
+        try:
+            resp = requests.get(
+                NASDAQ_SCREENER_URL,
+                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+                timeout=30,
+            )
+            resp.raise_for_status()
+            break
+        except Exception as e:
+            last_err = e
+            if attempt == 0:
+                time.sleep(3)
+    else:
+        print(f"      (나스닥 스크리너 조회 실패: {last_err})")
+        return {}
     try:
-        resp = requests.get(
-            NASDAQ_SCREENER_URL,
-            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
-            timeout=60,
-        )
-        resp.raise_for_status()
         data = resp.json()["data"]
         rows = data.get("rows") or data.get("table", {}).get("rows") or []
         result = {}
@@ -913,20 +937,31 @@ def get_tv_screener_data() -> dict:
     cols = ["name", "close", "market_cap_basic"]
     payload = {
         "symbols": {"query": {"types": ["stock", "dr", "fund"],
-                              "exchanges": ["NYSE", "NASDAQ", "AMEX"]},
+                              "exchanges": ["NYSE", "NASDAQ", "AMEX", "CBOE"]},
                     "tickers": []},
         "markets": ["america"], "columns": cols,
         "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
         "range": [0, 20000],
     }
+    last_err = None
+    for attempt in range(3):  # 403 등 일시적 차단은 쉬었다가 재시도
+        try:
+            resp = requests.post(
+                "https://scanner.tradingview.com/america/scan",
+                json=payload,
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=60,
+            )
+            resp.raise_for_status()
+            break
+        except Exception as e:
+            last_err = e
+            if attempt < 2:
+                time.sleep(5 * (attempt + 1))
+    else:
+        print(f"      (TradingView 스캐너 조회 실패: {last_err})")
+        return {}
     try:
-        resp = requests.post(
-            "https://scanner.tradingview.com/america/scan",
-            json=payload,
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=60,
-        )
-        resp.raise_for_status()
         result = {}
         for row in resp.json().get("data") or []:
             d = dict(zip(cols, row.get("d") or []))
@@ -944,6 +979,65 @@ def get_tv_screener_data() -> dict:
         return {}
 
 
+def _fill_unknown_caps(scr: dict, tickers: list[str]) -> None:
+    """전 종목 스크리너에서 시가총액을 못 받은 종목만 골라 다시 조회해 scr에 채움.
+
+    1) TradingView에 티커를 직접 지정해 조회 (거래소 제한 없음.
+       CBOE처럼 상장 거래소가 목록에 없어 빠지는 종목을 잡음)
+    2) 그래도 없으면 Yahoo에서 한 종목씩 조회 (남은 수가 적을 때만)
+    """
+    unknown = [t for t in tickers if not scr.get(t, {}).get("cap")]
+    if not unknown:
+        return
+    print(f"      시가총액을 못 받은 {len(unknown):,}개 종목만 골라 다시 조회합니다")
+    cols = ["name", "close", "market_cap_basic"]
+    # TradingView 표기는 BRK.B, 우리 표기는 BRK-B
+    for i in range(0, len(unknown), 200):
+        part = unknown[i:i + 200]
+        payload = {
+            "filter": [{"left": "name", "operation": "in_range",
+                        "right": [t.replace("-", ".") for t in part]}],
+            "markets": ["america"],
+            "symbols": {"query": {"types": ["stock", "dr", "fund"]},
+                        "tickers": []},
+            "columns": cols, "range": [0, 1000],
+        }
+        for attempt in range(3):
+            try:
+                resp = requests.post(
+                    "https://scanner.tradingview.com/america/scan",
+                    json=payload, headers={"User-Agent": "Mozilla/5.0"},
+                    timeout=60)
+                resp.raise_for_status()
+                for row in resp.json().get("data") or []:
+                    d = dict(zip(cols, row.get("d") or []))
+                    sym = norm(str(d.get("name", "")).replace("/", "-")).replace(" ", "")
+                    cap = _to_float(d.get("market_cap_basic"))
+                    if sym and cap and cap > 0:
+                        cur = scr.setdefault(sym, {})
+                        if not cur.get("cap"):
+                            cur["cap"] = cap
+                        if not cur.get("price"):
+                            cur["price"] = _to_float(d.get("close"))
+                break
+            except Exception as e:
+                if attempt == 2:
+                    print(f"      (티커 지정 재조회 실패: {str(e)[:60]})")
+                else:
+                    time.sleep(5 * (attempt + 1))
+    still = [t for t in unknown if not scr.get(t, {}).get("cap")]
+    if still and len(still) <= 300:
+        # 남은 수가 적을 때만 Yahoo 개별 조회 (많으면 차단 위험이 커서 생략)
+        print(f"      그래도 못 받은 {len(still):,}개는 Yahoo에서 한 종목씩 조회합니다")
+        with ThreadPoolExecutor(max_workers=MARKET_CAP_WORKERS) as ex:
+            for t, cap in zip(still, ex.map(get_market_cap, still)):
+                if cap:
+                    scr.setdefault(t, {})["cap"] = float(cap)
+    elif still:
+        print(f"      그래도 못 받은 종목이 {len(still):,}개로 많아 "
+              "Yahoo 개별 조회는 생략합니다 (차단 방지)")
+
+
 def prefilter_and_confirm(df: pd.DataFrame):
     """주가 다운로드 전에 시가총액/주가로 먼저 거르고, 남은 종목 수를 보여준 뒤 진행 여부를 묻는다.
     진행하면 필터링된 DataFrame, 취소하면 None 반환"""
@@ -958,6 +1052,7 @@ def prefilter_and_confirm(df: pd.DataFrame):
             cur["cap"] = v.get("cap")
         if not cur.get("price"):
             cur["price"] = v.get("price")
+    _fill_unknown_caps(scr, df["Ticker"].tolist())
     df = df.copy()
     df["MarketCap"] = df["Ticker"].map(lambda t: scr.get(t, {}).get("cap"))
     cap_cache = _load_cap_cache()
@@ -989,6 +1084,8 @@ def prefilter_and_confirm(df: pd.DataFrame):
     unknown = int(unknown_mask.sum())
 
     if TEST_LIMIT:
+        for t in df["Ticker"].iloc[TEST_LIMIT:]:
+            drop(t, f"테스트 모드 제한 ({TEST_LIMIT}개까지만 사용)")
         df = df.head(TEST_LIMIT).reset_index(drop=True)
 
     print("\n" + "=" * 52)
@@ -1310,7 +1407,12 @@ def save_csv(df: pd.DataFrame, preliminary: bool = False) -> str:
     out["MarketCap"] = out["MarketCap"].map(to_kmb)
     out["AvgTurnover_20d"] = out["AvgTurnover_20d"].map(to_kmb)
 
-    path = ensure_output_dir() / f"RS_Rating_{TODAY}.csv"
+    # 파일 날짜는 실행한 날이 아니라 가격 기준 날짜(마지막 미국 거래일).
+    # 주말·휴일에 돌려도 마지막 거래일 파일명으로 저장된다.
+    global BASIS_DATE
+    basis = str(out["Price_Date"].max()) if len(out) else ""
+    BASIS_DATE = basis if re.fullmatch(r"\d{4}-\d{2}-\d{2}", basis) else TODAY
+    path = ensure_output_dir() / f"RS_Rating_{BASIS_DATE}.csv"
     tmp = path.with_suffix(".csv.tmp")
     out.to_csv(tmp, index=False, encoding="utf-8-sig")  # 엑셀에서 안 깨지게
     tmp.replace(path)  # 쓰는 도중 멈춰도 기존 파일이 깨지지 않게
@@ -1324,9 +1426,19 @@ def save_csv(df: pd.DataFrame, preliminary: bool = False) -> str:
     return str(path)
 
 
-def save_excluded():
+def save_excluded(final_tickers=None):
+    if final_tickers is not None:
+        # 최종 대조: 후보였는데 결과에도 제외 목록에도 없는 종목은
+        # 사유를 남겨 제외 목록에 넣는다 (조용히 사라진 종목 방지)
+        missing = ALL_CANDIDATES - set(final_tickers) - set(EXCLUDED)
+        for t in sorted(missing):
+            EXCLUDED[t] = "사유 미기록으로 누락됨 (점검 필요)"
+        if missing:
+            print(f"      !! 후보였는데 결과·제외 목록 어디에도 없던 종목 "
+                  f"{len(missing):,}개를 제외 목록에 사유와 함께 넣었습니다: "
+                  f"{sorted(missing)[:10]}")
     rows = [{"Ticker": t, "Name": NAMES.get(t, ""), "Reason": r} for t, r in sorted(EXCLUDED.items())]
-    path = ensure_output_dir() / f"RS_excluded_{TODAY}.csv"
+    path = ensure_output_dir() / f"RS_excluded_{BASIS_DATE or TODAY}.csv"
     pd.DataFrame(rows).to_csv(path, index=False, encoding="utf-8-sig")
     print(f"      제외 종목과 사유 저장 -> {path}  ({len(rows):,}개)")
 
@@ -1364,7 +1476,7 @@ def main():
     df = fill_industry(df)
     df = assign_rating(df)
     save_csv(df)
-    save_excluded()
+    save_excluded(df["Ticker"].tolist())
 
     print("\n=== RS Rating 상위 10개 ===")
     print(df[["Ticker", "Name", "RS_Rating"]].head(10).to_string(index=False))
