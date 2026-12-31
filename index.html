@@ -2195,7 +2195,7 @@
         <div class="hm-breadth-card" id="mbS50Card"><div class="hm-breadth-title">50일선 위 / 아래</div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS50Up">–</span><span class="hm-breadth-down" id="mbS50Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS50BarUp"></i><i class="b-down" id="mbS50BarDown"></i></div></div>
-        <div class="hm-breadth-card" id="mbS200Card"><div class="hm-breadth-title mb-s200-title"><span>200일선 위 / 아래</span><button type="button" class="mb-daily-btn" id="mbDailyToggle" aria-label="시장 강도 일봉 히스토그램 창 열기/닫기" aria-expanded="false">일봉 히스토그램<span class="arr">▲</span></button></div>
+        <div class="hm-breadth-card" id="mbS200Card"><div class="hm-breadth-title mb-s200-title"><span>200일선 위 / 아래</span><button type="button" class="mb-daily-btn" id="mbDailyToggle" aria-label="시장 강도 동향 창 열기/닫기" aria-expanded="false">일간 히스토리<span class="arr">▲</span></button></div>
             <div class="hm-breadth-nums"><span class="hm-breadth-up" id="mbS200Up">–</span><span class="hm-breadth-down" id="mbS200Down">–</span></div>
             <div class="hm-breadth-bar"><i class="b-up" id="mbS200BarUp"></i><i class="b-down" id="mbS200BarDown"></i></div></div>
     </div><div class="hm-breadth-time" id="mbTime"></div></div>
@@ -6288,7 +6288,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         // 로그 스케일(대칭): 0을 중심으로 위아래 모두 log(1+|값|)로 눌러,
         // 작은 개수 변화도 보이고 큰 개수가 차트를 다 차지하지 않게 한다.
         let ymax = 10;
-        pts.forEach(pt => { ymax = Math.max(ymax, pt.up, pt.down, Math.abs(pt.up - pt.down)); });
+        pts.forEach(pt => { if (pt.m + 5 > nhnlView.start && pt.m < nhnlView.end) ymax = Math.max(ymax, pt.up, pt.down, Math.abs(pt.up - pt.down)); });   // 일간 히스토리처럼 보이는 구간 값만으로 스케일
         const logMax = Math.log1p(ymax);
         const y0 = padT + ih / 2;
         const y = nhnlLog
@@ -9012,7 +9012,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const changed = sig !== dailySig;
     const lenChanged = !days || days.length !== next.length;
     days = next; dailySig = sig;
-    if (lenChanged) { view = defaultView(); hoverIdx = -1; }   // 기본 표시는 최근 1년(252거래일)만, 축소하면 2년 전체
+    if (lenChanged) { view = defaultView(); hoverIdx = -1; }   // 기본 표시는 최근 1년(252거래일)만, 축소해도 1년까지만 (끌면 그 이전 구간 이동 가능)
     loadedAt = Date.now();
     return changed;
   }
@@ -9032,7 +9032,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     pop = document.createElement('div');
     pop.className = 'mb-daily-pop';
     pop.innerHTML =
-      '<div class="mb-daily-head"><span>시장 강도 일봉</span>' +
+      '<div class="mb-daily-head"><span>시장 강도 동향</span>' +
       '<span class="hv hv-date" id="mbDailyHvDate"></span><span class="hv hv-up" id="mbDailyHvUp"></span>' +
       '<span class="hv hv-down" id="mbDailyHvDown"></span><span class="hv hv-net" id="mbDailyHvNet"></span>' +
       '<span class="hv hv-p50" id="mbDailyHvP50"></span><span class="hv hv-p200" id="mbDailyHvP200"></span>' +
@@ -9064,7 +9064,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const cv = pop.querySelector('#mbDailyCanvas');
     const clampView = () => {
       if (!days || !days.length || !view) return;
-      const n = days.length, span = Math.min(n, Math.max(Math.min(15, n), view.end - view.start));
+      const n = days.length, span = Math.min(Math.min(252, n), Math.max(Math.min(15, n), view.end - view.start));
       view.start = Math.min(n - span, Math.max(0, view.start));
       view.end = view.start + span;
     };
@@ -9089,7 +9089,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       const x = Math.min(Math.max(e.clientX - r.left, geom.padL), geom.W - geom.padR);
       const span = geom.view.end - geom.view.start;
       const center = geom.view.start + (x - geom.padL) / geom.iw * span;
-      const next = Math.min(days.length, Math.max(Math.min(15, days.length), span * (e.deltaY < 0 ? 0.75 : 1.3333)));
+      const next = Math.min(Math.min(252, days.length), Math.max(Math.min(15, days.length), span * (e.deltaY < 0 ? 0.75 : 1.3333)));
       if (Math.abs(next - span) < 0.1) return;
       const ratio = (center - geom.view.start) / span;
       view = { start: center - next * ratio, end: center - next * ratio + next };
@@ -9105,7 +9105,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     window.addEventListener('mousemove', e => {
       if (!drag || !geom || !days || !days.length) return;
       const span = drag.end - drag.start;
-      if (span >= days.length) return;
+      if (span >= Math.min(252, days.length) && days.length <= 252) return;
       const dm = (e.clientX - drag.x) / geom.iw * span;
       view = { start: drag.start - dm, end: drag.start - dm + span };
       clampView(); draw();
@@ -9257,10 +9257,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }
     const padL = 44, padR = 40, padT = 8, padB = 18;
     const iw = w - padL - padR, ih = h - padT - padB;
-    // 보이는 구간: 기본은 최근 1년(252거래일), 휠로 축소하면 2년 전체까지 보인다.
+    // 보이는 구간: 데이터는 2년(504거래일) 유지하되 한 번에 보이는 구간은 최대 1년(252거래일). 끌어서 그 이전 구간으로 이동할 수 있다.
     if (!view) view = defaultView();
     const n = days.length;
-    const span = Math.min(n, Math.max(Math.min(15, n), view.end - view.start));
+    const span = Math.min(Math.min(252, n), Math.max(Math.min(15, n), view.end - view.start));
     view.start = Math.min(n - span, Math.max(0, view.start));
     view.end = view.start + span;
     geom = { W: w, padL, padR, iw, view: { start: view.start, end: view.end } };
