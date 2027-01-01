@@ -6071,11 +6071,15 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 크게 줄지만 무제한 병렬은 429 위험이 있어 3개로 묶는다.
     // (429가 와도 alpacaFetch가 쉬었다가 다시 보낸다.)
     async function nhnlMapLimit(items, limit, fn) {
-        let i = 0;
+        let i = 0, error = null;   // 하나가 실패하면 남은 요청은 보내지 않는다
         const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-            while (i < items.length) { const idx = i++; await fn(items[idx], idx); }
+            while (!error && i < items.length) {
+                const idx = i++;
+                try { await fn(items[idx], idx); } catch (e) { error = error || e; }
+            }
         });
         await Promise.all(workers);
+        if (error) throw error;
     }
     // 지난 거래일의 후보 목록. 스캐너는 최신 거래일 값만 줘서, 전 종목의
     // 그날 일봉과 그 전 52주 일봉을 Alpaca에서 받아 만든다.
@@ -6261,7 +6265,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 않고 그 저장본 목록으로 그린다. 확정값이 있으면 재구축 자체가 없다.
     const estDone = !!(est && ((est.nhSyms || []).length || (est.nlSyms || []).length)
         && est.at >= nyTimeToUtc(date, sess.closeMin).getTime() + 16 * 60000);
-    const rebuild = isPast && !readNhNlFinal(date) && !estDone;
+    // 직전 거래일(주말·휴장·프리장 시작 전)은 스캐너 최신 일봉이 그날 값이라
+    // 재구축 없이 스캐너 목록·문턱값을 바로 쓴다. 그보다 지난 날만 재구축한다.
+    const rebuild = isPast && date !== lastPremarketDate(p) && !readNhNlFinal(date) && !estDone;
     let lists = (!isPast && nhnlLists && nhnlLists.date === date) ? nhnlLists : null;
     if (rebuild) {
       nhnlMsg = '지난 거래일 전 종목 일봉을 받는 중… 몇 분 걸릴 수 있어요.';
