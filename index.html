@@ -5443,17 +5443,13 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 325 -> 326처럼 바뀔 수 있다.
     function readNhNlFinal(date) {
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlFinal10') || 'null');
+            const o = JSON.parse(localStorage.getItem('nhnlFinal11') || 'null');
             return o && o.date === date && Array.isArray(o.nh) && Array.isArray(o.nl) ? o : null;
         } catch (e) { return null; }
     }
     function saveNhNlFinal(date, nhList, nlList, complete) {
-        try { localStorage.setItem('nhnlFinal10', JSON.stringify({ date, nh: nhList, nl: nlList, complete: !!complete })); } catch (e) {}
+        try { localStorage.setItem('nhnlFinal11', JSON.stringify({ date, nh: nhList, nl: nlList, complete: !!complete })); } catch (e) {}
     }
-    // 저장본이 없을 때 전날 확정 개수로 심는 값. 프리장 필드가 비워진 뒤
-    // 처음 열면 전날 프리장 누적분을 다시 셀 방법이 없으므로, 확인된
-    // 전날 확정 개수를 그대로 표시한다. 이 날짜는 저장본보다 이 값이 우선이다.
-    const NHNL_FINAL_SEED = { '2026-12-30': { nh: 101, nl: 325 } };
     let nhnlHoldDate = null;   // 카드가 전날 값을 표시하는 동안 차트도 같은 날짜로 고정
     // 전날 확정값은 재계산하지 않는다. 마지막으로 표시하던 값을
     // 저장해 두고, 다음 프리장 데이터가 확인되기 전까지 그대로 유지한다.
@@ -5765,12 +5761,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             nhnlHoldDate = showingPriorDay ? nhnlTarget.date : null;
             if (showingPriorDay && (preHold || bSession === 'closed')) {
                 const fin = readNhNlFinal(nhnlTarget.date);
-                const seed = NHNL_FINAL_SEED[nhnlTarget.date];
-                if (seed) {
-                    // 확인된 전날 확정 개수를 그대로 유지한다. 오늘 프리장
-                    // 데이터가 확인돼 preHold가 풀리면 오늘 값으로 넘어간다.
-                    nh = seed.nh; nl = seed.nl;
-                } else if (fin) {
+                if (fin) {
                     const seenNh = new Set(), seenNl = new Set();
                     nhList.length = 0; nlList.length = 0;
                     for (const x of fin.nh) if (x && x.sym && !seenNh.has(x.sym)) { seenNh.add(x.sym); nhList.push(x); }
@@ -5787,7 +5778,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             } else if (nhnlTarget && nhnlTarget.date === todayStr && !preHold && rows.length > 1000) {
                 // 오늘 표시 중인 값을 계속 저장한다. 폐장 뒤 마지막 값이
                 // 다음 프리장 데이터 확인 전까지 유지될 전날 확정값이 된다.
-                saveNhNlFinal(nhnlTarget.date, nhList, nlList, true);
+                if (nyNow.min >= (nhnlTarget.closeMin || 960)) saveNhNlFinal(nhnlTarget.date, nhList, nlList, true);
             }
             fillIndustryTops(rows);
             if (isOpenZeroWindow() && !breadthAlpaca) {
@@ -6199,7 +6190,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 const fin = readNhNlFinal(date);
                 if (fin) lists = { nh: fin.nh, nl: fin.nl, nhCount: fin.nh.length, nlCount: fin.nl.length, date };
             }
-            if (!lists && est && est.nhSyms) lists = nhnlEstLists(est);
+            const closeAt = nyTimeToUtc(date, sess.closeMin).getTime();
+    if (!lists && est && est.nhSyms && (Date.now() < closeAt || est.at >= closeAt + 16 * 60000)) lists = nhnlEstLists(est);
             if (!lists) lists = await fetchNhNlLists(date, p);
             const entries = (nhnlEst && nhnlEst.date === date && nhnlEst.entries) || {};
             if (!nhnlEst || nhnlEst.date !== date) nhnlEst = { date, closeMin: sess.closeMin, entries, nhSyms: [], nlSyms: [], at: 0, sipLastM: null, lastM: 240 };
@@ -6533,7 +6525,8 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const sipCutoff = (sess && sess.date === todayKey0)
             ? 240 + Math.floor(Math.max(0, p.min - 16 - 240) / 5) * 5
             : Infinity;
-        const recM = Object.keys(rec).map(Number).filter(m => m <= recCutoff).sort((a, b) => a - b);
+        const dayDone = !!sess && !!p && (sess.date !== todayKey0 || p.min >= sess.closeMin);
+  const recM = Object.keys(rec).map(Number).filter(m => m <= recCutoff).sort((a, b) => a - b);
         // 실제 기록이 있는 구간은 진하게, 기록이 빈 구간은 이전 값으로 채우지 않고
         // 역산 추정값을 투명 봉으로 그린다. 추정값도 없으면 빈칸으로 둔다.
         const byM = new Map();
@@ -6546,7 +6539,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 마지막 기록 봉 뒤로 연장하면 과거 공백 봉이 현재값을 따라온다.
             // (프리장 기록을 데이터 시각으로 옮겨 정규장 개장 때 09:15~09:25
             // 구간이 비는데, 그 구간은 지연 SIP가 따라올 때 추정 봉이 메운다.)
-            if (recM.length && pt.m > lastRecM) return;
+            if (!dayDone && recM.length && pt.m > lastRecM) return;
             if (!pt.nh && !pt.nl) return;   // 0인 첫 봉이 순값 선을 V자로 꺾는다
             // 추정 봉이 다음 실제 기록 값보다 크면 현재 누적값이 과거로
             // 새어 들어간 것이므로 다음 기록 이하로 묶는다.
@@ -6561,17 +6554,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         for (let i = 1; i < pts.length; i++) {
             if (pts[i].est) { pts[i].up = Math.max(pts[i].up, pts[i-1].up); pts[i].down = Math.max(pts[i].down, pts[i-1].down); }
         }
-        // 전날 확정 개수가 심어진 날짜는 차트 마지막 봉도 그 개수로 맞춘다.
-        // 역산 목록만으로는 프리장에서만 찍은 종목이 빠져 91/316처럼
-        // 카드(101/325)와 어긋난다.
-        const seed = sess ? NHNL_FINAL_SEED[sess.date] : null;
-        const todayKey = p ? p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0') : null;
-        if (seed && sess.date !== todayKey) {
-            pts = pts.map(pt => ({ ...pt, up: Math.min(pt.up, seed.nh), down: Math.min(pt.down, seed.nl) }));
-            if (!pts.length) pts = [{ m: 955, up: seed.nh, down: seed.nl }];
-            else pts[pts.length - 1] = { ...pts[pts.length - 1], up: seed.nh, down: seed.nl };
-        }
-        const foot = (sess ? sess.date + ' 뉴욕 거래일 · ' : '') + '휠 확대/축소 · 끌기 이동 · 스케일 끌기 조절 · A 원래대로 · 더블클릭 전체' +
+  // 마감된 날은 차트 마지막 봉을 카드의 마감 확정 개수에 맞춘다.
+  const fin = dayDone ? readNhNlFinal(sess.date) : null;
+  if (fin && pts.length) {
+    const up = fin.nh.length, down = fin.nl.length;
+    pts = pts.map(pt => ({ ...pt, up: Math.min(pt.up, up), down: Math.min(pt.down, down) }));
+    pts[pts.length - 1] = { ...pts[pts.length - 1], up, down };
+  }
+  const foot = (sess ? sess.date + ' 뉴욕 거래일 · ' : '') + '휠 확대/축소 · 끌기 이동 · 스케일 끌기 조절 · A 원래대로 · 더블클릭 전체' +
             (recM.length ? ' · 진한 막대 실제값, 흐린 막대 추정값' : ' · 모두 추정값');
         if (nhnlHoverIdx !== null && nhnlHoverIdx >= pts.length) nhnlHoverIdx = null;
         const shown = pts.length ? pts[nhnlHoverIdx !== null ? nhnlHoverIdx : pts.length - 1] : null;
