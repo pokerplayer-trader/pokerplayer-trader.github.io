@@ -6021,6 +6021,17 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (premarketHoldActive && isPremarketSession()) return nhnlSession({ ...p, min: 255 });
         return nhnlSession(p);
     }
+    // Alpaca 요청을 한 번에 3개까지만 겹쳐 보낸다. 모바일에서는 순차
+    // 요청의 왕복 대기가 역산 시간 대부분이라, 덩어리를 조금 겹치면
+    // 크게 줄지만 무제한 병렬은 429 위험이 있어 3개로 묶는다.
+    // (429가 와도 alpacaFetch가 쉬었다가 다시 보낸다.)
+    async function nhnlMapLimit(items, limit, fn) {
+        let i = 0;
+        const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+            while (i < items.length) { const idx = i++; await fn(items[idx], idx); }
+        });
+        await Promise.all(workers);
+    }
     // 지난 거래일의 후보 목록. 스캐너는 최신 거래일 값만 줘서, 전 종목의
     // 그날 일봉과 그 전 52주 일봉을 Alpaca에서 받아 만든다.
     // 프리장에서만 돌파한 종목을 위해 10% 여유를 두고, 실제 돌파는 5분봉으로 확인한다.
@@ -6048,7 +6059,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const bars = (await res.json()).bars || {};
             for (const sym in bars) day[sym] = bars[sym][0];
         };
-        for (let i = 0; i < all.length; i += 200) await fetchDay(all.slice(i, i + 200));
+        const dayChunks = [];
+        for (let i = 0; i < all.length; i += 200) dayChunks.push(all.slice(i, i + 200));
+        await nhnlMapLimit(dayChunks, 3, fetchDay);
         // 52주 값에는 그 뒤 거래일도 섞여 있어 넉넉히(20%) 먼저 거른다.
         const near = all.filter(x => { const b = day[toAlpaca(x.sym)]; return b && (b.h >= x.h52 * 0.8 || b.l <= x.l52 * 1.2); });
         await loadThresholds(date, near.map(x => toAlpaca(x.sym)), keys);
@@ -6091,7 +6104,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             } while (token);
             for (const sym in got) nhnlThr.set(date + '|' + sym, got[sym]);
         };
-        for (let i = 0; i < need.length; i += 30) await chunkFetch(need.slice(i, i + 30));
+        const thrChunks = [];
+        for (let i = 0; i < need.length; i += 30) thrChunks.push(need.slice(i, i + 30));
+        await nhnlMapLimit(thrChunks, 3, chunkFetch);
     }
     // 역산 결과 저장본은 브라우저에 하나만 두고 날짜 표시를 붙인다. 날짜별로
     // 쌓지 않는다. 종목별 첫 도달 구간만 남기므로 수백 종목이어도 수십 KB
@@ -6271,6 +6286,16 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     nhnlThr.set(key, t);
                 }
             }
+            // 목록 종목은 카드 판정에 쓴 스캐너 문턱값(thr)을 이미 갖고 있다.
+            // 그 값을 역산 문턱값으로 그대로 쓰면, 종목마다 365일 일봉을
+            // 다시 받아 문턱값을 계산하는 요청(30종목씩 순차)이 통째로
+            // 사라진다. 모바일 역산이 오래 걸리던 가장 큰 덩어리다.
+            // 문턱값이 없는 종목만 아래에서 일봉으로 계산한다.
+            for (const x of all) {
+                if (!(x.thr > 0) || !isFinite(x.thr)) continue;
+                const e = entries[x.sym + '|' + x.side] || (entries[x.sym + '|' + x.side] = [null, null, 0, 0, null, null]);
+                if (e[1] == null) e[1] = x.thr;
+            }
             await loadThresholds(date, fullItems.filter(x => { const e = entries[x.sym + '|' + x.side]; return !e || e[1] == null; }).map(x => toAlpaca(x.sym)), keys);
             for (const x of fullItems) {
                 const id = x.sym + '|' + x.side;
@@ -6333,7 +6358,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                         if (!token) break;
                     }
                 };
-                for (let i = 0; i < items.length; i += size) await fetchChunk(items.slice(i, i + size));
+                const barChunks = [];
+                for (let i = 0; i < items.length; i += size) barChunks.push(items.slice(i, i + size));
+                await nhnlMapLimit(barChunks, 3, fetchChunk);
             };
             await fetchBars('sip', start, end, fullItems);
             // 아직 도달하지 않은 종목은 마지막으로 확인한 SIP 구간부터만 받는다.
@@ -6347,7 +6374,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 봉이 하나도 안 온 종목은 작은 덩어리로 한 번 더 받아 본다.
             const missing = fullItems.filter(x => !entries[x.sym + '|' + x.side][3]);
             if (missing.length) {
-                try { await fetchBars('sip', start, end, missing, 10); } catch (e) { /* 아래 추정 배치로 메운다 */ }
+                try { await fetchBars('sip', start, end, missing, 30); } catch (e) { /* 아래 추정 배치로 메운다 */ }
                 // 봉 없는 종목도 공백 구간에 현재값으로 배치하지 않는다.
             }
             // IEX 공백 역산은 정규장 구간(09:30 이후)만 받는다. 개장 직후
