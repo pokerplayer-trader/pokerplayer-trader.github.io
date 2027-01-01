@@ -1306,41 +1306,24 @@
         .hm-settings a.hm-link-btn { padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
         .hm-settings a.hm-link-btn:hover { background: var(--bg-color); }
         .hm-settings .hm-note { font-size: 11px; line-height: 1.55; opacity: .65; }
-        /* Finnhub 키 입력: 점 표시 + 눈 버튼 (달력 전용) */
-        .fh-key-wrap { position: relative; flex: 1 1 220px; min-width: 160px; display: flex; align-items: center; }
-        .fh-key-wrap input { flex: 1 1 auto; min-width: 0; padding-right: 34px; }
-        .fh-eye-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-color); font-size: 15px; line-height: 1; padding: 0; cursor: pointer; opacity: .7; }
-        .fh-eye-btn:hover { opacity: 1; background: var(--bg-color); }
-        .fh-eye-btn svg { width: 18px; height: 18px; display: block; }
+        /* Alpaca 키 입력: 점 표시 + 눈 버튼 */
+        .key-input-wrap { position: relative; flex: 1 1 220px; min-width: 160px; display: flex; align-items: center; }
+        .key-input-wrap input { flex: 1 1 auto; min-width: 0; padding-right: 34px; }
+        .key-eye-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-color); font-size: 15px; line-height: 1; padding: 0; cursor: pointer; opacity: .7; }
+        .key-eye-btn:hover { opacity: 1; background: var(--bg-color); }
+        .key-eye-btn svg { width: 18px; height: 18px; display: block; }
         /* 히트맵: 눈 버튼을 입력칸 위에 겹치지 않고 옆에 따로 둡니다.
            입력칸 안에 absolute로 겹치면 .hm-settings button 규칙이
            padding/border를 덮어쓰고 입력칸 배경에 가려져 안 보였습니다. */
-        .hm-settings .fh-key-wrap { flex: 1 1 180px; min-width: 140px; }
-        .hm-settings .fh-key-wrap input { flex: 1 1 auto; min-width: 0; width: 100%; padding-right: 10px; }
-        .hm-settings button.fh-eye-btn { position: static; transform: none; flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); }
-        .hm-settings button.fh-eye-btn:hover { background: var(--bg-color); }
+        .hm-settings .key-input-wrap { flex: 1 1 180px; min-width: 140px; }
+        .hm-settings .key-input-wrap input { flex: 1 1 auto; min-width: 0; width: 100%; padding-right: 10px; }
+        .hm-settings button.key-eye-btn { position: static; transform: none; flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); }
+        .hm-settings button.key-eye-btn:hover { background: var(--bg-color); }
         /* 아이콘은 현재 상태를 보여줍니다. 키가 점으로 가려져 있으면 빗금 친 눈,
            키가 그대로 보이면 열린 눈이 뜹니다. (다음 동작이 아니라 지금 상태) */
-        .fh-eye-btn .fh-eye-on { display: none; }
-        .fh-eye-btn.show .fh-eye-on { display: block; }
-        .fh-eye-btn.show .fh-eye-off { display: none; }
-        /* 달력 Finnhub 키 모달 */
-        .fh-modal-backdrop { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15,23,42,.52); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
-        .fh-modal-backdrop.open { display: flex; }
-        .fh-modal { width: 100%; max-width: 390px; background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 18px; padding: 24px; box-shadow: 0 24px 70px rgba(0,0,0,.25); box-sizing: border-box; }
-        .fh-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-        .fh-modal-title { font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
-        .fh-modal-subtitle { font-size: 12px; opacity: .62; margin-top: 5px; line-height: 1.5; }
-        .fh-modal-close { border: 0; background: var(--bg-color); color: var(--text-color); border-radius: 9px; width: 32px; height: 32px; font-size: 19px; cursor: pointer; flex-shrink: 0; }
-        .fh-modal-field { display: block; margin-bottom: 8px; }
-        .fh-modal-field > span:first-child { display: block; font-size: 12px; font-weight: 700; opacity: .8; margin-bottom: 6px; }
-        .fh-modal-field .fh-key-wrap { flex: 1 1 auto; min-width: 0; }
-        .fh-modal-field input { width: 100%; padding: 9px 34px 9px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 13px; box-sizing: border-box; }
-        .fh-modal-status { font-size: 12px; min-height: 16px; opacity: .8; }
-        .fh-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-        .fh-modal-actions button { padding: 8px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-        .fh-modal-actions button.primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
-        .fh-modal-note { font-size: 11px; line-height: 1.55; opacity: .65; margin-top: 12px; }
+        .key-eye-btn .key-eye-on { display: none; }
+        .key-eye-btn.show .key-eye-on { display: block; }
+        .key-eye-btn.show .key-eye-off { display: none; }
         .hm-treemap { position: absolute; inset: 0; background: var(--card-bg); }
         .hm-sector-label { position: absolute; height: 20px; line-height: 20px; padding: 0 6px; font-size: 11px; font-weight: 800; color: var(--text-color); background: rgba(128,128,128,.16); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; pointer-events: none; font-variant-numeric: tabular-nums; }
         .hm-industry-label { position: absolute; height: 15px; line-height: 15px; padding: 0 4px; font-size: 10px; font-weight: 700; color: var(--text-color); opacity: .55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; pointer-events: none; }
@@ -1779,7 +1762,7 @@
     .hm-settings { padding: 10px; }
     .hm-settings button { flex: 1; padding: 9px 8px; }
     .hm-settings a.hm-link-btn { flex: 1; padding: 9px 8px; text-align: center; }
-    .hm-settings button.fh-eye-btn { flex: none; }
+    .hm-settings button.key-eye-btn { flex: none; }
     .hm-breadth { gap: 8px 12px; padding: 9px 10px 2px; }
     .hm-breadth-nums { font-size: 11.5px; gap: 4px; white-space: nowrap; }
     .hm-tooltip { padding: 10px 11px; }
@@ -1928,7 +1911,7 @@
 .stock-chart-keypanel input{height:30px;min-width:150px;flex:1 1 150px;padding:0 8px;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;box-sizing:border-box}
 .stock-chart-keypanel button,.stock-chart-keypanel a{height:30px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap;box-sizing:border-box}
 .stock-chart-keypanel .sc-key-status{flex:1 1 100%;opacity:.7}
-.stock-chart-keypanel button.fh-eye-btn{position:static;transform:none;display:inline-flex;align-items:center;justify-content:center;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0;margin:0;gap:0;flex:0 0 30px;box-sizing:border-box;overflow:hidden;opacity:1;color:inherit}.stock-chart-keypanel button.fh-eye-btn svg{width:18px;height:18px;flex:none;display:block}.stock-chart-keypanel button.fh-eye-btn svg.fh-eye-on{display:none !important}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-on{display:block !important}.stock-chart-keypanel button.fh-eye-btn.show svg.fh-eye-off{display:none !important}
+.stock-chart-keypanel button.key-eye-btn{position:static;transform:none;display:inline-flex;align-items:center;justify-content:center;width:30px;min-width:30px;max-width:30px;height:30px;min-height:30px;max-height:30px;padding:0;margin:0;gap:0;flex:0 0 30px;box-sizing:border-box;overflow:hidden;opacity:1;color:inherit}.stock-chart-keypanel button.key-eye-btn svg{width:18px;height:18px;flex:none;display:block}.stock-chart-keypanel button.key-eye-btn svg.key-eye-on{display:none !important}.stock-chart-keypanel button.key-eye-btn.show svg.key-eye-on{display:block !important}.stock-chart-keypanel button.key-eye-btn.show svg.key-eye-off{display:none !important}
 
 .alpaca-chart-wrap{position:absolute;inset:0}.alpaca-chart-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .alpaca-chart-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;padding:24px;text-align:center}
@@ -2179,9 +2162,9 @@
         </div>
         <div class="hm-settings-row">
             <label for="hmAlpacaKey">Alpaca 키</label>
-            <span class="fh-key-wrap"><input type="password" id="hmAlpacaKey" placeholder="API Key ID" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="hmAlpacaKey" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
+            <span class="key-input-wrap"><input type="password" id="hmAlpacaKey" placeholder="API Key ID" autocomplete="off"><button type="button" class="key-eye-btn" data-eye-for="hmAlpacaKey" title="키 보기" aria-label="키 보기"><svg class="key-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="key-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
             <label for="hmAlpacaSecret">시크릿</label>
-            <span class="fh-key-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="hmAlpacaSecret" title="시크릿 보기" aria-label="시크릿 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
+            <span class="key-input-wrap"><input type="password" id="hmAlpacaSecret" placeholder="Secret Key" autocomplete="off"><button type="button" class="key-eye-btn" data-eye-for="hmAlpacaSecret" title="시크릿 보기" aria-label="시크릿 보기"><svg class="key-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="key-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
             <button type="button" class="primary" id="hmAlpacaSave">저장·연결</button>
             <button type="button" id="hmAlpacaClear">지우기</button>
             <a class="hm-link-btn" href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener noreferrer" title="Alpaca 대시보드에서 API 키 받기 (새 창)">Alpaca API 받기 ↗</a>
@@ -5883,7 +5866,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 프리장 체결도 포함하므로 프리장부터 정규장까지 한 줄로 이어진다.
     // 그래서 페이지를 방금 켜도 프리장부터 그려진다.
     // 무료 대안은 없다: Yahoo 5분봉은 브라우저 CORS 차단, Stooq도 CORS 없음,
-    // Finnhub 캔들은 유료, 스캐너는 직전 5분봉 1개까지만 준다.
+    // 스캐너는 직전 5분봉 1개까지만 준다.
     let nhnlLists = null;          // {nh:[{sym,thr}], nl:[...], nhCount, nlCount, date}
     let nhnlData = null;           // {date, pts:[{m,nh,nl}], matchedNh, matchedNl, at, sig}
     let nhnlBusy = false, nhnlMsg = '';
@@ -7201,42 +7184,235 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         return { trading: true, early: H.early.has(key) };
     }
 
-    // ===== 휴장 정보 (달력 규칙) =====
-    // 규칙 계산 결과 위에 API가 알려주는 휴장/조기폐장/당일 휴장을 덮어씁니다.
-    const API = { days: new Map(), live: null, status: 'rules' };
-    const etIso = date => { const t = etParts(date); return t.y + '-' + P2(t.m) + '-' + P2(t.d); };
-    function dayInfo(y, m, d) {
-        const base = ruleDayInfo(y, m, d), wd = U(y, m - 1, d).getUTCDay();
-        if (wd === 0 || wd === 6) return base;
-        const key = isoOf(U(y, m - 1, d));
-        const live = API.live;
-        if (live && live.date === key && live.holiday) return { trading: false, reason: live.holiday, api: true };
-        const h = API.days.get(key);
-        if (h) return h.closed
-            ? { trading: false, reason: h.name || '휴장', api: true }
-            : { trading: true, early: true, closeMin: h.closeMin, api: true };
-        return base;
+    // ===== 휴장 정보 (달력 규칙이 기준, Alpaca NYSE 달력/시계는 교차 확인) =====
+    // 안전장치: 외부 달력이 거래일을 휴장으로 잘못 줘 신고가/신저가 데이터가
+    // 깨진 적이 있어, Alpaca 정보 하나만으로 판정을 뒤집지 않는다.
+    // - 규칙상 거래일인 날을 휴장으로 바꾸려면 Alpaca 달력에 그 날짜가 없고,
+    //   시계도 닫혀 있고, 다음 개장이 오늘이 아닌 것까지 모두 맞아야 한다.
+    // - 프리장 시작(04:00 ET) 뒤에는 그날을 휴장으로 바꾸지 않는다. 이미
+    //   쌓인 누적·확정 데이터를 잘못된 휴장 판정으로 덮지 않기 위해서다.
+    //   프리장 전에 복수 확인으로 휴장이 확정된 날은 그날 하루 고정한다.
+    // - 규칙상 휴장인 날을 거래일로 바꾸는 것도 달력+시계 복수 확인이 필요하다.
+    // - 조기폐장도 규칙과 다르면 시계의 다음 폐장 시각까지 맞아야 적용한다.
+    // - 규칙과 Alpaca가 다르면 날짜 카드와 콘솔에 plain하게 표시한다.
+    const ALPACA_CAL_KEY = 'alpacaNyseCal1';
+    const ALPACA_LATCH_KEY = 'alpacaCalLatch1';
+    let alpacaCal = null;   // {at,start,end,days:{'YYYY-MM-DD':closeMin}}
+    let alpacaClock = null; // {at,isOpen,nextOpen,nextClose}
+    let calLatch = {};      // 프리장 전에 확정된 그날 판정 고정 {closed,early,normal}
+    const calWarned = new Set();
+    try { alpacaCal = JSON.parse(localStorage.getItem(ALPACA_CAL_KEY) || 'null'); } catch (e) { alpacaCal = null; }
+    try { calLatch = JSON.parse(localStorage.getItem(ALPACA_LATCH_KEY) || '{}') || {}; } catch (e) { calLatch = {}; }
+    function saveCalLatch() { try { localStorage.setItem(ALPACA_LATCH_KEY, JSON.stringify(calLatch)); } catch (e) {} }
+    function calWarn(key, msg) {
+        const id = key + '|' + msg;
+        if (calWarned.has(id)) return;
+        calWarned.add(id);
+        console.warn('[달력 판정] ' + key + ' ' + msg);
     }
-    window.usDayInfo = dayInfo;   // 시장 차트 카드의 OPEN/CLOSE 표시도 같은 정보를 사용
+    function alpacaKeys() {
+        try {
+            const k = (localStorage.getItem('atrPositionSizing_alpacaKey') || '').trim();
+            const sec = (localStorage.getItem('atrPositionSizing_alpacaSecret') || '').trim();
+            return (k && sec) ? { k, sec } : null;
+        } catch (e) { return null; }
+    }
+    async function alpacaTrading(path, keys) {
+        // Paper 키와 실거래 키는 호스트가 다르다. Paper부터 시도한다.
+        for (const host of ['paper-api.alpaca.markets', 'api.alpaca.markets']) {
+            const res = await fetch('https://' + host + path, {
+                headers: { 'APCA-API-KEY-ID': keys.k, 'APCA-API-SECRET-KEY': keys.sec }
+            });
+            if (res.ok) return res.json();
+            if (res.status !== 401 && res.status !== 403) throw new Error('Alpaca ' + res.status);
+        }
+        throw new Error('Alpaca 키 인증 실패');
+    }
+    async function refreshAlpacaCalendar() {
+        const keys = alpacaKeys();
+        if (!keys) return;
+        const t = etParts(new Date());
+        const start = isoOf(U(t.y, t.m - 1, t.d - 40)), end = isoOf(U(t.y, t.m - 1, t.d + 400));
+        try {
+            const rows = await alpacaTrading('/v2/calendar?start=' + start + '&end=' + end, keys);
+            // 잘린 응답이나 깨진 응답을 달력으로 받아들이면 멀쩡한 거래일이
+            // 통째로 빠진 것처럼 보인다. 모양이 이상하면 버리고 규칙으로 판정한다.
+            if (!Array.isArray(rows) || rows.length < 250) throw new Error('Alpaca 달력 응답이 너무 짧아요');
+            const days = {};
+            let valid = 0;
+            for (const r of rows) {
+                const cm = String((r && r.close) || '').split(':');
+                const closeMin = (+cm[0]) * 60 + (+cm[1] || 0);
+                if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || '') || !(closeMin >= 720 && closeMin <= 960)) continue;
+                days[r.date] = closeMin;
+                valid++;
+            }
+            const dates = Object.keys(days).sort();
+            if (valid < 250 || valid < rows.length * 0.9
+                || dates[0] > isoOf(U(t.y, t.m - 1, t.d - 33))
+                || dates[dates.length - 1] < isoOf(U(t.y, t.m - 1, t.d + 393))) {
+                throw new Error('Alpaca 달력 응답 범위가 이상해요');
+            }
+            alpacaCal = { at: Date.now(), start, end, days };
+            try { localStorage.setItem(ALPACA_CAL_KEY, JSON.stringify(alpacaCal)); } catch (e) {}
+            if (typeof dateCard !== 'undefined' && dateCard) { dateCard._calKey = null; dateCard._rowKey = null; }
+            if (typeof render === 'function') render();
+        } catch (e) { console.warn('[달력 판정] Alpaca 달력을 받지 못해 규칙으로 판정해요: ' + (e && e.message)); }
+        refreshAlpacaClock();
+    }
+    async function refreshAlpacaClock() {
+        const keys = alpacaKeys();
+        if (!keys) { alpacaClock = null; return; }
+        try {
+            const j = await alpacaTrading('/v2/clock', keys);
+            alpacaClock = { at: Date.now(), isOpen: !!j.is_open, nextOpen: j.next_open || '', nextClose: j.next_close || '' };
+            if (typeof render === 'function') render();
+        } catch (e) { /* 시계 실패 시 규칙 판정 유지 */ }
+    }
+    function etKeyOfIso(s) {
+        const dt = new Date(s || '');
+        if (isNaN(dt)) return '';
+        const p = etParts(dt);
+        return p.y + '-' + P2(p.m) + '-' + P2(p.d);
+    }
+    function etMinOfIso(s) {
+        const dt = new Date(s || '');
+        return isNaN(dt) ? -1 : etParts(dt).min;
+    }
+    function dayInfo(y, m, d) {
+        const rule = ruleDayInfo(y, m, d);
+        if (!alpacaKeys()) return rule;
+        const key = y + '-' + P2(m) + '-' + P2(d);
+        const t = etParts(new Date());
+        const isToday = (y === t.y && m === t.m && d === t.d);
+        // 오래된 달력 저장본은 판정에 쓰지 않는다(48시간 넘으면 규칙만).
+        const calUsable = !!(alpacaCal && alpacaCal.days
+            && Date.now() - alpacaCal.at < 172800000
+            && key >= alpacaCal.start && key <= alpacaCal.end);
+        const calHas = calUsable && (key in alpacaCal.days);
+        const calMissing = calUsable && !calHas;
+        const clockUsable = isToday && !!(alpacaClock && Date.now() - alpacaClock.at < 600000);
+        const nextOpenKey = clockUsable ? etKeyOfIso(alpacaClock.nextOpen) : '';
+        const nextCloseKey = clockUsable ? etKeyOfIso(alpacaClock.nextClose) : '';
+        const nextCloseMin = clockUsable ? etMinOfIso(alpacaClock.nextClose) : -1;
+        let info = rule.trading
+            ? { trading: true, early: !!rule.early, closeMin: rule.early ? 780 : 960 }
+            : { trading: false, reason: rule.reason };
 
-    // ===== 달력 휴장일 설명: 규칙 이름(한국어) + Finnhub API 이름(영어) 모두 같은 설명으로 =====
+        if (rule.trading) {
+            if (calHas) {
+                const alpClose = alpacaCal.days[key];
+                if (alpClose < 960 && !rule.early) {
+                    // 규칙에 없는 조기폐장: 시계 다음 폐장까지 맞아야 적용하고,
+                    // 한 번 확정되면 그날은 고정한다(폐장 뒤 시계 값이 바뀌어도 유지).
+                    const confirmed = clockUsable && nextCloseKey === key
+                        && Math.abs(nextCloseMin - alpClose) <= 1 && t.min < alpClose;
+                    if (confirmed) { calLatch.early = { date: key, closeMin: alpClose }; saveCalLatch(); }
+                    if (confirmed || (calLatch.early && calLatch.early.date === key && calLatch.early.closeMin === alpClose)) {
+                        info = { trading: true, early: true, closeMin: alpClose };
+                    } else {
+                        info.warn = 'Alpaca 달력은 조기폐장이라고 하지만 규칙과 달라 평소 폐장으로 봐요.';
+                        calWarn(key, info.warn);
+                    }
+                } else if (alpClose >= 960 && rule.early) {
+                    // 규칙상 조기폐장인데 Alpaca는 평소 폐장: 시계 확인 전에는 규칙 유지.
+                    const confirmed = clockUsable && nextCloseKey === key
+                        && Math.abs(nextCloseMin - 960) <= 1 && t.min < 780;
+                    if (confirmed) { calLatch.normal = { date: key }; saveCalLatch(); }
+                    if (confirmed || (calLatch.normal && calLatch.normal.date === key)) {
+                        info = { trading: true, early: false, closeMin: 960 };
+                    } else {
+                        info.warn = 'Alpaca 달력은 평소 폐장이라고 하지만 규칙상 조기폐장이라 조기폐장으로 봐요.';
+                        calWarn(key, info.warn);
+                    }
+                } else {
+                    info = { trading: true, early: alpClose < 960, closeMin: alpClose };
+                }
+                // 달력이 오늘을 거래일로 되돌렸고 시계도 열려 있으면 휴장 고정을 푼다.
+                if (calLatch.closed === key && clockUsable && alpacaClock.isOpen) {
+                    delete calLatch.closed; saveCalLatch();
+                }
+            } else if (calMissing) {
+                // 휴장 뒤집기는 복수 확인 + 프리장 시작 전일 때만.
+                const confirmedClosed = clockUsable && !alpacaClock.isOpen
+                    && nextOpenKey && nextOpenKey > key;
+                if (calLatch.closed === key) {
+                    info = { trading: false, reason: '휴장', warn: '프리장 전에 휴장으로 확인된 날이라 오늘은 휴장으로 고정해요.' };
+                } else if (confirmedClosed && t.min < 240) {
+                    calLatch.closed = key; saveCalLatch();
+                    info = { trading: false, reason: '휴장', warn: '규칙상 거래일이지만 Alpaca 달력과 시계가 모두 휴장을 가리켜 휴장으로 봐요.' };
+                    calWarn(key, info.warn);
+                } else {
+                    info.warn = isToday && t.min >= 240
+                        ? 'Alpaca 달력에 오늘이 없지만 장이 시작된 뒤라 휴장으로 바꾸지 않고 거래일로 봐요.'
+                        : 'Alpaca 달력에 이 날짜가 없지만 규칙상 거래일이라 거래일로 봐요.';
+                    calWarn(key, info.warn);
+                }
+            }
+            // 시계 하나만으로는 휴장으로 바꾸지 않는다.
+            if (info.trading && clockUsable && !alpacaClock.isOpen
+                && nextOpenKey && nextOpenKey > key && t.min >= 573 && t.min < info.closeMin && !info.warn) {
+                info.warn = 'Alpaca 시계는 닫혔다고 하지만 달력과 규칙은 거래일이라 거래일로 봐요.';
+                calWarn(key, info.warn);
+            }
+        } else if (calHas || (clockUsable && alpacaClock.isOpen)) {
+            // 규칙상 휴장: 달력과 시계가 모두 개장을 가리킬 때만 거래일로 바꾼다.
+            if (calHas && clockUsable && alpacaClock.isOpen) {
+                const alpClose = alpacaCal.days[key];
+                info = { trading: true, early: alpClose < 960, closeMin: alpClose,
+                    warn: '규칙상 휴장이지만 Alpaca 달력과 시계가 모두 개장을 가리켜 거래일로 봐요.' };
+                calWarn(key, info.warn);
+            } else {
+                info.warn = 'Alpaca 정보가 규칙상 휴장과 달라 규칙대로 휴장으로 봐요.';
+                calWarn(key, info.warn);
+            }
+        }
+        return info;
+    }
+    // 처음 한 번 + 12시간마다 달력, 5분마다 시계. 키가 바뀌면 즉시 다시 받는다.
+    if (!alpacaCal || Date.now() - alpacaCal.at > 43200000) refreshAlpacaCalendar();
+    else refreshAlpacaClock();
+    setInterval(() => { if (alpacaCal && Date.now() - alpacaCal.at > 43200000) refreshAlpacaCalendar(); else refreshAlpacaClock(); }, 300000);
+    window.addEventListener('alpaca-key-changed', () => { alpacaClock = null; refreshAlpacaCalendar(); });
+    window.usDayInfo = dayInfo;   // 시장 차트 카드의 OPEN/CLOSE 표시도 같은 정보를 사용
+    function nextTradingDay(y, m, d) {
+        let dt = U(y, m - 1, d);
+        for (let i = 0; i < 12; i++) {
+            dt = U(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate() + 1);
+            const info = dayInfo(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+            if (info.trading) return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate(), wd: dt.getUTCDay(), early: info.early };
+        }
+        return null;
+    }
+    // 한국 시간 표기 (뉴욕 날짜와 다르면 '익일')
+    function kst(inst, etY, etM, etD) {
+        const p = {}; kstFmt.formatToParts(inst).forEach(x => { p[x.type] = x.value; });
+        const nextDay = Date.UTC(+p.year, +p.month - 1, +p.day) > Date.UTC(etY, etM - 1, etD);
+        return (nextDay ? '익일 ' : '') + P2(+p.hour % 24) + ':' + P2(p.minute);
+    }
+    function dur(ms) {
+        const t = Math.max(0, Math.floor(ms / 60000)), dd = Math.floor(t / 1440), hh = Math.floor((t % 1440) / 60), mm = t % 60;
+        return (dd ? dd + '일 ' : '') + (hh || dd ? hh + '시간 ' : '') + mm + '분';
+    }
+    const hm = min => P2(Math.floor(min / 60)) + ':' + P2(min % 60);
+
+    // ===== 달력 휴장일 설명 (규칙 이름 기준) =====
     const HOLIDAY_INFO = [
-        { ko: '신정', en: ["new year", "new year's day"], desc: '새해 첫날을 기념하는 미국의 연방 공휴일이에요.' },
-        { ko: '마틴 루터 킹 주니어 데이', en: ['martin luther king'], desc: '민권운동 지도자 마틴 루터 킹 주니어 목사를 기리는 날이에요. 매년 1월 셋째 월요일입니다.' },
-        { ko: '대통령의 날', en: ["presidents' day", 'presidents day', "washington's birthday", 'washington birthday'], desc: '역대 미국 대통령을 기리는 날이에요. 워싱턴 생일을 기념해 매년 2월 셋째 월요일입니다.' },
-        { ko: '성금요일', en: ['good friday'], desc: '부활절 직전 금요일, 예수의 수난을 기리는 날이에요. 부활절에 맞춰 매년 날짜가 바뀝니다.' },
-        { ko: '메모리얼 데이', en: ['memorial day'], desc: '전몰 장병을 추모하는 날이에요. 매년 5월 마지막 월요일입니다.' },
-        { ko: '준틴스', en: ['juneteenth'], desc: '1865년 텍사스에서 노예 해방이 선포된 것을 기념하는 날이에요. 6월 19일입니다.' },
-        { ko: '독립기념일', en: ['independence day'], desc: '1776년 독립선언을 기념하는 날이에요. 7월 4일입니다.' },
-        { ko: '노동절', en: ['labor day'], desc: '노동자를 기리는 날이에요. 매년 9월 첫째 월요일입니다.' },
-        { ko: '추수감사절', en: ['thanksgiving'], desc: '한 해의 수확에 감사하는 날이에요. 매년 11월 넷째 목요일입니다.' },
-        { ko: '크리스마스', en: ['christmas'], desc: '성탄절이에요. 12월 25일입니다.' }
+        { ko: '신정', desc: '새해 첫날을 기념하는 미국의 연방 공휴일이에요.' },
+        { ko: '마틴 루터 킹 주니어 데이', desc: '민권운동 지도자 마틴 루터 킹 주니어 목사를 기리는 날이에요. 매년 1월 셋째 월요일입니다.' },
+        { ko: '대통령의 날', desc: '역대 미국 대통령을 기리는 날이에요. 워싱턴 생일을 기념해 매년 2월 셋째 월요일입니다.' },
+        { ko: '성금요일', desc: '부활절 직전 금요일, 예수의 수난을 기리는 날이에요. 부활절에 맞춰 매년 날짜가 바뀝니다.' },
+        { ko: '메모리얼 데이', desc: '전몰 장병을 추모하는 날이에요. 매년 5월 마지막 월요일입니다.' },
+        { ko: '준틴스', desc: '1865년 텍사스에서 노예 해방이 선포된 것을 기념하는 날이에요. 6월 19일입니다.' },
+        { ko: '독립기념일', desc: '1776년 독립선언을 기념하는 날이에요. 7월 4일입니다.' },
+        { ko: '노동절', desc: '노동자를 기리는 날이에요. 매년 9월 첫째 월요일입니다.' },
+        { ko: '추수감사절', desc: '한 해의 수확에 감사하는 날이에요. 매년 11월 넷째 목요일입니다.' },
+        { ko: '크리스마스', desc: '성탄절이에요. 12월 25일입니다.' }
     ];
     function holidayInfo(reason) {
         const name = (reason || '').trim();
         if (!name) return { name: '휴장', desc: '미국 증시 휴장일이에요.' };
-        const lower = name.toLowerCase();
-        const hit = HOLIDAY_INFO.find(h => h.ko === name || h.en.some(k => lower.includes(k)));
+        const hit = HOLIDAY_INFO.find(h => h.ko === name);
         if (hit) return { name: hit.ko, desc: hit.desc };
         return { name, desc: '미국 증시 휴장일이에요.' };
     }
@@ -7263,7 +7439,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const info = dayInfo(y, m, d), wd = (first + d - 1) % 7;
             const weekend = wd === 0 || wd === 6;
             const c = [wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', weekend ? 'off' : '', (!info.trading && !weekend) ? 'hol' : '', info.early ? 'early' : '', (isCur && d === today.d) ? 'today' : ''].filter(Boolean).join(' ');
-            const hasTip = (!info.trading && !weekend) || info.early;
+            const hasTip = (!info.trading && !weekend) || info.early || !!info.warn;
             h += '<span class="' + c + '"' + (hasTip ? ' data-cal-day="' + y + '-' + P2(m) + '-' + P2(d) + '"' : '') + '><i>' + d + '</i></span>';
         }
         return h + '</div><div class="us-cal-legend"><span><b style="background:#ef4444"></b>휴장</span><span><b style="background:#f59e0b"></b>조기폐장</span></div>';
@@ -7308,21 +7484,27 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const info = dayInfo(y, m, d), wd = U(y, m - 1, d).getUTCDay();
         const weekend = wd === 0 || wd === 6;
         const isHol = !info.trading && !weekend, isEarly = !!info.early;
-        if (!isHol && !isEarly) { hideCalTip(); return; }
+        if (!isHol && !isEarly && !info.warn) { hideCalTip(); return; }
         const close = hm(info.closeMin || 780);
-        if (isHol) {
+        if (!isHol && !isEarly && info.warn) {
+            calTipDate.textContent = y + '년 ' + m + '월 ' + d + '일 ' + WD[wd] + '요일';
+            calTipName.textContent = '달력 정보가 서로 달라요';
+            calTipBadge.textContent = '확인 필요'; calTipBadge.classList.add('early');
+            calTipDesc.textContent = info.warn;
+            calTipFoot.textContent = '잘못된 휴장 판정으로 데이터가 깨지지 않게 규칙을 우선해요';
+        } else if (isHol) {
             const h = holidayInfo(info.reason);
             calTipDate.textContent = y + '년 ' + m + '월 ' + d + '일 ' + WD[wd] + '요일';
             calTipName.textContent = h.name;
             calTipBadge.textContent = '휴장'; calTipBadge.classList.remove('early');
-            calTipDesc.textContent = h.desc;
+            calTipDesc.textContent = h.desc + (info.warn ? ' ' + info.warn : '');
             calTipFoot.textContent = 'NYSE 휴장 · 정규장·프리·애프터 모두 쉼';
         } else {
             const reason = earlyReason(y, m, d);
             calTipDate.textContent = y + '년 ' + m + '월 ' + d + '일 ' + WD[wd] + '요일';
             calTipName.textContent = reason ? reason + ' · 조기 폐장' : '조기 폐장';
             calTipBadge.textContent = '조기폐장'; calTipBadge.classList.add('early');
-            calTipDesc.textContent = '정규장이 평소보다 일찍, ' + close + '에 끝나는 날이에요.' + (reason === '추수감사절 다음날' ? ' 블랙프라이데이입니다.' : '');
+            calTipDesc.textContent = '정규장이 평소보다 일찍, ' + close + '에 끝나는 날이에요.' + (reason === '추수감사절 다음날' ? ' 블랙프라이데이입니다.' : '') + (info.warn ? ' ' + info.warn : '');
             calTipFoot.textContent = '정규장 ' + close + ' 조기 폐장 (ET)';
         }
         calTip.classList.add('show');
@@ -7474,13 +7656,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         else if (rel < after) { status = '애프터'; cls = 's-after'; }
         else if (rel < END) { status = '휴식/휴장'; cls = 's-off'; }
         else { status = '휴식/휴장'; cls = 's-off'; }
-        // 실시간 상태: 정규장 시간인데 거래소가 닫혀 있다면(거래 중단 등) 반영.
-        // 단, 개장 직후에는 Finnhub가 아직 isOpen=false를 줄 수 있어(개장 경계에서
-        // 새로 받아온 값도 마찬가지) 정규장 알림이 휴장으로 뒤집혔다가 60초 주기
-        // 재조회에서 돌아온다. 개장 후 3분 안에는 isOpen=false만으로 휴장 처리하지
-        // 않는다. 진짜 휴장일은 위 binfo.trading(달력 규칙+휴장 정보)으로 이미
-        // 걸러지므로 이 유예로 휴장일이 정규장으로 보이지는 않는다.
-        if (API.live && API.live.date === etIso(now) && binfo.trading && !nightNow && rel >= OPEN + 3 && rel < bclose && API.live.isOpen === false && API.live.atMin >= OPEN) { status = '휴식/휴장'; cls = 's-off'; }
         // 개장 경계를 넘었는데 실시간 값이 개장 전 것이면 즉시 한 번 새로 받아온다(하루 한 번)
         checkSessionChange(status, now, t);
         checkPreOpen(binfo.trading, D, (OPEN - rel) * 60 - t.s, now, t);
@@ -7489,9 +7664,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         let badge, sub = '';
         if (info.trading) { badge = '<span class="us-badge open">개장일</span>'; if (info.early) badge = '<span class="us-badge early">조기폐장 ' + hm(close) + '</span>'; }
         else { badge = '<span class="us-badge closed">휴장</span>'; if (t.wd !== 0 && t.wd !== 6) sub = '<span class="us-sub">' + info.reason + '</span>'; }
+        if (info.warn) sub = '<span class="us-sub">달력 정보가 서로 달라요</span>';
         if (!dateCard.firstChild) dateCard.innerHTML = '<div class="us-top"></div><div class="us-date-row"></div><div class="us-cal"></div>';
-        const srcTxt = { rules: '규칙 기반', ok: '● 실시간', cache: '저장된 값', err: '⚠ 연동 오류' }[API.status];
-        const topKey = API.status + '|' + srcTxt;
+        const topKey = 'rules';
         if (dateCard._topKey !== topKey) { dateCard._topKey = topKey; dateCard.children[0].innerHTML = '<div class="us-label">미국 증시 · 뉴욕 기준</div>'; }
         const rowKey = t.y + '-' + t.m + '-' + t.d + '|' + WD[t.wd] + '|' + sub + '|' + badge;
         if (dateCard._rowKey !== rowKey) { dateCard._rowKey = rowKey; dateCard.children[1].innerHTML = '<div class="us-date">' + t.y + '.' + P2(t.m) + '.' + P2(t.d) + ' <span class="us-wd">' + WD[t.wd] + '요일</span></div><div class="us-date-badges">' + sub + badge + '</div>'; }
@@ -7928,17 +8103,18 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
   // 기기별로 두는 값(동기화 제외): 시세 캐시, 차트 탭/페이지, 통화 선택 등
   const IGNORE = new Set(['atrPositionSizing_lastQuote', 'atrPositionSizing_marketTf', 'atrPositionSizing_marketPage', 'atrPositionSizing_marketGroup', 'atrPositionSizing_currency']);
   // API 키·토큰은 일반 동기화 문서가 아니라 본인만 읽는 private 문서에 따로 둡니다.
-  const PRIVATE_FIELDS = { 'atrPositionSizing_alpacaKey': 'alpacaKey', 'atrPositionSizing_alpacaSecret': 'alpacaSecret', 'atrPositionSizing_finnhubKey': 'finnhubKey', 'mbDailyGithubToken': 'githubToken', 'mbDailyGithubRepo': 'githubRepo' };
-  const isSync = k => typeof k === 'string' && k.startsWith('atrPositionSizing_') && !IGNORE.has(k) && !(k in PRIVATE_FIELDS);
+  const PRIVATE_FIELDS = { 'atrPositionSizing_alpacaKey': 'alpacaKey', 'atrPositionSizing_alpacaSecret': 'alpacaSecret', 'mbDailyGithubToken': 'githubToken', 'mbDailyGithubRepo': 'githubRepo' };
+  // 키·시크릿·토큰으로 끝나는 값은 일반 동기화에 절대 넣지 않습니다(옛 키가 남아 있어도 마찬가지).
+  const isSync = k => typeof k === 'string' && k.startsWith('atrPositionSizing_') && !IGNORE.has(k) && !(k in PRIVATE_FIELDS) && !/(?:Key|Secret|Token)$/.test(k);
   const collect = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isSync(k)) o[k] = localStorage.getItem(k); } return o; };
 
-  // Finnhub 키는 계정별로만 기억합니다. Firestore 동기화 문서(users/{uid}/sync/data)는
+  // API 키·토큰은 계정별로만 기억합니다. Firestore 동기화 문서(users/{uid}/sync/data)는
   // 계정(uid)마다 따로 있어서, 다른 계정의 문서에는 절대 들어가지 않습니다.
   // 다만 같은 브라우저에서 계정을 바꾸면 localStorage에 남은 이전 계정 키가
   // 새 계정 문서로 올라가는 것을 막아야 해서, 계정이 바뀔 때 로컬 키를 지웁니다.
-  const FH_KEYS = ['atrPositionSizing_finnhubKey', 'atrFinnhubKey', 'atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret', 'mbDailyGithubToken', 'mbDailyGithubRepo'];
+  const ACCOUNT_KEYS = ['atrPositionSizing_alpacaKey', 'atrPositionSizing_alpacaSecret', 'mbDailyGithubToken', 'mbDailyGithubRepo'];
   let suppressKeyPush = false;
-  const clearLocalFhKeys = () => { suppressKeyPush = true; try { FH_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} suppressKeyPush = false; try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} };
+  const clearLocalAccountKeys = () => { suppressKeyPush = true; try { ACCOUNT_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} suppressKeyPush = false; try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} };
   let lastSyncUid = null;
 
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -7984,7 +8160,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     Object.keys(PRIVATE_FIELDS).forEach(k => { if (remote[k]) legacyKeys[k] = remote[k]; });
     maybeMigrateLegacyKeys();
     lastJson = json;
-    if (changed) { try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
+    if (changed) { try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
     if (changed) {
       try { if (typeof loadInputs === 'function') loadInputs(); if (typeof calculate === 'function') calculate(); }
       catch (e) { console.warn('화면 갱신 실패', e); }
@@ -8016,7 +8192,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
       if (!v && localStorage.getItem(local)) { rawRemove.call(localStorage, local); changed = true; }
     }
     suppressKeyPush = false;
-    if (changed) { try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
+    if (changed) { try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {} }
   }
   function maybeMigrateLegacyKeys() {
     if (!keyLoaded || !keyRef) return;
@@ -8027,7 +8203,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     suppressKeyPush = true;
     legacy.forEach(k => rawSet.call(localStorage, k, legacyKeys[k]));
     suppressKeyPush = false;
-    try { window.dispatchEvent(new Event('finnhub-key-changed')); window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
+    try { window.dispatchEvent(new Event('alpaca-key-changed')); } catch (e) {}
     pushKeys();
   }
   function startAccountKeys(user) {
@@ -8172,10 +8348,10 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 
   onAuthStateChanged(auth, user => {
     const boot = $('cloudBoot'); if (boot) { boot.dataset.done = '1'; boot.remove(); }
-    // 계정이 바뀌었으면(로그아웃 포함) 이전 계정의 Finnhub·Alpaca 키를 이 기기에서 지웁니다.
+    // 계정이 바뀌었으면(로그아웃 포함) 이전 계정의 Alpaca 키·토큰을 이 기기에서 지웁니다.
     // 같은 계정으로 다시 들어온 경우에는 지우지 않아요. 클라우드에서 다시 받아옵니다.
     const newUid = user ? user.uid : null;
-    if (newUid !== lastSyncUid) clearLocalFhKeys();
+    if (newUid !== lastSyncUid) clearLocalAccountKeys();
     lastSyncUid = newUid;
     window.__breadthAdmin = user
       ? { isAdmin: isAdminEmail(user.email), getIdToken: () => user.getIdToken() }
@@ -8432,9 +8608,9 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     </div>
     <div class="stock-chart-keypanel" id="stockChartKeyPanel">
         <label for="stockChartAlpacaKey">Alpaca 키</label>
-        <input type="password" id="stockChartAlpacaKey" placeholder="API Key ID" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="stockChartAlpacaKey" title="키 보기" aria-label="키 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
+        <input type="password" id="stockChartAlpacaKey" placeholder="API Key ID" autocomplete="off"><button type="button" class="key-eye-btn" data-eye-for="stockChartAlpacaKey" title="키 보기" aria-label="키 보기"><svg class="key-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="key-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
         <label for="stockChartAlpacaSecret">시크릿</label>
-        <input type="password" id="stockChartAlpacaSecret" placeholder="Secret Key" autocomplete="off"><button type="button" class="fh-eye-btn" data-eye-for="stockChartAlpacaSecret" title="시크릿 보기" aria-label="시크릿 보기"><svg class="fh-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="fh-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
+        <input type="password" id="stockChartAlpacaSecret" placeholder="Secret Key" autocomplete="off"><button type="button" class="key-eye-btn" data-eye-for="stockChartAlpacaSecret" title="시크릿 보기" aria-label="시크릿 보기"><svg class="key-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg><svg class="key-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
         <button type="button" id="stockChartAlpacaSave">저장·연결</button>
         <button type="button" id="stockChartAlpacaClear">지우기</button>
         <a href="https://app.alpaca.markets/paper/dashboard/overview" target="_blank" rel="noopener noreferrer">Alpaca API 받기 ↗</a>
@@ -9839,7 +10015,7 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
 </script>
 
 <script>
-// Alpaca 키·시크릿 눈 버튼: Finnhub 키와 같은 방식(점 표시 ↔ 그대로 보기)
+// Alpaca 키·시크릿 눈 버튼 (점 표시 ↔ 그대로 보기)
 (function () {
     document.querySelectorAll('[data-eye-for]').forEach(function (btn) {
         var input = document.getElementById(btn.getAttribute('data-eye-for'));
