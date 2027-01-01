@@ -6664,7 +6664,9 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (pts[i].est) { pts[i].up = Math.max(pts[i].up, pts[i-1].up); pts[i].down = Math.max(pts[i].down, pts[i-1].down); }
         }
   // 마감된 날은 차트 마지막 봉을 카드의 마감 확정 개수에 맞춘다.
-  const fin = dayDone ? readNhNlFinal(sess.date) : null;
+  // 확정 저장본이 없으면 카드가 지금 표시하는 같은 날짜의 목록을 기준으로 한다.
+  const card = nhnlLists && nhnlLists.date === (sess && sess.date) && (nhnlLists.nhCount || nhnlLists.nlCount) ? nhnlLists : null;
+  const fin = dayDone ? (readNhNlFinal(sess.date) || card) : null;
   if (fin && pts.length) {
     const up = fin.nh.length, down = fin.nl.length;
     pts = pts.map(pt => ({ ...pt, up: Math.min(pt.up, up), down: Math.min(pt.down, down) }));
