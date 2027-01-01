@@ -5443,12 +5443,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 325 -> 326처럼 바뀔 수 있다.
     function readNhNlFinal(date) {
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlFinal11') || 'null');
+            const o = JSON.parse(localStorage.getItem('nhnlFinal12') || 'null');
             return o && o.date === date && Array.isArray(o.nh) && Array.isArray(o.nl) ? o : null;
         } catch (e) { return null; }
     }
     function saveNhNlFinal(date, nhList, nlList, complete) {
-        try { localStorage.setItem('nhnlFinal11', JSON.stringify({ date, nh: nhList, nl: nlList, complete: !!complete })); } catch (e) {}
+        try { localStorage.setItem('nhnlFinal12', JSON.stringify({ date, nh: nhList, nl: nlList, complete: !!complete })); } catch (e) {}
     }
     let nhnlHoldDate = null;   // 카드가 전날 값을 표시하는 동안 차트도 같은 날짜로 고정
     // 전날 확정값은 재계산하지 않는다. 마지막으로 표시하던 값을
@@ -5767,13 +5767,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                     for (const x of fin.nh) if (x && x.sym && !seenNh.has(x.sym)) { seenNh.add(x.sym); nhList.push(x); }
                     for (const x of fin.nl) if (x && x.sym && !seenNl.has(x.sym)) { seenNl.add(x.sym); nlList.push(x); }
                     nh = nhList.length; nl = nlList.length;
-                } else if (!preHold && rows.length > 1000) {
-                    // 프리장 시작 전(주말·휴장) 처음 불러온 값은 스캐너
-                    // 프리장 필드가 아직 전날 값이라 원래 표시값 그대로다.
-                    // 그 값을 확정값으로 저장해 프리장 대기 구간에 유지한다.
-                    // 프리장 대기 중 처음 연 경우에는 필드가 이미 비워져
-                    // 있어 저장하지 않는다(잘못된 값을 굳히지 않기 위해).
-                    saveNhNlFinal(nhnlTarget.date, nhList, nlList, true);
                 }
             } else if (nhnlTarget && nhnlTarget.date === todayStr && !preHold && rows.length > 1000) {
                 // 오늘 표시 중인 값을 계속 저장한다. 폐장 뒤 마지막 값이
@@ -6055,6 +6048,46 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         if (premarketHoldActive && isPremarketSession()) return nhnlSession({ ...p, min: 255 });
         return nhnlSession(p);
     }
+    // 지난 거래일의 후보 목록. 스캐너는 최신 거래일 값만 줘서, 전 종목의
+    // 그날 일봉과 그 전 52주 일봉을 Alpaca에서 받아 만든다.
+    // 프리장에서만 돌파한 종목을 위해 10% 여유를 두고, 실제 돌파는 5분봉으로 확인한다.
+    async function pastDayCandidates(date, keys, toAlpaca) {
+        const j = await scan('america', {
+            symbols: { query: { types: ['stock', 'dr', 'fund'], exchanges: ['NYSE', 'NASDAQ', 'AMEX'] }, tickers: [] },
+            markets: ['america'],
+            columns: ['high', 'low', 'price_52_week_high', 'price_52_week_low', 'type', 'typespecs'],
+            range: [0, 20000],
+        });
+        const all = finvizUniverse(j.data).map(r => ({ sym: r.s.split(':').pop(), h52: r.d[2], l52: r.d[3] }));
+        const day = {};
+        const fetchDay = async chunk => {
+            const res = await alpacaFetch('https://data.alpaca.markets/v2/stocks/bars?symbols=' + encodeURIComponent(chunk.map(x => toAlpaca(x.sym)).join(',')) +
+                '&timeframe=1Day&start=' + date + '&end=' + encodeURIComponent(new Date(Math.min(nyTimeToUtc(date, 1200).getTime(), Date.now() - 16 * 60000)).toISOString()) +
+                '&limit=10000&feed=sip&adjustment=split', keys);
+            if (!res.ok) {
+                if (res.status !== 400 && res.status !== 422) throw new Error('Alpaca 일봉 ' + res.status);
+                if (chunk.length > 1) {
+                    const half = Math.ceil(chunk.length / 2);
+                    await fetchDay(chunk.slice(0, half)); await fetchDay(chunk.slice(half));
+                }
+                return;
+            }
+            const bars = (await res.json()).bars || {};
+            for (const sym in bars) day[sym] = bars[sym][0];
+        };
+        for (let i = 0; i < all.length; i += 200) await fetchDay(all.slice(i, i + 200));
+        // 52주 값에는 그 뒤 거래일도 섞여 있어 넉넉히(20%) 먼저 거른다.
+        const near = all.filter(x => { const b = day[toAlpaca(x.sym)]; return b && (b.h >= x.h52 * 0.8 || b.l <= x.l52 * 1.2); });
+        await loadThresholds(date, near.map(x => toAlpaca(x.sym)), keys);
+        const nh = [], nl = [];
+        for (const x of near) {
+            const b = day[toAlpaca(x.sym)], t = nhnlThr.get(date + '|' + toAlpaca(x.sym));
+            if (!t) continue;
+            if (b.h > t.h * 0.9) nh.push({ sym: x.sym, thr: t.h });
+            if (b.l < t.l * 1.1) nl.push({ sym: x.sym, thr: t.l });
+        }
+        return { nh, nl, nhCount: nh.length, nlCount: nl.length, date };
+    }
     // 기준선은 '전일까지 52주 고가/저가'. 5분봉과 같은 Alpaca 일봉(분할 반영)으로 계산한다.
     const nhnlThr = new Map();   // 거래일|종목 -> {h, l}
     async function loadThresholds(date, syms, keys) {
@@ -6185,7 +6218,19 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 목록은 시장 강도 갱신이 이미 받아 둔 것을 쓴다. 새로고침 직후처럼
             // 아직 목록이 없으면 저장본 목록으로 그리고, 새 종목 확인은 시장 강도
             // 목록이 도착한 다음 주기에 한다(전 종목 스캐너 조회를 또 하지 않는다).
-            let lists = (nhnlLists && nhnlLists.date === date) ? nhnlLists : null;
+            const toAlpaca = sym => {
+      const m = sym.match(/^(.+)\/P([A-Z]?)$/);
+      return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.');
+    };
+    const isPast = date !== p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
+    const rebuild = isPast && !readNhNlFinal(date);
+    let lists = (!isPast && nhnlLists && nhnlLists.date === date) ? nhnlLists : null;
+    if (rebuild) {
+      nhnlMsg = '지난 거래일 전 종목 일봉을 받는 중… 몇 분 걸릴 수 있어요.';
+      drawNhNl();
+      lists = await pastDayCandidates(date, keys, toAlpaca);
+      nhnlEst = null;
+    }
             if (!lists) {
                 const fin = readNhNlFinal(date);
                 if (fin) lists = { nh: fin.nh, nl: fin.nl, nhCount: fin.nh.length, nlCount: fin.nl.length, date };
@@ -6243,10 +6288,6 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 if (!(nhnlData && nhnlData.pts.length)) nhnlMsg = '아직 역산할 5분봉이 없어요. 프리장 시작 15분 뒤부터 그려져요 (무료 데이터 15분 지연).';
                 return;
             }
-            const toAlpaca = sym => {
-                const m = sym.match(/^(.+)\/P([A-Z]?)$/);
-                return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.');
-            };
             // 문턱값도 저장본에 있어 새로고침 뒤 일봉을 다시 받지 않는다.
             for (const x of all) {
                 const e = entries[x.sym + '|' + x.side];
@@ -6356,7 +6397,14 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
                 // IEX 공백 구간의 극값으로 SIP 도달(e[0])을 만들지 않는다.
                 if (e[4] != null && e[1] != null && (x.side === 0 ? e[4] > e[1] : e[4] < e[1]) && (!isToday || e[5] <= sipLastM)) e[0] = e[5];
             }
-            nhnlEst = {
+            if (rebuild) {
+      const hit = side => x => { const e = entries[x.sym + '|' + side]; return !!e && e[0] != null; };
+      const nh = lists.nh.filter(hit(0)), nl = lists.nl.filter(hit(1));
+      lists = { nh, nl, nhCount: nh.length, nlCount: nl.length, date };
+      if (nh.length || nl.length) saveNhNlFinal(date, nh, nl, true);
+      nhnlLists = lists;
+    }
+    nhnlEst = {
                 date, closeMin: sess.closeMin, entries,
                 nhSyms: lists.nh.map(x => x.sym), nlSyms: lists.nl.map(x => x.sym),
                 at: Date.now(), sipLastM, lastM, iexLastM,
