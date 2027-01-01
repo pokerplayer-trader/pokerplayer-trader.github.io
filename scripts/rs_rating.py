@@ -33,7 +33,9 @@
     예: '상승 (50)' / '하락 (50)' / '횡보 (50)'. 50일선도 없으면 '-'로 표시됩니다.
   ADR(%) : 최근 20거래일 (고가/저가 - 1)의 평균 x 100 (쿨라매기식 하루 평균 변동폭)
 
-[결과 파일]  (생성되는 파일 전부, 이 파일이 있는 폴더 아래 오늘 날짜 폴더에 저장됩니다)
+[결과 파일]  (생성되는 파일 전부, 이 파일이 있는 폴더 아래 가격 기준 거래일 폴더에 저장됩니다.
+              파일명 날짜와 폴더 날짜가 같은 기준입니다. 예: 금요일 마감 후 주말에 돌리면
+              실행한 날이 아니라 금요일 폴더에 저장됩니다)
   예: 2026.12.12/RS_Rating_2026-12-12.csv   : 최종 결과
       2026.12.12/RS_excluded_2026-12-12.csv : 제외된 종목과 '제외 사유' 목록
       2026.12.12/RS_download_failed_2026-12-12.csv
@@ -42,8 +44,10 @@
       2026.12.12/industry_cache.json        : 업종 캐시
       2026.12.12/short_cache.json           : 공매도 비율 캐시
       2026.12.12/name_cache.json            : 종목명 캐시 (Yahoo Finance 이름)
-  * 날짜 폴더가 없으면 자동으로 만들고, 같은 날 다시 실행하면 같은 폴더를 재사용합니다.
-  * 날짜가 바뀌면 새 폴더에서 시작하므로, 업종/공매도 캐시도 그날 새로 조회합니다.
+  * 거래일 폴더가 없으면 자동으로 만들고, 같은 거래일 기준으로 다시 실행하면
+    (주말·휴일에 다시 돌려도) 같은 폴더를 재사용합니다.
+  * 거래일이 바뀌면 새 폴더에서 시작하므로, 업종/공매도 캐시도 그 거래일 기준으로
+    새로 조회합니다. 가격 캐시는 이전 거래일 폴더 것을 이어받습니다.
 
 [실행 방법]
   python rs_rating.py
@@ -183,12 +187,42 @@ try:
     TODAY = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
 except Exception:
     TODAY = datetime.today().strftime("%Y-%m-%d")
-# 생성 파일(CSV, 캐시 json) 전부는 스크립트 폴더 아래 오늘 날짜 폴더(예: 2026.12.12)에 저장
-OUTPUT_DIR = Path(os.environ.get("RS_OUTPUT_DIR") or (SCRIPT_DIR / TODAY.replace("-", ".")))
+# 생성 파일(CSV, 캐시 json) 전부는 스크립트 폴더 아래 가격 기준 거래일
+# 폴더(예: 2026.12.12)에 저장합니다. 파일명 날짜와 폴더 날짜를 같은
+# 기준으로 맞추기 위해, 폴더는 실행한 날(TODAY)이 아니라 가격 기준
+# 거래일(_probe_target_date: SPY 마지막 봉 날짜)로 정합니다.
+# 그래서 주말·휴일에 돌려도 마지막 거래일 폴더에 저장되고, 같은 거래일
+# 기준으로 다시 돌리면 같은 폴더의 캐시를 재사용합니다.
+# RS_OUTPUT_DIR가 있으면(GitHub Actions 워크플로의 임시 폴더) 그 폴더를
+# 그대로 씁니다. 워크플로가 결과 파일만 거래일 폴더로 옮겨 갑니다.
+_RS_OUTPUT_DIR_ENV = os.environ.get("RS_OUTPUT_DIR")
+OUTPUT_DIR = Path(_RS_OUTPUT_DIR_ENV) if _RS_OUTPUT_DIR_ENV else None
+_OUTPUT_BASIS_DATE = None  # 폴더 기준 날짜 = 가격 기준 거래일 (YYYY-MM-DD)
+
+
+def _basis_date_str() -> str:
+    """폴더·캐시 날짜 기준인 가격 기준 거래일 (YYYY-MM-DD).
+    아직 정해지지 않았으면 실행한 날(TODAY)을 예비값으로 씁니다."""
+    if _OUTPUT_BASIS_DATE:
+        return _OUTPUT_BASIS_DATE
+    # _price_target_date는 아래에서 정의되지만, 이 함수는 모듈을 다 읽은
+    # 뒤에만 불리므로 그때는 이미 있습니다.
+    target = globals().get("_price_target_date")
+    if target is not None:
+        return target.strftime("%Y-%m-%d")
+    return TODAY
 
 
 def ensure_output_dir() -> Path:
-    """오늘 날짜 폴더를 만들고(있으면 그대로 사용) 그 경로를 반환"""
+    """가격 기준 거래일 폴더를 만들고(있으면 그대로 사용) 그 경로를 반환.
+    폴더를 처음 정할 때 가격 기준 거래일을 한 번 확인합니다
+    (_probe_target_date는 한 번만 조회하고 재사용합니다)."""
+    global OUTPUT_DIR, _OUTPUT_BASIS_DATE
+    if OUTPUT_DIR is None:
+        # _probe_target_date 안에서 이 함수를 다시 부르지만, 그때는
+        # _price_target_date가 이미 정해져 있어 바로 돌아옵니다.
+        _OUTPUT_BASIS_DATE = _probe_target_date().strftime("%Y-%m-%d")
+        OUTPUT_DIR = SCRIPT_DIR / _OUTPUT_BASIS_DATE.replace("-", ".")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     return OUTPUT_DIR
 
@@ -544,9 +578,12 @@ def _save_price_meta(complete: bool) -> None:
 
 
 def _prev_price_cache_dir():
-    """오늘 폴더에 가격 캐시가 없으면 가장 최근 이전 날짜 폴더를 찾음.
-    (자정 넘어 실행하면 어제 받은 캐시를 버리고 전부 다시 받는 것 방지.
-     종목별 마지막 날짜 검사가 있어 오래된 값은 어차피 다시 받음)"""
+    """기준 거래일 폴더에 가격 캐시가 없으면 가장 최근 이전 거래일 폴더를 찾음.
+    (거래일이 바뀌어 새 폴더에서 시작해도 이전에 받은 가격 캐시를 버리고
+     전부 다시 받는 것 방지. 종목별 마지막 날짜 검사가 있어 오래된 값은
+     어차피 다시 받음)"""
+    if OUTPUT_DIR is None:
+        ensure_output_dir()
     try:
         cands = [d for d in OUTPUT_DIR.parent.iterdir()
                  if d.is_dir() and d.name < OUTPUT_DIR.name
@@ -1220,8 +1257,8 @@ def _save_cap_cache(caps: dict) -> None:
 
 def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
     """최종 통과한 종목의 Industry, 공매도 비율, 종목명을 yfinance에서 조회해 채움.
-    - Industry: 오늘 날짜 폴더의 industry_cache.json 에 저장 (같은 날 다시 실행하면 재사용)
-    - 공매도 비율: 오늘 날짜 폴더의 short_cache.json 에 '오늘 날짜'로 저장 (같은 날 다시 실행하면 이어서 진행)
+    - Industry: 기준 거래일 폴더의 industry_cache.json 에 저장 (같은 거래일 기준으로 다시 실행하면 재사용)
+    - 공매도 비율: 기준 거래일 폴더의 short_cache.json 에 '기준 거래일'로 저장 (같은 거래일 기준으로 다시 실행하면 이어서 진행)
     - 종목명: 같은 조회 응답의 Yahoo 이름(longName)을 name_cache.json 에 저장.
       Yahoo 이름이 없거나 조회에 실패하면 거래소 이름(꼬리 정리본)을 그대로 씀
     - Yahoo가 차단해서 실패한 종목은 쉬었다가 최대 3번 다시 조회
@@ -1233,17 +1270,20 @@ def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
     short_cache = _load_json(short_path)   # {티커: [날짜, 값]}
     name_cache = _load_json(name_path)     # {티커: Yahoo 종목명}
 
+    # 공매도 캐시 날짜도 폴더와 같은 가격 기준 거래일로 맞춥니다.
+    # 주말에 다시 돌려도 같은 거래일 폴더의 캐시를 그대로 이어 씁니다.
+    basis_date = _basis_date_str()
     tickers = df["Ticker"].tolist()
     short_map: dict[str, float | None] = {}
     for t in tickers:
         v = short_cache.get(t)
-        if v and v[0] == TODAY:
+        if v and v[0] == basis_date:
             short_map[t] = v[1]
     # 업종이 빈 문자열인 종목은 "조회는 성공했지만 Yahoo에 업종이 없는 종목"이라
     # 캐시에 빈 값으로 남겨 두고 다시 조회하지 않습니다 (industry_perf.py와 동일).
     todo = [t for t in tickers
             if t not in short_map or t not in cache or t not in name_cache]
-    print(f"      업종/공매도/종목명: 전체 {len(tickers):,}개 중 오늘 이미 받아둔 {len(tickers) - len(todo):,}개는 건너뛰고 {len(todo):,}개 조회")
+    print(f"      업종/공매도/종목명: 전체 {len(tickers):,}개 중 이미 받아둔 {len(tickers) - len(todo):,}개는 건너뛰고 {len(todo):,}개 조회")
 
     def save_caches():
         cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
@@ -1265,7 +1305,7 @@ def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
                 if ok:
                     cache[t] = ind  # 빈 업종도 "확인 완료"로 저장해 재조회 방지
                     short_map[t] = sp
-                    short_cache[t] = [TODAY, sp]
+                    short_cache[t] = [basis_date, sp]
                     name_cache[t] = name
                     if cap:
                         cap_map[t] = cap
@@ -1478,7 +1518,7 @@ def save_csv(df: pd.DataFrame, preliminary: bool = False) -> str:
     # 주말·휴일에 돌려도 마지막 거래일 파일명으로 저장된다.
     global BASIS_DATE
     basis = str(out["Price_Date"].max()) if len(out) else ""
-    BASIS_DATE = basis if re.fullmatch(r"\d{4}-\d{2}-\d{2}", basis) else TODAY
+    BASIS_DATE = basis if re.fullmatch(r"\d{4}-\d{2}-\d{2}", basis) else _basis_date_str()
     path = ensure_output_dir() / f"RS_Rating_{BASIS_DATE}.csv"
     tmp = path.with_suffix(".csv.tmp")
     out.to_csv(tmp, index=False, encoding="utf-8-sig")  # 엑셀에서 안 깨지게
@@ -1505,7 +1545,7 @@ def save_excluded(final_tickers=None):
                   f"{len(missing):,}개를 제외 목록에 사유와 함께 넣었습니다: "
                   f"{sorted(missing)[:10]}")
     rows = [{"Ticker": t, "Name": NAMES.get(t, ""), "Reason": r} for t, r in sorted(EXCLUDED.items())]
-    path = ensure_output_dir() / f"RS_excluded_{BASIS_DATE or TODAY}.csv"
+    path = ensure_output_dir() / f"RS_excluded_{BASIS_DATE or _basis_date_str()}.csv"
     pd.DataFrame(rows).to_csv(path, index=False, encoding="utf-8-sig")
     print(f"      제외 종목과 사유 저장 -> {path}  ({len(rows):,}개)")
 
@@ -1534,7 +1574,7 @@ def save_download_failures(stage: str = ""):
             "Failed": " / ".join(items),
             "Reason": reason,
         })
-    date = BASIS_DATE or _DOWNLOAD_FAILED_BASIS or TODAY
+    date = BASIS_DATE or _DOWNLOAD_FAILED_BASIS or _basis_date_str()
     path = ensure_output_dir() / f"RS_download_failed_{date}.csv"
     tmp = path.with_suffix(".csv.tmp")
     pd.DataFrame(
