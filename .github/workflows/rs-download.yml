@@ -51,6 +51,8 @@ jobs:
           shutil.copyfile(cands[-1], os.path.join(dest, f"RS_Rating_{basis}.csv"))
           for p in glob.glob(os.path.join(tmp, "RS_excluded_*.csv")):
               shutil.copyfile(p, os.path.join(dest, f"RS_excluded_{basis}.csv"))
+          for p in glob.glob(os.path.join(tmp, "RS_download_failed_*.csv")):
+              shutil.copyfile(p, os.path.join(dest, f"RS_download_failed_{basis}.csv"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"date={basis}\n")
           print("거래일 폴더:", dest)
