@@ -36,6 +36,9 @@
 [결과 파일]  (생성되는 파일 전부, 이 파일이 있는 폴더 아래 오늘 날짜 폴더에 저장됩니다)
   예: 2026.12.12/RS_Rating_2026-12-12.csv   : 최종 결과
       2026.12.12/RS_excluded_2026-12-12.csv : 제외된 종목과 '제외 사유' 목록
+      2026.12.12/RS_download_failed_2026-12-12.csv
+                                            : 주가/업종/공매도/이름을 못 받은 종목 기록
+                                              (기록용 파일이며 결과 파일은 그대로 둡니다)
       2026.12.12/industry_cache.json        : 업종 캐시
       2026.12.12/short_cache.json           : 공매도 비율 캐시
       2026.12.12/name_cache.json            : 종목명 캐시 (Yahoo Finance 이름)
@@ -194,6 +197,10 @@ BASIS_DATE = None  # 가격 기준 날짜(마지막 미국 거래일). save_csv�
 EXCLUDED: dict[str, str] = {}
 NAMES: dict[str, str] = {}
 ALL_CANDIDATES: set[str] = set()  # 최종 대조용: 후보였는데 결과에도 제외 목록에도 없는 종목 찾기
+# 못 받은 종목 기록용 (티커 -> {항목: 사유}). 결과·제외 파일은 바꾸지 않고
+# RS_download_failed_날짜.csv 에 따로만 적습니다.
+DOWNLOAD_FAILED: dict[str, dict[str, str]] = {}
+_DOWNLOAD_FAILED_BASIS = None  # 기록 파일 날짜 (가격 기준 날짜를 못 정했을 때의 예비값)
 
 
 def norm(sym) -> str:
@@ -315,6 +322,12 @@ def clean_name(name) -> str:
 
 def drop(ticker: str, reason: str):
     EXCLUDED.setdefault(ticker, reason)  # 가장 먼저 걸린 사유를 기록
+
+
+def record_download_failure(ticker: str, item: str, reason: str):
+    """못 받은 항목을 기록 파일용으로 모아 둠 (같은 항목은 먼저 적힌 사유 유지).
+    예: 조회 실패로 먼저 적힌 업종을 나중에 '값 없음'으로 덮지 않습니다."""
+    DOWNLOAD_FAILED.setdefault(ticker, {}).setdefault(item, reason)
 
 
 # ============================================================
@@ -839,6 +852,7 @@ def _run_pass(tickers: list[str], batch_size: int, start: str):
 
 
 def calculate_returns(tickers: list[str]) -> pd.DataFrame:
+    global _DOWNLOAD_FAILED_BASIS
     print("[3/5] 주가 다운로드 및 수익률 계산 중...")
     target = _probe_target_date()
     start = (datetime.today() - timedelta(days=420)).strftime("%Y-%m-%d")
@@ -856,8 +870,16 @@ def calculate_returns(tickers: list[str]) -> pd.DataFrame:
 
     for t in failed:
         drop(t, "주가 다운로드 실패 (Yahoo 차단/응답 없음 또는 상장폐지). 나중에 다시 실행해 보세요")
+        record_download_failure(
+            t, "주가",
+            "주가 다운로드 실패 (Yahoo 차단/응답 없음 또는 상장폐지)")
 
     df = pd.DataFrame(rows)
+    # 기록 파일 날짜는 실행한 날이 아니라 가격 기준 날짜로 맞춥니다.
+    _DOWNLOAD_FAILED_BASIS = (
+        str(df["Price_Date"].max())
+        if len(df) and "Price_Date" in df.columns
+        else target.strftime("%Y-%m-%d"))
     print(f"      -> 6개월치 데이터가 있는 종목 {len(df):,}개 (다운로드 최종 실패 {len(failed):,}개)")
     # 가격 기준 날짜를 화면에 찍어, 밀린 데이터면 바로 보이게 함
     if len(df) and "Price_Date" in df.columns:
@@ -869,11 +891,19 @@ def calculate_returns(tickers: list[str]) -> pd.DataFrame:
     if not _market_closed_for_target():
         print("      (미국 장중이라 기준 날짜 가격은 종가가 아닌 장중 가격입니다)")
     elif len(df) and "Price_Date" in df.columns:
-        stale_n = int((df["Price_Date"] < target.strftime("%Y-%m-%d")).sum())
+        stale = df[df["Price_Date"] < target.strftime("%Y-%m-%d")]
+        stale_n = len(stale)
         if stale_n:
             print(f"      !! 경고: {stale_n:,}종목은 {target:%Y-%m-%d} 최근 "
                   "정규장 가격을 받지 못해 이전 날짜 가격이 들어 있습니다. "
                   "결과 파일 Price_Date 열에서 확인 가능합니다.")
+            # 결과 파일에는 이전 날짜 가격으로 들어가지만, 최근 가격을
+            # 못 받은 사실은 기록 파일에 남깁니다 (거래가 없었을 수도 있음).
+            for t, price_date in zip(stale["Ticker"], stale["Price_Date"]):
+                record_download_failure(
+                    t, "주가",
+                    f"최근 거래일({target:%Y-%m-%d}) 가격을 받지 못해 "
+                    f"{price_date} 가격이 들어감 (거래가 없었을 수도 있음)")
     if _latest_filled:
         print(f"      ({target:%Y-%m-%d} 마지막 가격을 TradingView 스캐너 "
               f"정규장 종가로 {len(_latest_filled):,}종목 맞췄습니다)")
@@ -1259,6 +1289,8 @@ def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
     finally:
         save_caches()
 
+    failed_set = set(failed)
+
     # 스크리너에서 시가총액을 못 찾았던 종목은 같은 조회 응답의 값으로 채우고,
     # 여기서 시가총액 필터를 마저 적용합니다 (따로 조회하던 2분 대기가 없어짐).
     missing_cap = df["MarketCap"].isna()
@@ -1272,6 +1304,20 @@ def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
         drop(t, "시가총액 정보를 얻지 못함 (스크리너와 Yahoo 모두 실패)")
     for _, r in df[small].iterrows():
         drop(r["Ticker"], f"시가총액 필터: ${r['MarketCap']:,.0f} < ${MIN_MARKET_CAP:,.0f}")
+    # 시가총액 단계에서 빠지는 종목도, Yahoo 조회가 끝까지 실패해
+    # 실제로 못 받은 항목은 기록에 남깁니다 (이미 받아둔 항목은 제외).
+    for t in df.loc[no_cap | small, "Ticker"]:
+        if t not in failed_set:
+            continue
+        if not cache.get(t):
+            record_download_failure(
+                t, "업종", "Yahoo 조회 실패 (차단/응답 없음)")
+        if short_map.get(t) is None:
+            record_download_failure(
+                t, "공매도", "Yahoo 조회 실패 (차단/응답 없음)")
+        if not name_cache.get(t):
+            record_download_failure(
+                t, "이름", "Yahoo 조회 실패 (차단/응답 없음)")
     if no_cap.any() or small.any():
         df = df[~no_cap & ~small].copy()
         tickers = df["Ticker"].tolist()
@@ -1281,6 +1327,27 @@ def fill_industry(df: pd.DataFrame) -> pd.DataFrame:
     df["ShortPct_Float"] = df["Ticker"].map(short_map)
     # Yahoo 이름이 있으면 그걸 쓰고, 없으면 거래소 이름(꼬리 정리본) 유지
     df["Name"] = [name_cache.get(t) or n for t, n in zip(df["Ticker"], df["Name"])]
+    # 최종 파일에 빈칸으로 남은 항목을 기록합니다. 조회 자체가 끝까지
+    # 실패한 종목과, 조회는 됐지만 Yahoo에 값이 없는 종목을 구분합니다.
+    # 이미 받아둔 값이 있어 빈칸이 아닌 항목은 기록하지 않습니다.
+    for t, industry, short_pct in zip(
+            df["Ticker"], df["Industry"], df["ShortPct_Float"]):
+        lookup_failed = t in failed_set
+        if industry == "":
+            record_download_failure(
+                t, "업종",
+                "Yahoo 조회 실패 (차단/응답 없음)" if lookup_failed
+                else "조회는 됐지만 Yahoo에 업종 값이 없어 빈칸으로 남음")
+        if pd.isna(short_pct):
+            record_download_failure(
+                t, "공매도",
+                "Yahoo 조회 실패 (차단/응답 없음)" if lookup_failed
+                else "조회는 됐지만 Yahoo에 공매도 값이 없어 빈칸으로 남음")
+        if not name_cache.get(t):
+            record_download_failure(
+                t, "이름",
+                "Yahoo 조회 실패 (차단/응답 없음)" if lookup_failed
+                else "Yahoo 종목명이 없어 거래소 이름을 사용함")
     missing = int((df["Industry"] == "").sum())
     no_short = int(df["ShortPct_Float"].isna().sum())
     print(f"      -> 업종 확보 {len(df) - missing:,}개 (확인 실패 {missing:,}개)")
@@ -1443,6 +1510,46 @@ def save_excluded(final_tickers=None):
     print(f"      제외 종목과 사유 저장 -> {path}  ({len(rows):,}개)")
 
 
+def save_download_failures(stage: str = ""):
+    """주가/업종/공매도/이름을 못 받은 종목만 따로 기록합니다.
+    기록용 파일이라 결과 파일과 제외 파일은 바꾸지 않습니다.
+    못 받은 종목이 없으면 머리말만 있는 파일로 덮어써서, 이전 실행의
+    기록이 남아 있는 것처럼 보이지 않게 합니다."""
+    order = ["주가", "업종", "공매도", "이름"]
+    rows = []
+    for ticker in sorted(DOWNLOAD_FAILED):
+        failed_items = DOWNLOAD_FAILED[ticker]
+        items = [i for i in order if i in failed_items]
+        items += [i for i in failed_items if i not in order]
+        # 사유가 같은 항목은 한 번만 적습니다.
+        # 예: 업종/공매도/이름: Yahoo 조회 실패 (차단/응답 없음)
+        by_reason: dict[str, list[str]] = {}
+        for item in items:
+            by_reason.setdefault(failed_items[item], []).append(item)
+        reason = "; ".join(
+            f"{'/'.join(group)}: {text}" for text, group in by_reason.items())
+        rows.append({
+            "Ticker": ticker,
+            "Name": NAMES.get(ticker, ""),
+            "Failed": " / ".join(items),
+            "Reason": reason,
+        })
+    date = BASIS_DATE or _DOWNLOAD_FAILED_BASIS or TODAY
+    path = ensure_output_dir() / f"RS_download_failed_{date}.csv"
+    tmp = path.with_suffix(".csv.tmp")
+    pd.DataFrame(
+        rows, columns=["Ticker", "Name", "Failed", "Reason"]
+    ).to_csv(tmp, index=False, encoding="utf-8-sig")  # 엑셀에서 안 깨지게
+    tmp.replace(path)  # 쓰는 도중 멈춰도 기존 파일이 깨지지 않게
+    label = f" ({stage})" if stage else ""
+    if rows:
+        print(f"      못 받은 종목 기록 저장{label} -> {path}  ({len(rows):,}개 종목, "
+              "기록용이라 결과 파일은 그대로입니다)")
+    else:
+        print(f"      못 받은 종목이 없어 빈 기록 파일 저장{label} -> {path}")
+    return str(path)
+
+
 def main():
     if CHECK_YFINANCE_UPDATE:
         check_yfinance_version()
@@ -1461,6 +1568,7 @@ def main():
     returns_df = calculate_returns(tickers_df["Ticker"].tolist())
     if returns_df.empty:
         print("주가 데이터를 받지 못했습니다. Yahoo 차단일 수 있으니 잠시 후 다시 시도해 주세요.")
+        save_download_failures()
         save_excluded()
         sys.exit(1)
 
@@ -1470,12 +1578,16 @@ def main():
     # 업종/공매도 칸은 비어 있고 종목명은 거래소 이름이며,
     # 이후 조회가 실패하거나 중간에 멈춰도 이 파일이 남습니다.
     save_csv(assign_rating(df.copy()), preliminary=True)
+    # 주가 단계에서 못 받은 종목 기록도 먼저 남겨 둡니다.
+    # 업종/공매도/이름 조회가 끝나면 같은 파일을 최종 기록으로 덮어씁니다.
+    save_download_failures(stage="주가 단계까지")
     # 2단계: 업종/공매도/종목명을 받아와 최종 CSV로 같은 파일을 덮어씁니다.
     # (시가총액 미확인 종목의 최종 필터도 이 단계에서 적용되므로
     #  RS Rating은 최종 종목 기준으로 다시 계산됩니다.)
     df = fill_industry(df)
     df = assign_rating(df)
     save_csv(df)
+    save_download_failures(stage="최종")
     save_excluded(df["Ticker"].tolist())
 
     print("\n=== RS Rating 상위 10개 ===")
