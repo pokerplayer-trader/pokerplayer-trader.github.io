@@ -5414,14 +5414,59 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
     // 휴장·주말)에는 매분 다시 세지 않고 이 확정값을 그대로 보여준다.
     // 다시 세면 스캐너 필드 교체나 저장본 합치기로 잘 있던 숫자가
     // 325 -> 326처럼 바뀔 수 있다.
-    function readNhNlFinal(date) {
+    // 확정 저장 키가 nhnlFinal10 -> nhnlFinal12로 바뀌면서 기존 확정값이
+    // 버려져, 지난 거래일 재구축이 더 적은 개수(신고가 72 -> 70)를
+    // 확정값으로 굳히는 사고가 있었다(2027-01-01). 옛 키도 같이 읽어
+    // 같은 날짜면 합집합으로 복원하고 새 키로 옮겨 저장한다. 누적
+    // 개수는 줄어들 수 없으므로, 어느 한쪽에만 있는 종목도 유지한다.
+    // (역산 저장본 nhnlEst12는 여전히 합치지 않는다.)
+    function nhnlFinalStored(key) {
         try {
-            const o = JSON.parse(localStorage.getItem('nhnlFinal12') || 'null');
-            return o && o.date === date && Array.isArray(o.nh) && Array.isArray(o.nl) ? o : null;
+            const o = JSON.parse(localStorage.getItem(key) || 'null');
+            return o && typeof o.date === 'string' && Array.isArray(o.nh) && Array.isArray(o.nl) ? o : null;
         } catch (e) { return null; }
     }
+    function nhnlUnionLists(a, b) {
+        const bySym = new Map();
+        for (const x of [...(a || []), ...(b || [])]) {
+            if (!x || !x.sym) continue;
+            const prev = bySym.get(x.sym);
+            if (!prev || (prev.thr == null && x.thr != null)) bySym.set(x.sym, x);
+        }
+        return [...bySym.values()];
+    }
+    function readNhNlFinal(date) {
+        const cur = nhnlFinalStored('nhnlFinal12');
+        const old = nhnlFinalStored('nhnlFinal10');
+        const curOk = cur && cur.date === date ? cur : null;
+        const oldOk = old && old.date === date ? old : null;
+        if (!curOk && !oldOk) return null;
+        const merged = {
+            date,
+            nh: nhnlUnionLists(curOk && curOk.nh, oldOk && oldOk.nh),
+            nl: nhnlUnionLists(curOk && curOk.nl, oldOk && oldOk.nl),
+            complete: !!((curOk && curOk.complete) || (oldOk && oldOk.complete)),
+        };
+        // 옛 키에서 복원했거나 합집합이 늘었으면 새 키로 옮겨 둔다.
+        // 단, 새 키에 더 최근 날짜 확정값이 있으면 그걸 덮지 않는다.
+        const grew = !curOk || merged.nh.length !== curOk.nh.length || merged.nl.length !== curOk.nl.length;
+        if (grew && (!cur || cur.date <= date)) {
+            try { localStorage.setItem('nhnlFinal12', JSON.stringify(merged)); } catch (e) {}
+        }
+        return merged;
+    }
     function saveNhNlFinal(date, nhList, nlList, complete) {
-        try { localStorage.setItem('nhnlFinal12', JSON.stringify({ date, nh: nhList, nl: nlList, complete: !!complete })); } catch (e) {}
+        try {
+            const cur = nhnlFinalStored('nhnlFinal12');
+            // 더 최근 날짜의 확정값이 이미 있으면 지난 날짜 값으로 덮지 않는다.
+            if (cur && cur.date > date) return;
+            // 같은 날짜 확정값이 이미 있으면 합집합으로만 저장한다.
+            // 더 적은 목록이 들어와도 확정 개수가 줄어들지 않는다.
+            const prev = readNhNlFinal(date);
+            const nh = prev ? nhnlUnionLists(prev.nh, nhList) : nhList;
+            const nl = prev ? nhnlUnionLists(prev.nl, nlList) : nlList;
+            localStorage.setItem('nhnlFinal12', JSON.stringify({ date, nh, nl, complete: !!complete || !!(prev && prev.complete) }));
+        } catch (e) {}
     }
     let nhnlHoldDate = null;   // 카드가 전날 값을 표시하는 동안 차트도 같은 날짜로 고정
     // 전날 확정값은 재계산하지 않는다. 마지막으로 표시하던 값을
@@ -6211,7 +6256,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
       return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.');
     };
     const isPast = date !== p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
-    const rebuild = isPast && !readNhNlFinal(date);
+    // 재구축 결과는 확정값으로 저장하지 않으므로(아래 참조), 폐장 뒤
+    // 역산이 끝난 저장본이 있으면 전 종목 일봉 재구축을 다시 돌리지
+    // 않고 그 저장본 목록으로 그린다. 확정값이 있으면 재구축 자체가 없다.
+    const estDone = !!(est && ((est.nhSyms || []).length || (est.nlSyms || []).length)
+        && est.at >= nyTimeToUtc(date, sess.closeMin).getTime() + 16 * 60000);
+    const rebuild = isPast && !readNhNlFinal(date) && !estDone;
     let lists = (!isPast && nhnlLists && nhnlLists.date === date) ? nhnlLists : null;
     if (rebuild) {
       nhnlMsg = '지난 거래일 전 종목 일봉을 받는 중… 몇 분 걸릴 수 있어요.';
@@ -6401,7 +6451,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
       const hit = side => x => { const e = entries[x.sym + '|' + side]; return !!e && e[0] != null; };
       const nh = lists.nh.filter(hit(0)), nl = lists.nl.filter(hit(1));
       lists = { nh, nl, nhCount: nh.length, nlCount: nl.length, date };
-      if (nh.length || nl.length) saveNhNlFinal(date, nh, nl, true);
+      // 재구축은 Alpaca 5분봉으로 확인된 종목만 남기므로 스캐너 기준
+      // 확정 목록보다 적을 수 있다(72 -> 70 사례). 이 결과를 확정값으로
+      // 저장하면 적은 개수가 굳어 카드·차트 마지막 봉까지 따라간다.
+      // 그래서 확정 저장본에는 넣지 않고, 역산 저장본(nhnlEst12)에만
+      // 남겨 차트 추정 봉으로만 쓴다. 카드 개수는 확정 저장본이
+      // 있으면 그 값, 없으면 스캐너 계산값을 그대로 쓴다.
       nhnlLists = lists;
     }
     nhnlEst = {
