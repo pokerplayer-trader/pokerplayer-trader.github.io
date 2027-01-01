@@ -4701,7 +4701,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         const premarket = session === 'pre';
         const feed = regular ? 'iex' : 'delayed_sip';
         // TradingView 우선주 표기(BAC/PB)를 Alpaca 표기(BAC.PRB)로 바꾼다.
-        const toAlpaca = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.'); };
+        const toAlpaca = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace(/\/I$/, '.WI').replace('/', '.'); };
         const bySym = new Map(rows.map(it => [toAlpaca(it.symbol), it]));
         let officialPrev = null;
         if (regular) {
@@ -5522,7 +5522,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             const bSession = heatmapSession();
             if (bKeys && (bSession === 'regular' || bSession === 'pre') && Date.now() >= alpacaBlockedUntil) {
                 try {
-                    const toA = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.'); };
+                    const toA = sym => { const m = sym.match(/^(.+)\/P([A-Z]?)$/); return m ? m[1] + '.PR' + m[2] : sym.replace(/\/I$/, '.WI').replace('/', '.'); };
                     const feed = bSession === 'regular' ? 'iex' : 'delayed_sip';
                     let bOfficialPrev = null;
                     if (bSession === 'regular') {
@@ -6257,7 +6257,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             // 목록이 도착한 다음 주기에 한다(전 종목 스캐너 조회를 또 하지 않는다).
             const toAlpaca = sym => {
       const m = sym.match(/^(.+)\/P([A-Z]?)$/);
-      return m ? m[1] + '.PR' + m[2] : sym.replace('/', '.');
+      return m ? m[1] + '.PR' + m[2] : sym.replace(/\/I$/, '.WI').replace('/', '.');
     };
     const isPast = date !== p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
     // 재구축 결과는 확정값으로 저장하지 않으므로(아래 참조), 폐장 뒤
@@ -6664,9 +6664,7 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
             if (pts[i].est) { pts[i].up = Math.max(pts[i].up, pts[i-1].up); pts[i].down = Math.max(pts[i].down, pts[i-1].down); }
         }
   // 마감된 날은 차트 마지막 봉을 카드의 마감 확정 개수에 맞춘다.
-  // 확정 저장본이 없으면 카드가 지금 표시하는 같은 날짜의 목록을 기준으로 한다.
-  const card = nhnlLists && nhnlLists.date === (sess && sess.date) && (nhnlLists.nhCount || nhnlLists.nlCount) ? nhnlLists : null;
-  const fin = dayDone ? (readNhNlFinal(sess.date) || card) : null;
+  const fin = dayDone ? readNhNlFinal(sess.date) : null;
   if (fin && pts.length) {
     const up = fin.nh.length, down = fin.nl.length;
     pts = pts.map(pt => ({ ...pt, up: Math.min(pt.up, up), down: Math.min(pt.down, down) }));
@@ -6700,8 +6698,12 @@ const RUSSELL_TICKERS = ["NYSE:AADX", "NYSE:AAMI", "NYSE:AAP", "NYSE:AAT", "NASD
         } else {
             footEl.dataset.busy = '';
             footEl.classList.remove('running');
+            // 스캐너 목록에는 있지만 5분봉으로 도달 시각을 확인하지 못한 수
+            const d = nhnlData && sess && nhnlData.date === sess.date ? nhnlData : null;
+            const missNh = d ? Math.max(0, d.totalNh - d.matchedNh) : 0, missNl = d ? Math.max(0, d.totalNl - d.matchedNl) : 0;
+            const miss = missNh || missNl ? ' · 시각 미확인: 신고가 ' + missNh + ', 신저가 ' + missNl : '';
             footEl.textContent = pts.length
-                ? (foot + (nhnlMsg ? ' (' + nhnlMsg + ')' : ''))
+                ? (foot + miss + (nhnlMsg ? ' (' + nhnlMsg + ')' : ''))
                 : (nhnlMsg || '종목별 5분봉으로 역산해 그려요.');
         }
         const cv = pop.querySelector('#nhnlPopCanvas');
