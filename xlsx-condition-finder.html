@@ -29,7 +29,9 @@
         --amber-soft: rgba(245, 184, 76, 0.12);
         --radius: 16px;
       }
-      html { background: var(--bg); }
+      /* 파일보기 창을 열 때 body 스크롤이 잠기며 스크롤바가 사라져도
+         페이지가 좌우로 움찔하지 않게 스크롤바 자리를 항상 비워 둔다. */
+      html { background: var(--bg); scrollbar-gutter: stable; }
       body {
         margin: 0;
         min-height: 100vh;
