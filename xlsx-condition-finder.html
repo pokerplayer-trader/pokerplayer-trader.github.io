@@ -204,6 +204,7 @@
 
       /* RS랭킹 백엔드 실행 중 표시: 일봉 창과 같은 깜빡이는 점 */
       .download-note.running { color: #93c5fd; font-weight: 700; }
+      .download-note.warn { color: #f87171; font-weight: 700; }
       .download-note.running::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #60a5fa; vertical-align: 1px; animation: rsBuildPulse 1s ease-in-out infinite; }
       @keyframes rsBuildPulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
       /* GitHub 토큰 입력 창: index 일봉 토큰 창과 같은 모양 */
@@ -7716,7 +7717,7 @@
     var m=location.hostname.match(/^([^.]+)\.github\.io$/);
     return {owner:m?m[1]:'pokerplayer-trader', repo:m?location.hostname:'pokerplayer-trader.github.io', ref:'main'};
   }
-  function setNote(html, running){ note.innerHTML=html; note.classList.toggle('running', !!running); }
+  function setNote(html, running, warn){ note.innerHTML=html; note.classList.toggle('running', !!running); note.classList.toggle('warn', !!warn); }
   // 마지막으로 마감된 미국 거래일(뉴욕 시간, 평일 기준). 장중이면 전날,
   // 마감(16:00 ET) 뒤면 오늘, 주말이면 금요일이다. 휴장일은 평일처럼 세므로
   // 휴장 다음 날에는 하루 오래된 것처럼 보일 수 있다.
@@ -8006,6 +8007,23 @@
       });
     }).catch(function(){return null;});
   }
+  // 버튼을 누른 순간 저장소의 GitHub Actions가 이미 뭔가 실행 중인지 확인한다.
+  function fetchAnyRunState(cfg, tk){
+    var headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    if(tk) headers['Authorization']='Bearer '+tk;
+    var url='https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+
+      '/actions/runs?per_page=100';
+    return fetch(url,{headers:headers,cache:'no-store'}).then(function(res){
+      if(!res.ok) return null;
+      return res.json().then(function(j){
+        var runs=(j&&j.workflow_runs)||[], active=null;
+        for(var i=0;i<runs.length;i++){
+          if(['queued','in_progress','waiting','pending','requested'].indexOf(runs[i].status)>=0){ active=runs[i]; break; }
+        }
+        return {running:!!active, run:active};
+      });
+    }).catch(function(){return null;});
+  }
   function runningText(run){
     var t='데이터 받고 있는 중이에요 \u00b7 백엔드 계산 중';
     if(run&&run.run_started_at){
@@ -8109,9 +8127,16 @@
   btn.addEventListener('click',function(){
     var token=localStorage.getItem(TOKEN_KEY)||'';
     var start=function(cfg,tk){
-      btn.disabled=true; setNote('GitHub에 실행을 요청하는 중이에요\u2026', true);
+      btn.disabled=true; setNote('GitHub Actions 실행 상태 확인 중이에요\u2026', true);
       var before=latestSig;
-      fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+
+      fetchAnyRunState(cfg,tk).then(function(anyState){
+        if(anyState&&anyState.running){
+          setNote('이미 GitHub Actions가 실행 중이에요. 끝난 뒤 나중에 다시 해주세요.', false, true);
+          btn.disabled=false;
+          return;
+        }
+        setNote('GitHub에 실행을 요청하는 중이에요\u2026', true);
+        return fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+
         '/actions/workflows/'+encodeURIComponent(WORKFLOW)+'/dispatches',{
         method:'POST',
         headers:{'Authorization':'Bearer '+tk,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
@@ -8130,8 +8155,9 @@
         } else {
           setNote('실행 요청 실패 (HTTP '+res.status+'). 토큰 권한(Actions 쓰기)을 확인하세요.', false);
         }
-      }).catch(function(){ setNote('실행 요청에 실패했어요. 네트워크를 확인하세요.', false); })
-      .then(function(){ btn.disabled=false; });
+        }).catch(function(){ setNote('실행 요청에 실패했어요. 네트워크를 확인하세요.', false); })
+        .then(function(){ btn.disabled=false; });
+      });
     };
     if(!token){
       askGithubToken().then(function(entered){ if(entered) start(entered,entered.token); });

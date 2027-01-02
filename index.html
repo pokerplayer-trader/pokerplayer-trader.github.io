@@ -1171,6 +1171,7 @@
         .mb-daily-admin { margin-left: auto; display: inline-flex; gap: 6px; }
         .mb-daily-status { flex: 1 1 auto; font-size: 10.5px; opacity: .6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .mb-daily-status.running { opacity: 1; color: #93c5fd; font-weight: 700; }
+        .mb-daily-status.warn { opacity: 1; color: #f87171; font-weight: 700; }
         .mb-daily-status.running::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #60a5fa; vertical-align: 1px; animation: mbDailyPulse 1s ease-in-out infinite; }
         @keyframes mbDailyPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
         .mb-daily-pop { position: fixed; z-index: 61; width: min(1280px, calc(100vw - 32px)); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; background: var(--card-bg, #2a2a32); color: var(--text-color, #f3f4f6); border: 1px solid var(--border-color, #3f3f46); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 10px 12px 8px; display: none; pointer-events: auto; }
@@ -9799,10 +9800,11 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     if (!days || !days.length) return null;
     return { start: Math.max(0, days.length - 252), end: days.length };
   }
-  function setStatus(t, running) {
+  function setStatus(t, running, warn) {
     if (!statusEl) return;
     statusEl.textContent = t || '';
     statusEl.classList.toggle('running', !!running);
+    statusEl.classList.toggle('warn', !!warn);
   }
   function syncAdminBtn() {
     const adm = !!(window.__breadthAdmin && window.__breadthAdmin.isAdmin);
@@ -10264,6 +10266,21 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     const active = runs.find(x => ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(x.status));
     return { running: !!active, run: active || runs[0] || null };
   }
+  // 버튼을 누른 순간 저장소의 GitHub Actions가 이미 뭔가 실행 중인지 확인한다.
+  // 실행 중이면 새 실행을 시작하지 않고 빨간 글자로 안내한다.
+  async function fetchAnyRunState(cfg, token) {
+    if (!cfg.owner || !cfg.repo) return null;
+    const headers = { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/actions/runs?per_page=100';
+    const r = await fetch(url, { headers, cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    const runs = (j && j.workflow_runs) || [];
+    const active = runs.find(x => ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(x.status));
+    return { running: !!active, run: active || null };
+  }
   function runningText(run) {
     let t = '데이터 받고 있는 중이에요 · 백엔드 계산 중';
     if (run && run.run_started_at) {
@@ -10369,6 +10386,12 @@ if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
     }
     refreshBtn.disabled = true;
     try {
+      setStatus('GitHub Actions 실행 상태 확인 중…');
+      const anyState = await fetchAnyRunState(cfg, token).catch(() => null);
+      if (anyState && anyState.running) {
+        setStatus('이미 GitHub Actions가 실행 중이에요. 끝난 뒤 나중에 다시 해주세요', false, true);
+        return;
+      }
       setStatus('백엔드 실행 요청 중… (GitHub Actions)');
       const url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
         encodeURIComponent(cfg.repo) + '/actions/workflows/' + encodeURIComponent(BREADTH_WORKFLOW_FILE) + '/dispatches';
